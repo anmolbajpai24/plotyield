@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fetchRoadsNear } from './bmaClient';
 import type { Candidate } from './candidates';
-import { detectFrontage, MIN_EDGE_M } from './frontage';
+import { CONTINUITY_SEARCH_M, detectFrontage, MIN_EDGE_M } from './frontage';
 import { toLocalGrid } from '../engine/geom';
 
 const live = process.env.LIVE_BMA === '1';
@@ -15,11 +15,11 @@ const candidates = (JSON.parse(readFileSync(resolve(__dirname, '../../public/dat
 
 describe.skipIf(!live)('frontage detection vs hand-checked candidates (live BMA)', () => {
   it.each(candidates.map((c) => [c.id, c] as const))('%s', async (_id, c) => {
-    const roads = await fetchRoadsNear(c.ring);
+    const roads = await fetchRoadsNear(c.ring, CONTINUITY_SEARCH_M);
     const found = detectFrontage(c.ring, roads);
     console.log(
       c.id,
-      JSON.stringify(found.map((f) => ({ name: f.name, edges: f.plotEdgeIndices, w: f.width.value, tol: f.width.tolerance.value, basis: f.width.tolerance.basis, cont: f.continuity.value, reach: f.continuity.reachesRoadName, prov: f.edgeProvenance.note })), null, 1),
+      JSON.stringify(found.map((f) => ({ name: f.name, edges: f.plotEdgeIndices, w: f.width.value, tol: f.width.tolerance.value, basis: f.width.tolerance.basis, cont: f.continuity.value, reach: f.continuity.reachesRoadName, ev: f.continuity.evidence, prov: f.edgeProvenance.note })), null, 1),
     );
     for (const expected of c.roads) {
       const edgeLen = (i: number) => {

@@ -7,7 +7,8 @@ import type { InputProvenance, RoadFrontage, Tolerance } from '../contracts/engi
 import { fromUtm, type GeomError } from '../engine/geom';
 import { useFeasibility } from '../state/store';
 import { BMA_ZONING_ATTRIBUTION, checkZone, fetchRoadsNear, fetchY10Zones, type ZoneCheck } from './bmaClient';
-import { detectFrontage } from './frontage';
+import { CONTINUITY_SEARCH_M, detectFrontage } from './frontage';
+import { envelopeLegend, envelopeToGeoJSON } from './envelopeLayer';
 import { loadCandidates, type Candidate } from './candidates';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
 import './map.css';
@@ -72,6 +73,8 @@ export function MapView({ className }: MapViewProps) {
 
   const selectedCandidateId = useFeasibility((s) => s.selectedCandidateId);
   const site = useFeasibility((s) => s.site);
+  const envelope = useFeasibility((s) => s.result.envelope);
+  const highlightedId = useFeasibility((s) => s.highlightedConstraintId);
 
   /* ------------------------------------------------------------------ apply a plot */
   const applyRing = (ring: LngLatPair[], provenance: InputProvenance, origin: PlotOrigin, roads: RoadFrontage[] | 'keep-if-same-edges' | 'detect') => {
@@ -106,7 +109,7 @@ export function MapView({ className }: MapViewProps) {
     setZoneState({ status: 'checking' });
     if (detect) {
       setFrontage('detecting');
-      fetchRoadsNear(conv.ring, 40, ctl.signal)
+      fetchRoadsNear(conv.ring, CONTINUITY_SEARCH_M, ctl.signal)
         .then((roadsNear) => {
           if (ctl.signal.aborted) return;
           const found = detectFrontage(conv.ring, roadsNear);
@@ -181,6 +184,15 @@ export function MapView({ className }: MapViewProps) {
           'fill-extrusion-height': ['*', ['coalesce', ['get', 'storeys'], 1], STOREY_HEIGHT_M],
           'fill-extrusion-opacity': 0.85,
         },
+      });
+      map.addSource('envelope', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'envelope-3d', type: 'fill-extrusion', source: 'envelope', filter: ['==', ['get', 'kind'], 'envelope'],
+        paint: { 'fill-extrusion-color': ['get', 'colour'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 0.55 },
+      });
+      map.addLayer({
+        id: 'envelope-removed-3d', type: 'fill-extrusion', source: 'envelope', filter: ['==', ['get', 'kind'], 'removed'],
+        paint: { 'fill-extrusion-color': ['get', 'colour'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 0.25 },
       });
       map.addSource('road-edges', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'road-edges-line', type: 'line', source: 'road-edges', paint: { 'line-color': '#e67e22', 'line-width': 5, 'line-opacity': 0.9 } });
@@ -293,6 +305,11 @@ export function MapView({ className }: MapViewProps) {
     );
     src.setData({ type: 'FeatureCollection', features });
   }, [site]);
+
+  useEffect(() => {
+    const src = mapRef.current?.getSource('envelope') as GeoJSONSource | undefined;
+    src?.setData(envelopeToGeoJSON(envelope, site.frame, highlightedId));
+  }, [envelope, site.frame, highlightedId]);
 
   useEffect(() => {
     const src = mapRef.current?.getSource('geom-errors') as GeoJSONSource | undefined;
@@ -434,10 +451,11 @@ export function MapView({ className }: MapViewProps) {
               : site.roads.length === 0 ? 'Roads: none'
               : 'Roads: ' + site.roads.map((r) =>
                   `${r.name ?? r.id} on edge ${r.plotEdgeIndices.map((i) => i + 1).join(', ')}: ROW ${r.width.value ?? '?'} ±${r.width.tolerance.value} m (${r.width.tolerance.basis})` +
-                  (/ABUTMENT UNCERTAIN/.test(r.edgeProvenance.note ?? '') ? ', abutment uncertain' : '') +
-                  (r.continuity.value == null ? ', continuity not established' : '')).join('; ')}
+                  ((r.edgeProvenance.note ?? '').startsWith('ABUTMENT UNCERTAIN:') ? ', abutment uncertain' : '') +
+                  (r.continuity.value == null ? ', continuity not established' : `, continuity ${r.continuity.value} m via ${r.continuity.reachesRoadName ?? '?'}`)).join('; ')}
           </div>
         )}
+        {envelope && <div data-testid="map-envelope">{envelopeLegend(envelope)}</div>}
         {context && (
           <div data-testid="map-context-source">
             Context: {context.count} buildings, {BMA_BUILDINGS_ATTR}. Heights are estimates (storeys × {STOREY_HEIGHT_M} m ±{STOREY_HEIGHT_TOL_M} m per storey), not measured;{' '}

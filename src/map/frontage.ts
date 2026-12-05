@@ -11,10 +11,13 @@
  * Width: BMA ROAD_WIDTH (right-of-way). Several matched segments of the same road with different
  * widths -> midpoint ± half-range, basis "source-stated", naming every segment, so rules test both ends.
  * Otherwise ± the rules.json default (WIDTH_DEFAULT_TOL), basis "rule-default".
- * Continuity (evidence for rules, not a legal conclusion):
- *  - frontage road is itself a named main road ("ถนน…"): narrowest ROW among its matching records;
- *  - a soi whose BMA record runs from a named through-road (ROAD_START/ROAD_END): that record's ROW;
- *  - otherwise null (= not established).
+ * Continuity (gm-rules ruling on MR33 cl.2 / MR50; the value is evidence, the test is rules'):
+ *  value = max over junctions J of min(narrowest ROW of the fronting road's BMA records in the
+ *  search area, ROW of the OTHER public road met at J). A junction = another BMA-registered road
+ *  whose centreline comes within JUNCTION_M of the fronting road's centreline. Using the narrowest
+ *  record of the whole fronting road in the area is conservative (true bottleneck can only be wider).
+ *  Every road here is in the BMA public road register, so the route is public; any unknown width
+ *  on the route, or no junction found, gives value null (= not established), never 0.
  */
 import type { Measured, RoadFrontage, Tolerance } from '../contracts/engine';
 import { toLocalGrid } from '../engine/geom';
@@ -80,7 +83,70 @@ function inside(p: V, ring: V[]): boolean {
 const bearing = (a: V, b: V) => ((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI + 360) % 180;
 
 /** Throughroad heuristic: BMA start/end names a ถนน (road) rather than "สุดซอย" (soi end). */
-const namesThroughRoad = (s?: string | null) => !!s && /ถนน|แยก|อนุสาวรีย์/.test(s) && !/สุดซอย/.test(s);
+export const JUNCTION_M = 3;
+/** Search radius used by callers when fetching roads for continuity. */
+export const CONTINUITY_SEARCH_M = 300;
+
+const cross = (o: V, p: V, q: V) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+/** Proper or touching intersection of segments ab and cd. */
+function segmentsCross(a: V, b: V, c: V, d: V): boolean {
+  const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+function polylineGap(a: V[][], b: V[][]): number {
+  let best = Infinity;
+  for (const pa of a) for (const pb of b) {
+    for (let i = 0; i + 1 < pa.length; i++)
+      for (let k = 0; k + 1 < pb.length; k++) if (segmentsCross(pa[i]!, pa[i + 1]!, pb[k]!, pb[k + 1]!)) return 0;
+    for (const v of pa) for (let k = 0; k + 1 < pb.length; k++) best = Math.min(best, segDist(v, pb[k]!, pb[k + 1]!).d);
+    for (const v of pb) for (let k = 0; k + 1 < pa.length; k++) best = Math.min(best, segDist(v, pa[k]!, pa[k + 1]!).d);
+    if (best <= JUNCTION_M) return best;
+  }
+  return best;
+}
+
+export interface ContinuityResult {
+  value: number | null;
+  reachesRoadName?: string;
+  evidence: string;
+  refs: string;
+}
+
+/** Bottleneck width from a fronting road to its best junction with another public road. */
+export function continuityFor(frontName: string, roads: BmaRoad[], origin: LngLatPair): ContinuityResult {
+  const toV = (r: BmaRoad) => r.paths.map((path) => path.map((p) => toLocalGrid(p, origin) as unknown as V));
+  const front = roads.filter((r) => r.name === frontName);
+  const frontIds = front.map((r) => `${r.objectId} (${r.rowM ?? '?'} m)`).join(', ');
+  if (front.length === 0) return { value: null, evidence: 'Fronting road not found in the BMA register.', refs: ROAD_REF };
+  if (front.some((r) => r.rowM == null))
+    return { value: null, evidence: `A record of ${frontName} has no ROAD_WIDTH (records ${frontIds}); continuity not established.`, refs: ROAD_REF };
+  const frontMin = Math.min(...front.map((r) => r.rowM!));
+  const frontPaths = front.flatMap(toV);
+  let best: { value: number; road: BmaRoad; gap: number } | null = null;
+  for (const r of roads) {
+    if (r.name === frontName || r.rowM == null) continue;
+    const gap = polylineGap(frontPaths, toV(r));
+    if (gap > JUNCTION_M) continue;
+    const value = Math.min(frontMin, r.rowM);
+    if (!best || value > best.value || (value === best.value && r.rowM > best.road.rowM!)) best = { value, road: r, gap };
+  }
+  if (!best)
+    return {
+      value: null,
+      evidence: `No junction of ${frontName} with another BMA-registered road found within ${CONTINUITY_SEARCH_M} m of the plot; continuity not established.`,
+      refs: ROAD_REF,
+    };
+  return {
+    value: best.value,
+    reachesRoadName: best.road.name,
+    evidence:
+      `${frontName}: narrowest BMA record in the area ${frontMin} m (records ${frontIds}); ` +
+      `meets ${best.road.name} (layer ${best.road.layer} OBJECTID ${best.road.objectId}, ROW ${best.road.rowM} m; centrelines ${best.gap.toFixed(1)} m apart). ` +
+      `Bottleneck = min(${frontMin}, ${best.road.rowM}) = ${best.value} m. All roads on the route are in the BMA public road register.`,
+    refs: `${ROAD_REF} OBJECTIDs ${front.map((r) => r.objectId).join(', ')}, ${best.road.objectId}`,
+  };
+}
 
 export function matchEdges(ringLngLat: LngLatPair[], roads: BmaRoad[]): Match[] {
   const origin = ringLngLat[0]!;
@@ -155,15 +221,7 @@ export function detectFrontage(ringLngLat: LngLatPair[], roads: BmaRoad[]): Road
     }
     const primary = ms.reduce((a, b) => (a.distM <= b.distM ? a : b)).road;
     const surf = [...new Set(records.map((r) => r.surfaceM).filter((w): w is number => w != null))];
-    const minRow = widths.length ? widths[0]! : null;
-    const isMainRoad = /^ถนน/.test(name);
-    const through = isMainRoad ? name : ([primary.start, primary.end].find(namesThroughRoad) ?? null);
-    const contValue = isMainRoad ? minRow : through ? primary.rowM : null;
-    const contEvidence = isMainRoad
-      ? `Frontage is on ${name} itself (BMA road register); narrowest recorded ROW among matching records: ${ids}`
-      : through
-        ? `BMA segment ${primary.objectId} runs ${primary.start ?? '?'} → ${primary.end ?? '?'} with one recorded ROW`
-        : `BMA segment ${primary.objectId} (${primary.start ?? '?'} → ${primary.end ?? '?'}) does not name a through-road; continuity not established`;
+    const cont = continuityFor(name, roads, ringLngLat[0]!);
     out.push({
       id: `bma-${primary.layer}-${primary.objectId}-${n++}`,
       name,
@@ -173,21 +231,25 @@ export function detectFrontage(ringLngLat: LngLatPair[], roads: BmaRoad[]): Road
       ...(surf.length === 1 ? { carriagewayWidth: measured(surf[0]!, WIDTH_DEFAULT_TOL, `${ROAD_REF} ${ids} SURFACE_WIDTH`) } : {}),
       publicStatus: 'public',
       continuity: {
-        ...measured(contValue, WIDTH_DEFAULT_TOL, `${ROAD_REF} ${isMainRoad ? ids : `layer ${primary.layer} OBJECTID ${primary.objectId}`}`),
-        reachesRoadName: through ?? undefined,
-        evidence: contEvidence,
+        ...measured(cont.value, WIDTH_DEFAULT_TOL, cont.refs),
+        reachesRoadName: cont.reachesRoadName,
+        evidence: cont.evidence,
       },
       edgeProvenance: {
         source: 'derived',
         ref: 'map frontage detection (src/map/frontage.ts)',
-        note:
-          ms
-            .map((m) => {
-              const gap = m.distM - (m.road.rowM ?? 10) / 2;
-              const flag = gap > ABUTMENT_GAP_M ? ` — ${gap.toFixed(1)} m beyond the road reserve: ABUTMENT UNCERTAIN` : '';
-              return `edge ${m.edge}: ${m.distM.toFixed(1)} m from centreline, ${m.angleDeg.toFixed(1)}° off parallel${flag}`;
-            })
-            .join('; ') + ` (rule: ≤ ROW/2 + ${SLACK_M} m, ≤ ${MAX_ANGLE_DEG}°)`,
+        note: (() => {
+          const uncertain = ms.filter((m) => m.distM - (m.road.rowM ?? 10) / 2 > ABUTMENT_GAP_M);
+          const detail =
+            ms.map((m) => `edge ${m.edge}: ${m.distM.toFixed(1)} m from centreline, ${m.angleDeg.toFixed(1)}° off parallel`).join('; ') +
+            ` (rule: ≤ ROW/2 + ${SLACK_M} m, ≤ ${MAX_ANGLE_DEG}°)`;
+          // Exact prefix read by gm-rules: frontage checks become Unknown, never Pass.
+          return uncertain.length
+            ? `ABUTMENT UNCERTAIN: edge ${uncertain.map((m) => m.edge).join(', ')} lies ${uncertain
+                .map((m) => (m.distM - (m.road.rowM ?? 10) / 2).toFixed(1))
+                .join(', ')} m beyond the BMA road reserve (> ${ABUTMENT_GAP_M} m footpath/trace allowance); land between plot and road may belong to others. ${detail}`
+            : detail;
+        })(),
       },
     });
   }
