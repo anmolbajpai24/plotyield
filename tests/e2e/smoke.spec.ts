@@ -27,9 +27,12 @@ test('plot, road, datum and interpretation changes recalculate without a reload'
   await expect(page.getByTestId('disclosure-plot')).toContainText('4 vertices');
   await expect(page.getByTestId('disclosure-plot')).toContainText('±0.50 m');
 
-  await page.getByTestId('road-width').fill('12');
+  await page.getByTestId('add-road').click();
   await expectRecalc();
-  await expect(page.getByTestId('disclosure-road:manual-road')).toContainText('12.00 m');
+  await page.getByTestId('road-0-width').fill('12');
+  await expectRecalc();
+  await expect(page.getByTestId('disclosure-road:user-1')).toContainText('12.00 m');
+  await expect(page.getByTestId('disclosure-road:user-1')).toContainText('Entered by user');
 
   await page.getByTestId('datum-msl').fill('1.5');
   await expectRecalc();
@@ -69,4 +72,22 @@ test('checklist groups rules by category and filters by status', async ({ page }
   await expect(page.locator('.checklist .row')).toHaveCount(0);
   await page.getByTestId('filter-Unknown').click();
   await expect(page.locator('.checklist .row')).toHaveCount(unknownCount);
+});
+
+test('roads can be added, edited and removed, recalculating live', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('manual-plot').locator('summary').click();
+  await page.getByTestId('plot-input').fill('0, 0\n40, 0\n44, 30\n2, 27');
+  await page.getByTestId('add-road').click();
+  await expect(page.getByTestId('road-0-warnings')).toContainText('Continuity not established');
+  await expect(page.getByTestId('road-0-warnings')).toContainText('No plot edge chosen');
+  await page.getByTestId('road-0-edge-2').check();
+  await expect(page.getByTestId('road-0-warnings')).not.toContainText('No plot edge chosen');
+  await page.getByTestId('road-0-width').fill('8');
+  await page.getByTestId('road-0-width-tol').fill('1');
+  await expect(page.getByTestId('disclosure-road:user-1')).toContainText('±1.00 m (user-declared)');
+  await expect(page.locator('.road .badge--pass')).toHaveCount(0);
+  await page.getByTestId('road-0-remove').click();
+  await expect(page.getByTestId('road-0-card')).toHaveCount(0);
+  await expect(page.getByTestId('input-errors')).toContainText('No fronting road selected');
 });

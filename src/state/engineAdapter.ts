@@ -108,6 +108,7 @@ function validateDraft(site: SiteDraft): string[] {
   if (site.zone && site.zone.code === null) errors.push('This plot is outside zone Y.10. This tool only evaluates Y.10 plots.');
   if (site.roads.length === 0) errors.push('No fronting road selected.');
   for (const r of site.roads) {
+    if (r.plotEdgeIndices.length === 0) errors.push(`Road ${r.name ?? r.id} does not face any plot edge yet.`);
     if (site.plot && r.plotEdgeIndices.some((i) => i < 0 || i >= site.plot!.outer.length)) {
       errors.push(`Road ${r.name ?? r.id} refers to a plot edge that does not exist.`);
     }

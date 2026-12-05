@@ -102,3 +102,20 @@ tbody th { font-weight: 500; }
 .cases summary { cursor: pointer; color: var(--accent); }
 .cases table { margin-top: 6px; }
 .manual summary { cursor: pointer; font-weight: 600; padding: 10px 0 4px; border-top: 1px solid var(--line); }
+.roads { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.road { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.road__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.road__source { font-size: 11px; color: var(--muted); margin: 4px 0; }
+.road__warnings { margin: 4px 0 8px; padding: 6px 8px 6px 24px; font-size: 12px; background: var(--cond-bg); color: var(--cond-ink); border: 1px dashed var(--cond-line); border-radius: 4px; }
+.road__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.road__edges { border: 0; padding: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.road__edges legend { font-weight: 400; font-size: 12px; color: var(--muted); }
+.edge { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
+.button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; }
+.link-button { font: inherit; font-size: 12px; border: 0; background: none; color: var(--fail-bg); cursor: pointer; padding: 0; }
+/* Fieldsets and number inputs default to min-content width, which let the inputs
+   column overflow under the map. Keep everything inside its column. */
+.layout > * { min-width: 0; }
+fieldset { min-width: 0; }
+.field input, .field select, .field textarea { width: 100%; min-width: 0; }
+.inputs { overflow-wrap: anywhere; }
