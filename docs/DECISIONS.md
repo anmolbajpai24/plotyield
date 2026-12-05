@@ -34,3 +34,17 @@ Each entry is a source decision. What a field means legally belongs to rules and
 
 No contract version has been frozen yet. Phase 0 must produce the draft and collect all five acknowledgements before G0 freeze.
 
+- Drafts superseded: `c539009c…` (geometry review), `4cac934d…`, and `24be619e…` (acked by rules and map; superseded by the buildingType revision the user approved).
+- **v1 FROZEN, Sun 6 Dec 2026 02:46 IST.** `src/contracts/engine.ts` sha256 `8c67f3b1922dc2a70cee461ce31e3885ba22f463ea1a3b1f0ce14fc3fea3626e` (LF line endings), re-verified on disk at the time of freeze. The same hash was acked by all five owners, each with evidence:
+  - rules: the author; tsc exit 0, vitest 90/90, validateRulesFile clean.
+  - director: reviewed `git diff 3fee0bf` (+36/−3); tsc exit 0, vitest 90/90.
+  - geometry: geometry section unchanged from the reviewed 24be619e; geom tests 61/61.
+  - map: re-hashed; no change to RoadFrontage, LocalFrame, Polygon or provenance.
+  - ui: consumes it cleanly; tsc exit 0, vitest 90/90, Playwright 4/4 locally and against production while signed out.
+- Any change from here is v2, following the CLAUDE.md process: rules sends the diff and reason to all owners, increments `contractVersion`, the director logs it, and every owner acks.
+
+## User decisions, Sun 6 Dec ~02:45 IST
+
+- **Road width tolerance:** the ±1.0 m `rule-default` in `rules.json` `toleranceDefaults` (`roads.*.width`) is approved by the user. It covers whole-metre rounding plus the unstated accuracy of the BMA source.
+- **BCA primary texts:** the user will open the Royal Gazette PDFs in their own browser, because the site blocks automated fetches. We will not bypass the challenge. Rules cross-checks the cited clauses against them before marking MR55, MR33 and MR7 values `confirmed`. Until then they stay `secondary` (R-2).
+
