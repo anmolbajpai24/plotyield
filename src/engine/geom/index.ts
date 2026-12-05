@@ -42,3 +42,15 @@ export {
   type EnvelopeResult,
   type ConstraintKind,
 } from './envelope';
+export { outsetUniform } from './clip';
+export {
+  validateParkingLayout,
+  stallRequirement,
+  VALIDATOR_ID,
+  VALIDATOR_VERSION,
+  type ParkingLimits,
+  type ParkingLevel,
+  type ParkingEntrance,
+  type ValidateParkingInput,
+} from './parking/validate';
+export { packParking, type PackInput, type PackAccess, type PackResult } from './parking/pack';

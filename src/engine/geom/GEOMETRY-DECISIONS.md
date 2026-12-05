@@ -128,7 +128,7 @@ The reference is Shapely `LineString.buffer(d, quad_segs=1024)` unions, and a fl
 - **Height planes (v2 fields).** The plane rises at `ratio` from the far road line, taken as a full line. The far line is the plot edge + `nearLineOffset_m` + width, where the width is `widthUsed_m` if rules gives it, otherwise `site.roads` width (unknown → not placed).
   - The datum mode `stricter` (the default) starts the plane at min(crown, site grade). `roadCrown` and `siteGrade` each pin one reading.
   - In `stricter` mode, `lowerBy_m` lowers the plane below the crown, so offset = crown − lowerBy_m. This needs a known crown.
-  - A `conditionalOnPublic` plane is drawn (the stricter reading) and flagged, so the UI labels it "if public". If its crown is unknown, it is placed at the site-grade reading with a note, as rules ruled. That reading is stricter whenever the crown is above grade.
+  - A `conditionalOnPublic` plane is drawn (the stricter reading) and flagged, so the UI labels it "if public". If its crown is unknown, it is placed at the site-grade reading with the note "site-grade reading only; road-crown reading not placed", as rules ruled. Rules keeps that road's envelope status Unknown. An assumed crown would arrive explicitly in a proposed v3 field (`crownUsed_m`); geometry never assumes one.
 - **Bands.** A break falls every `sliceM` (default 3 m) and exactly at each placed cap. Each band's footprint is the cross-section at the band's **top**. Planes only tighten with height, so the stack never exceeds the true envelope.
 - **Prism and volumes.** The prism top is the height where the placed non-cap constraints leave nothing. If they never close within `MAX_HEIGHT_M` (500 m), the highest placed cap is used instead; if there is no cap either, volumes are null. Using the lowest cap would make every cap remove nothing.
   - `volumeRemovedAlone_m3`: prism minus the envelope with only this constraint.
@@ -137,3 +137,39 @@ The reference is Shapely `LineString.buffer(d, quad_segs=1024)` unions, and a fl
   - Removals ignore `enabled`, which affects only the drawn `bands`.
 - **Speed.** Zones are cached by their per-edge distance vector. The envelope tests take about 30 ms once warm. Timing is reported only with `PERF=1`, never asserted.
 - **Evidence.** The scenario `env-01` matches the band areas against Shapely (`reference/shapely/compare.py`, `envelope` section). Tests also cover the safeguards: an unknown crown is not placed; `stricter` ≤ either reading; enabled vs removals; v2 `widthUsed_m` precedence, `nearLineOffset_m`, `lowerBy_m` and `conditionalOnPublic`.
+
+## G-9 Physical parking: validator and packer (`parking/`)
+
+Interface agreed with rules on 2026-12-06; no contract change. Every legal value comes in as `ParkingLimits`, named exactly as the R21/R22 params in rules.json, and `limitsRef` records which rules.json they came from. Geometry measures the drawn layout and fills `LayoutValidation`. Rules' `countableStalls` then counts stalls only if every check is true and there are no issues.
+
+- **`validateParkingLayout`.** It checks the drawing itself, not the declared numbers.
+  - **Stalls inside levels, non-overlapping, and clear** of columns, cores, walls, aisles and ramps: Clipper areas ≤ 1 cm².
+  - **Dimensions:** a stall must be drawn as a rectangle, with width ≥ `stallW` and length ≥ the minimum for its angle (90°: `stallL90`; 30–60°: `stallL30plus`; 0°: `stallLparallel`). A mechanical stall always fails, with an issue saying it needs a system approval (rules: at best Conditional).
+  - **Every stall reaches an aisle:** its entry side lies on an aisle. The entry side is a short side, or a long side for parallel stalls.
+  - **Aisle widths:**
+    - The declared width must meet both the driveway minimum and the minimum for the steepest stall the aisle serves.
+    - The drawn polygon must really be that wide: an inset of just under half the width must leave one piece.
+    - A one-way aisle must not serve 90° stalls (MR41 cl. 2(2)).
+    - For 90° and parallel stalls, the **manoeuvre box** (stall width × required aisle depth, in front of the entry side) must lie wholly in the aisle union, clear of obstacles.
+    - Angled stalls are checked on their declared width only (stated limitation; the packer makes 90° stalls only).
+  - **Circulation:** aisles and ramps form a graph. Two pieces on a shared level are joined only if they meet along at least `drivewayOneWay`, so a corner touch does not count. The graph is rooted at a ramp from `street`, or at an aisle on an at-grade level within 1 cm of a vehicle entrance at least `drivewayOneWay` wide. Every stall's aisle must be reachable.
+  - **Ramps:**
+    - Slope ≤ `maxRampSlope`, or ≤ `curvedMaxSlope` with inner radius ≥ `curvedMinRadius` for a curved ramp.
+    - Rise ≤ `maxRunRise`: the contract has no landing field, so a longer rise fails.
+    - Width ≥ `drivewayOneWay`.
+    - A straight ramp must be drawn as a rectangle at least its declared length × width.
+    - The rise must match the level floor difference within 1 cm.
+  - **Clear height:** each level used must have a known clear height ≥ `minClearHeight`. The caller supplies it: a basement's clearHeight_m, or floorToFloor minus structure for a plate.
+  - **Out of scope (rules evaluates these in R22):** the ramp-to-entrance distance (`rampFromEntrance`) and floor slope (`maxFloorSlope`). The contract has no slope field, so floor slope is Unknown unless the generators declare flat plates.
+  - **Not yet checked:** turning areas at the ends of dead-end aisles. This is a question for rules (R21).
+- **`packParking`.** One level, 90° double-loaded bays (`stallL90` | `aisleOver60` | `stallL90`), joined by a spine aisle from the access point (an entrance, or a ramp foot).
+  - **Two families:** a spine running inward with bays across it (offset searched in 0.5 m steps), or the access bay running inward with spines across it (9 positions).
+  - Bays and the spine take only lengths where their full width is free (an exact x-projection of the blocked area). Stalls take only slots whose rectangle is free and whose front edge is on the bay aisle.
+  - **Indicative structure:** with `columns: 'grid'`, a 0.6 m column sits in the gap before every group of 3 stalls, straddling the stall back line (pitch 7.8 m along the bay, period 16 m across). With `'given'`, the caller supplies the structure.
+  - Candidates are ranked by stall count and validated best-first. **A layout is returned as passing only if the validator passes it**; otherwise the best layout comes back with its failing validation.
+- **Evidence (2026-12-06, TEST limits = R21/R22 values today):**
+  - 40 × 50 m at grade: 72 stalls, 18 columns.
+  - 40 × 50 m basement reached by a 6 × 20 m, 15 % ramp: 50 stalls.
+  - irregular-01, entrance on each of its 9 edges: 42–55 stalls, all valid.
+  - neck-01, every edge: valid or empty.
+  - Every packed layout is re-validated in tests. Three layouts (rect, irregular-01 edges 4 and 8) were re-checked independently in Shapely (`reference/shapely/parking/check_layouts.py`), with 0 issues.

@@ -155,7 +155,7 @@ function buildConstraints(input: EnvelopeInput): Constraint[] {
       if (crown === null) {
         if (datumMode === 'stricter' && p.conditionalOnPublic) {
           // Rules' call (v2): an unknown-status road with unknown crown is placed at the site-grade reading.
-          c.notes.push(`road ${p.roadId}: crown unknown, placed at the site-grade reading (rules' ruling for conditional roads); the crown reading could be stricter if the crown is below grade.`);
+          c.notes.push(`road ${p.roadId}: site-grade reading only; road-crown reading not placed (crown unknown). The crown reading could be stricter if the crown is below grade.`);
         } else { unplace(c, `road ${p.roadId} crown height above site grade unknown`); continue; }
       } else offset = datumMode === 'roadCrown' ? crown : Math.min(crown, 0);
     }

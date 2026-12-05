@@ -35,6 +35,13 @@ export function insetUniform(ring: readonly XY[], distanceM: number): Ring[] {
   return fromPaths(out, f);
 }
 
+/** Uniform outward offset with mitred corners (contact tests, e.g. "do these two aisles meet?"). */
+export function outsetUniform(ring: readonly XY[], distanceM: number): Ring[] {
+  if (!(distanceM >= 0)) throw new RangeError('outset distance must be ≥ 0');
+  const f = frameFor(ring);
+  return fromPaths(inflatePathsD([toPath(ring, f)], distanceM, JoinType.Miter, EndType.Polygon, MITRE_LIMIT, PRECISION_DECIMALS), f);
+}
+
 /**
  * Boolean ops below return Clipper's convention: outer rings counter-clockwise (positive area),
  * holes clockwise (negative). A courtyard building comes back as an outer plus a hole, so use
