@@ -24,7 +24,7 @@ Rules owns `src/contracts/engine.ts`. Draft contract v1 during Phase 0. UI, map,
 
 ## Git and deploy hygiene
 
-All agents share one working tree. Keep it compiling: run `tsc -b` before every hand-off, park unfinished tests as `it.todo`/`it.skip`, and never assert wall-clock timing in the shared suite. Commit only your own paths. Before pushing, check that a clean `git worktree` of the commit passes `tsc -b` and `vitest`; never commit code that depends on another owner's uncommitted files. Production deploys (ui) are made only from a clean worktree of pushed HEAD, after tsc, vitest and e2e pass there; never from the shared working folder.
+All agents share one working tree. Keep it compiling: run `tsc -b` before every hand-off, park unfinished tests as `it.todo`/`it.skip`, and never assert wall-clock timing in the shared suite. Commit only your own paths. Before pushing, check that a clean `git worktree` of the commit passes `tsc -b` and `vitest`; never commit code that depends on another owner's uncommitted files. In a check worktree, run `npm ci` inside it; never junction or symlink the shared `node_modules` into a worktree, because `git worktree remove` deletes through the link. Production deploys (ui) are made only from a clean worktree of pushed HEAD, after tsc, vitest and e2e pass there; never from the shared working folder.
 
 ## Schedule (IST)
 
