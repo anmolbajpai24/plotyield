@@ -66,3 +66,42 @@ describe('envelope panel state', () => {
     expect(s().result.envelope!.constraints.every((c) => c.visible)).toBe(true);
   });
 });
+
+describe('envelope geometry wiring', () => {
+  beforeEach(() => s().resetSite());
+
+  const groundArea = () => {
+    const slices = s().result.envelope!.slices!;
+    const base = Math.min(...slices.map((b) => b.bottom_m));
+    return slices.filter((b) => b.bottom_m === base).length;
+  };
+
+  it('fills each constraint with what it removes and gives the map stacked slices', () => {
+    completeSite();
+    const env = s().result.envelope!;
+    expect(env.slices).not.toBeNull();
+    expect(env.slices!.length).toBeGreaterThan(0);
+    const setback = env.constraints.find((c) => c.id === 'setback:R10')!;
+    expect(setback.removedFootprint_m2).toBeGreaterThan(0);
+    expect(setback.removed?.length).toBeGreaterThan(0);
+    for (const slice of env.slices!) for (const ring of slice.pieces) expect(ring.length).toBeGreaterThanOrEqual(3);
+    expect(groundArea()).toBeGreaterThan(0);
+  });
+
+  it('hiding a rule changes the envelope shown but not the numbers or any status', () => {
+    completeSite();
+    const before = s().result.envelope!;
+    const statuses = s().result.checklist.map((r) => r.status);
+    // Overlapping rules can remove the same space (the 6 m fire ring covers the 6 m setback),
+    // so hide one that removes space no other rule does; otherwise hide them all.
+    const unique = before.constraints.filter((c) => (c.removedUnique_m3 ?? 0) > 0);
+    for (const c of unique.length > 0 ? unique.slice(0, 1) : before.constraints.filter((x) => x.hasGeometry)) {
+      s().setEnvelopeLayerVisible(c.id, false);
+    }
+    const after = s().result.envelope!;
+    expect(JSON.stringify(after.slices)).not.toEqual(JSON.stringify(before.slices));
+    const pick = (e: typeof before) => e.constraints.map((c) => [c.id, c.removedFootprint_m2, c.removedAlone_m3, c.removedUnique_m3, c.status]);
+    expect(pick(after)).toEqual(pick(before));
+    expect(s().result.checklist.map((r) => r.status)).toEqual(statuses);
+  });
+});

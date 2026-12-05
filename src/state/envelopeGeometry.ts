@@ -1,0 +1,88 @@
+import type { EnvelopeSpec, InputCase, InterpretationSelection, SiteInput } from '../contracts/engine';
+import { computeEnvelope, type EnvelopeInput, type EnvelopeResult, type XY } from '../engine/geom';
+import { crownAt, roadWidthAt } from '../engine/rules/model';
+import type { EnvelopeConstraint, EnvelopeLayers, EnvelopeView } from './envelopeView';
+
+const NOMINAL: InputCase = { id: 'nominal', perturbations: {} };
+
+/**
+ * Builds geometry's EnvelopeInput for the nominal case.
+ * - Road width: every applicable I-road-width reading is resolved with rules' roadWidthAt and the
+ *   narrowest is used (a narrower road gives the stricter plane). Unknown in any reading -> null.
+ * - Plane datum: "stricter" while both readings apply (rules' default), else the single chosen one.
+ */
+/** `enabled` is set by the caller (it needs the list of constraint keys). */
+export function envelopeInput(site: SiteInput, spec: EnvelopeSpec, selection: InterpretationSelection): EnvelopeInput {
+  const widthReadings = selection['I-road-width'] ?? ['right-of-way'];
+  const datum = selection['I-height-plane-datum'] ?? ['roadCrown', 'siteGrade'];
+  return {
+    ring: site.plot.outer.map(([x, y]) => [x, y] as XY),
+    spec,
+    inputCase: 'nominal',
+    roads: site.roads.map((rd) => {
+      const widths = widthReadings.map((r) => roadWidthAt(rd, NOMINAL, { 'I-road-width': r }));
+      return {
+        id: rd.id,
+        edgeIndices: rd.plotEdgeIndices,
+        width_m: widths.some((w) => w === null) ? null : Math.min(...(widths as number[])),
+        crownAboveSiteGrade_m: crownAt(site, rd.id, NOMINAL),
+      };
+    }),
+    siteGradeAboveMSL_m: site.datums.siteGradeAboveMSL.value,
+    planeDatum: datum.length === 1 ? (datum[0] as 'roadCrown' | 'siteGrade') : 'stricter',
+  };
+}
+
+// computeEnvelope takes ~150 ms; skip it when nothing it reads has changed.
+let memoKey = '';
+let memoValue: EnvelopeResult | { ok: false; error: { message: string } } | null = null;
+
+function computeMemo(input: EnvelopeInput) {
+  const key = JSON.stringify({ ...input, enabled: input.enabled ? [...input.enabled].sort() : null });
+  if (key !== memoKey) {
+    memoKey = key;
+    memoValue = computeEnvelope(input);
+  }
+  return memoValue!;
+}
+
+/** Fills the panel items with geometry's measurements and adds the slices for the map. */
+export function withGeometry(
+  view: EnvelopeView,
+  site: SiteInput,
+  spec: EnvelopeSpec,
+  selection: InterpretationSelection,
+  layers: EnvelopeLayers,
+): EnvelopeView {
+  const keys = view.constraints.filter((c) => c.hasGeometry).map((c) => c.id);
+  const input = envelopeInput(site, spec, selection);
+  const hidden = new Set(Object.entries(layers).filter(([, v]) => v === false).map(([k]) => k));
+  if (hidden.size > 0) input.enabled = new Set(keys.filter((k) => !hidden.has(k)));
+  const r = computeMemo(input);
+  if (!r.ok) return { ...view, notes: [...view.notes, `Envelope geometry could not be computed: ${r.error.message}`] };
+
+  const constraints: EnvelopeConstraint[] = view.constraints.map((c) => {
+    const rm = r.removals.find((x) => x.key === c.id);
+    if (!rm) return c;
+    return {
+      ...c,
+      removedFootprint_m2: rm.footprintRemovedAtGrade_m2,
+      removedAlone_m3: rm.volumeRemovedAlone_m3,
+      removedUnique_m3: rm.volumeRemovedUnique_m3,
+      removedNote: rm.unknownReason ? `Not placed: ${rm.unknownReason}` : null,
+      unknownReason: rm.unknownReason ?? null,
+      removed: rm.removedBands.map((b) => ({ bottom_m: b.base_m, top_m: b.top_m, pieces: b.pieces.map((ring) => ring.map(([x, y]) => [x, y] as [number, number])) })),
+    };
+  });
+  return {
+    ...view,
+    constraints,
+    slices: r.bands.map((b) => ({ bottom_m: b.base_m, top_m: b.top_m, datum: 'siteGrade' as const, pieces: b.pieces.map((ring) => ring.map(([x, y]) => [x, y] as [number, number])) })),
+    computed: r,
+    top_m: r.prismTop_m,
+    envelopeVolume_m3: r.envelopeVolume_m3,
+    prismVolume_m3: r.prismVolume_m3,
+    plotArea_m2: r.plotArea_m2,
+    notes: [...view.notes, ...r.notes, ...(r.complete ? [] : ['Some constraints could not be placed, so this envelope is incomplete.'])],
+  };
+}

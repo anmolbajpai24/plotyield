@@ -47,6 +47,13 @@ export function EnvelopePanel() {
         <p className="empty">No envelope constraints apply yet.</p>
       ) : (
         <>
+          {envelope.envelopeVolume_m3 !== null && envelope.prismVolume_m3 !== null && envelope.top_m !== null && (
+            <p className="env__total" data-testid="env-total">
+              Allowed space shown: <strong>{formatNumber(envelope.envelopeVolume_m3, 'count')} m³</strong> of{' '}
+              {formatNumber(envelope.prismVolume_m3, 'count')} m³ (the whole plot up to {formatNumber(envelope.top_m, 'm')})
+              {envelope.constraints.some((c) => !c.visible) ? ', with some rules switched off' : ''}.
+            </p>
+          )}
           <p className="hint">
             Switch a rule off to see the space without it. This only changes the picture: rule results in the checklist stay the
             same. Overlapping rules remove some of the same space, so the amounts don't add up to the total.

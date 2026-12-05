@@ -2,6 +2,7 @@ import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type 
 import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
 import { formatInputSource, formatMeasured, formatTolerance, toChecklistRow } from './format';
+import { withGeometry } from './envelopeGeometry';
 import { envelopeConstraints, type EnvelopeLayers, type EnvelopeView } from './envelopeView';
 import type { SiteDraft } from './site';
 import type { EvaluationView, InputDisclosure } from './viewModel';
@@ -196,18 +197,23 @@ export function evaluate(
   const geomErrors = plotGeometryErrors(site).map((e) => `Plot rejected: ${e.message}`);
   const inputErrors = [...geomErrors, ...validateDraft(site)];
   const siteInput = geomErrors.length > 0 ? null : toSiteInput(site);
-  const { results, errors, spec } = runEngine(siteInput, site.buildingType, effectiveSelection(userSelection), inputErrors);
+  const selection = effectiveSelection(userSelection);
+  const { results, errors, spec } = runEngine(siteInput, site.buildingType, selection, inputErrors);
   const checklist = results.map((r) => toChecklistRow(r, rules.rules.find((d) => d.id === r.ruleId)));
-  const envelope: EnvelopeView | null = spec && {
+  const base: EnvelopeView | null = spec && {
     status: spec.status,
     constraints: envelopeConstraints(spec, site.roads, checklist, layers),
     slices: null,
     computed: null,
     top_m: null,
+    envelopeVolume_m3: null,
+    prismVolume_m3: null,
+    plotArea_m2: null,
     notes: spec.notes,
   };
+  const envelope = base && siteInput && spec ? withGeometry(base, siteInput, spec, selection, layers) : base;
   return {
-    contractVersion: `v${contractVersion} (draft)`,
+    contractVersion: `v${contractVersion}`,
     engine: 'connected',
     revision,
     inputErrors: [...inputErrors, ...errors],

@@ -26,7 +26,9 @@ export interface EnvelopeConstraint {
   removedUnique_m3: number | null;
   removedNote: string | null;
   /** Space this rule alone removes (geometry), for the map's ghost. null until available. */
-  removed: { bottom_m: number; top_m: number; pieces: [number, number][][][] }[] | null;
+  removed: { bottom_m: number; top_m: number; pieces: [number, number][][] }[] | null;
+  /** Why geometry could not place this constraint (e.g. unknown datum offset). */
+  unknownReason: string | null;
   /** Geometry has the constraint in its output (false for 'opening', which needs a design). */
   hasGeometry: boolean;
 }
@@ -47,6 +49,10 @@ export interface EnvelopeView {
   /** Raw computeEnvelope output, passed to geometry's envelopeFeatures by the map. null until wired. */
   computed: unknown | null;
   top_m: number | null;
+  /** Volume of the shown (enabled) envelope and of the plot prism up to top_m. */
+  envelopeVolume_m3: number | null;
+  prismVolume_m3: number | null;
+  plotArea_m2: number | null;
   notes: string[];
 }
 
@@ -84,6 +90,7 @@ export function envelopeConstraints(
       removedUnique_m3: null,
       removedNote: null,
       removed: null,
+      unknownReason: null,
       hasGeometry: kind !== 'opening',
     });
 
