@@ -14,7 +14,8 @@ import type {
   RulesFile,
   SiteInput,
 } from "../contracts/engine";
-import { contractVersion } from "../contracts/engine";
+import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL } from "../contracts/engine";
+import type { BuildingType } from "../contracts/engine";
 import rulesJson from "./rules/rules.json";
 import { overallStatus, standardInputCases, validateRulesFile } from "./rules/status";
 
@@ -40,6 +41,28 @@ function sourcesOf(ruleId: string): LegalProvenance[] {
   return out;
 }
 
+/** True when rules.json has a complete rule set for this building type. */
+export function isEvaluatedBuildingType(t: BuildingType): boolean {
+  return rules.evaluatedBuildingTypes.includes(t);
+}
+
+/** Rule not reviewed for the selected type: Unknown, never Pass, labelled for the UI. */
+function notEvaluatedForType(ruleId: string, t: BuildingType): RuleResult {
+  const r = rules.rules.find((x) => x.id === ruleId)!;
+  return {
+    ruleId: r.id,
+    title: r.title,
+    status: "Unknown",
+    summary: `${NOT_EVALUATED_FOR_TYPE_LABEL}: rule encoded for ${r.buildingTypes.join(", ")} only; selected type is ${t}.`,
+    cases: [],
+    missingInputs: [],
+    sources: sourcesOf(r.id),
+    inputsDisclosed: [],
+    caps: [],
+    displayLabel: NOT_EVALUATED_FOR_TYPE_LABEL,
+  };
+}
+
 function skeletonResult(ruleId: string): RuleResult {
   const r = rules.rules.find((x) => x.id === ruleId)!;
   return {
@@ -57,7 +80,10 @@ function skeletonResult(ruleId: string): RuleResult {
 
 export const engine: EngineApi = {
   contractVersion,
-  envelope(_site: SiteInput, _selection: InterpretationSelection): EnvelopeSpec {
+  envelope(site: SiteInput, _selection: InterpretationSelection): EnvelopeSpec {
+    const typeNote = isEvaluatedBuildingType(site.buildingType)
+      ? []
+      : [`${NOT_EVALUATED_FOR_TYPE_LABEL}: setback, height and fire-route rules are encoded for ${rules.evaluatedBuildingTypes.join(", ")} only.`];
     return {
       edgeSetbacks: [],
       openingDistance_m: null,
@@ -65,14 +91,16 @@ export const engine: EngineApi = {
       heightCaps: [],
       fireRing: null,
       status: "Unknown",
-      notes: ["Envelope spec not implemented yet (Phase 1)."],
+      notes: ["Envelope spec not implemented yet (Phase 1).", ...typeNote],
     };
   },
-  evaluate(_site: SiteInput, design: DesignInput, selection: InterpretationSelection): DesignEvaluation {
-    const results = rules.rules.map((r) => skeletonResult(r.id));
+  evaluate(site: SiteInput, design: DesignInput, selection: InterpretationSelection): DesignEvaluation {
+    const t = site.buildingType;
+    const results = rules.rules.map((r) => (r.buildingTypes.includes(t) ? skeletonResult(r.id) : notEvaluatedForType(r.id, t)));
     return {
       contractVersion,
       designId: design.id,
+      buildingType: { type: t, evaluated: isEvaluatedBuildingType(t) },
       selection,
       inputCases: standardInputCases(["plot"]),
       areas: [],

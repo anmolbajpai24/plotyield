@@ -38,6 +38,21 @@ export const STATUS_SEVERITY: readonly Status[] = ["Fail", "Unknown", "Condition
 /** Display label when physical parking is not established at the Mon 12:00 cutoff. */
 export const PARKING_UNVERIFIED_LABEL = "Unverified: layout not established" as const;
 
+/* ========================================================= building type */
+
+/**
+ * Building types the user can choose (GM brief: changing building type updates the tool).
+ * Only condominium has rules in v1. For any other type, each rule whose RuleDef.buildingTypes
+ * does not list it returns status Unknown with displayLabel NOT_EVALUATED_FOR_TYPE_LABEL
+ * (never Pass, never pass styling). Rules listing every type (plan-level zoning/intensity)
+ * still evaluate. Switching type recalculates live like any other input.
+ */
+export const BUILDING_TYPES = ["condominium", "rental-apartment", "hotel", "office", "retail"] as const;
+export type BuildingType = (typeof BUILDING_TYPES)[number];
+
+/** Display label for a rule not evaluated for the selected building type. Status stays Unknown. */
+export const NOT_EVALUATED_FOR_TYPE_LABEL = "Not evaluated for this type" as const;
+
 /* ============================================================ provenance */
 
 export type Verification =
@@ -225,6 +240,11 @@ export interface Overlay<T> {
 
 export interface SiteInput {
   contractVersion: ContractVersion;
+  /**
+   * Proposed building type. A project choice rather than site data; held here so that
+   * envelope() and evaluate() both see it. Live input: changing it recalculates everything.
+   */
+  buildingType: BuildingType;
   frame: LocalFrame;
   plot: Polygon;
   /** Boundary positional tolerance (unit "m"); drives expanded/contracted plot cases. */
@@ -489,13 +509,24 @@ export interface RuleDef {
   /** Cannot Pass without an external approval (EIA, committee): best is Conditional. */
   requiresExternalApproval: boolean;
   impl: "skeleton" | "implemented" | "tested";
+  /**
+   * Building types this rule's encoding has been reviewed for. A type not listed ->
+   * Unknown, displayLabel NOT_EVALUATED_FOR_TYPE_LABEL.
+   */
+  buildingTypes: BuildingType[];
   notes?: string[];
 }
 
 export interface RulesFile {
   contractVersion: ContractVersion;
   zone: ZoneCode;
-  buildingType: "condominium";
+  /** Types with a complete rule set (v1: ["condominium"]). Others get a partial, labelled check. */
+  evaluatedBuildingTypes: BuildingType[];
+  /**
+   * Defaults behind Tolerance.basis "rule-default": used when a data source states no
+   * accuracy (e.g. BMA road widths). `input` uses RuleDef.approximateInputs ids ("roads.*.width").
+   */
+  toleranceDefaults: { input: string; tolerance: Tolerance; rationale: string }[];
   areaMeasures: AreaMeasureDef[];
   interpretations: InterpretationQuestion[];
   rules: RuleDef[];
@@ -514,8 +545,8 @@ export interface InputCase {
 }
 /*
  * Plot bounds: geometry offsets each edge line by the tolerance and keeps the vertex count,
- * so edge indices survive. If a contracted plot splits or vanishes, geometry returns
- * "offset-collapsed" and every case using that bound evaluates to Unknown (never reshaped).
+ * so edge indices survive. If either bound splits, flips or vanishes (an expanded bound can
+ * collapse a short edge between two reflex corners), geometry returns "offset-collapsed" and every case using that bound evaluates to Unknown (never reshaped).
  */
 
 export interface CaseResult {
@@ -564,6 +595,8 @@ export interface EnvelopeSpec {
 export interface DesignEvaluation {
   contractVersion: ContractVersion;
   designId: string;
+  /** Echo of site.buildingType; evaluated = it is in RulesFile.evaluatedBuildingTypes. */
+  buildingType: { type: BuildingType; evaluated: boolean };
   selection: InterpretationSelection;
   inputCases: InputCase[];
   areas: AreaMeasureValue[];

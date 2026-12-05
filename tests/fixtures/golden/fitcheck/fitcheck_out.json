@@ -1,0 +1,218 @@
+[
+ {
+  "id": "A-skv53",
+  "vertices": 5,
+  "valid": true,
+  "validity": "Valid Geometry",
+  "tol_m": 3,
+  "cases": {
+   "contracted": {
+    "plotArea_m2": 7173.4,
+    "maxPlanGFA_m2": 57388,
+    "inset6_area_m2": 5161.5,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     86.8,
+     94.3
+    ],
+    "coverCap_m2": 4877.9,
+    "usableFootprint_m2": 4877.9,
+    "storeys_for_FAR8": 11.8,
+    "minOpenSpace_m2": 2295.5,
+    "minPermeable_m2(required-basis)": 1147.8
+   },
+   "nominal": {
+    "plotArea_m2": 8290.8,
+    "maxPlanGFA_m2": 66326,
+    "inset6_area_m2": 6130.4,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     94.3,
+     100.7
+    ],
+    "coverCap_m2": 5637.7,
+    "usableFootprint_m2": 5637.7,
+    "storeys_for_FAR8": 11.8,
+    "minOpenSpace_m2": 2653.0,
+    "minPermeable_m2(required-basis)": 1326.5
+   },
+   "expanded": {
+    "plotArea_m2": 9482.3,
+    "maxPlanGFA_m2": 75859,
+    "inset6_area_m2": 7173.4,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     101.8,
+     107.0
+    ],
+    "coverCap_m2": 6448.0,
+    "usableFootprint_m2": 6448.0,
+    "storeys_for_FAR8": 11.8,
+    "minOpenSpace_m2": 3034.3,
+    "minPermeable_m2(required-basis)": 1517.2
+   }
+  },
+  "roads": [
+   {
+    "id": "A-sukhumvit",
+    "edges": [
+     4
+    ],
+    "row_m": 30.5,
+    "edge_len_m": [
+     55.8
+    ]
+   },
+   {
+    "id": "A-soi53",
+    "edges": [
+     3
+    ],
+    "row_m": 12,
+    "edge_len_m": [
+     109.6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "B-phahon",
+  "vertices": 16,
+  "valid": true,
+  "validity": "Valid Geometry",
+  "tol_m": 3,
+  "cases": {
+   "contracted": {
+    "plotArea_m2": 6248.5,
+    "maxPlanGFA_m2": 49988,
+    "inset6_area_m2": 4128.3,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     51.4,
+     129.4
+    ],
+    "coverCap_m2": 4249.0,
+    "usableFootprint_m2": 4128.3,
+    "storeys_for_FAR8": 12.1,
+    "minOpenSpace_m2": 1999.5,
+    "minPermeable_m2(required-basis)": 999.8
+   },
+   "nominal": {
+    "plotArea_m2": 7444.4,
+    "maxPlanGFA_m2": 59556,
+    "inset6_area_m2": 5130.4,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     62.1,
+     135.9
+    ],
+    "coverCap_m2": 5062.2,
+    "usableFootprint_m2": 5062.2,
+    "storeys_for_FAR8": 11.8,
+    "minOpenSpace_m2": 2382.2,
+    "minPermeable_m2(required-basis)": 1191.1
+   },
+   "expanded": {
+    "plotArea_m2": 8714.7,
+    "maxPlanGFA_m2": 69717,
+    "inset6_area_m2": 6248.5,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     69.3,
+     144.0
+    ],
+    "coverCap_m2": 5926.0,
+    "usableFootprint_m2": 5926.0,
+    "storeys_for_FAR8": 11.8,
+    "minOpenSpace_m2": 2788.7,
+    "minPermeable_m2(required-basis)": 1394.3
+   }
+  },
+  "roads": [
+   {
+    "id": "B-phahonyothin",
+    "edges": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "row_m": 28,
+    "edge_len_m": [
+     10.2,
+     15.1,
+     117.9,
+     6.9,
+     2.2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C-ratchawithi",
+  "vertices": 8,
+  "valid": true,
+  "validity": "Valid Geometry",
+  "tol_m": 5,
+  "cases": {
+   "contracted": {
+    "plotArea_m2": 2417.1,
+    "maxPlanGFA_m2": 19337,
+    "inset6_area_m2": 1367.0,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     30.7,
+     50.7
+    ],
+    "coverCap_m2": 1643.6,
+    "usableFootprint_m2": 1367.0,
+    "storeys_for_FAR8": 14.1,
+    "minOpenSpace_m2": 773.5,
+    "minPermeable_m2(required-basis)": 386.7
+   },
+   "nominal": {
+    "plotArea_m2": 3508.7,
+    "maxPlanGFA_m2": 28070,
+    "inset6_area_m2": 2222.3,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     40.8,
+     61.6
+    ],
+    "coverCap_m2": 2385.9,
+    "usableFootprint_m2": 2222.3,
+    "storeys_for_FAR8": 12.6,
+    "minOpenSpace_m2": 1122.8,
+    "minPermeable_m2(required-basis)": 561.4
+   },
+   "expanded": {
+    "plotArea_m2": 4793.9,
+    "maxPlanGFA_m2": 38351,
+    "inset6_area_m2": 3274.9,
+    "inset6_parts": 1,
+    "inset6_mrr_m": [
+     50.9,
+     72.5
+    ],
+    "coverCap_m2": 3259.9,
+    "usableFootprint_m2": 3259.9,
+    "storeys_for_FAR8": 11.8,
+    "minOpenSpace_m2": 1534.0,
+    "minPermeable_m2(required-basis)": 767.0
+   }
+  },
+  "roads": [
+   {
+    "id": "C-ratchawithi",
+    "edges": [
+     0
+    ],
+    "row_m": 26,
+    "edge_len_m": [
+     50.0
+    ]
+   }
+  ]
+ }
+]

@@ -8,6 +8,7 @@ import type {
   RulesFile,
   Status,
 } from "../../contracts/engine";
+import { BUILDING_TYPES } from "../../contracts/engine";
 
 const severity: Record<Status, number> = { Fail: 3, Unknown: 2, Conditional: 1, Pass: 0 };
 
@@ -157,6 +158,19 @@ export function validateRulesFile(f: RulesFile): string[] {
   for (const r of f.rules) {
     for (const q of r.interpretations) if (!qids.has(q)) problems.push(`${r.id}: unknown question ${q}`);
     for (const m of r.areaMeasures) if (!f.areaMeasures.some((d) => d.id === m)) problems.push(`${r.id}: unknown measure ${m}`);
+  }
+  const types = new Set<string>(BUILDING_TYPES);
+  if (!Array.isArray(f.evaluatedBuildingTypes) || f.evaluatedBuildingTypes.length === 0) problems.push("evaluatedBuildingTypes empty");
+  for (const t of f.evaluatedBuildingTypes ?? []) if (!types.has(t)) problems.push(`evaluatedBuildingTypes: unknown ${t}`);
+  for (const r of f.rules) {
+    if (!Array.isArray(r.buildingTypes) || r.buildingTypes.length === 0) problems.push(`${r.id}: buildingTypes empty`);
+    for (const t of r.buildingTypes ?? []) if (!types.has(t)) problems.push(`${r.id}: unknown building type ${t}`);
+    // A fully evaluated type must be covered by every rule.
+    for (const t of f.evaluatedBuildingTypes ?? []) if (!(r.buildingTypes ?? []).includes(t)) problems.push(`${r.id}: missing evaluated type ${t}`);
+  }
+  for (const d of f.toleranceDefaults ?? []) {
+    if (d.tolerance.basis !== "rule-default") problems.push(`toleranceDefaults ${d.input}: basis must be rule-default`);
+    if (!(d.tolerance.value > 0)) problems.push(`toleranceDefaults ${d.input}: value must be > 0`);
   }
   for (const q of f.interpretations) {
     const oids = q.options.map((o) => o.id);

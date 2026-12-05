@@ -1,0 +1,279 @@
+{
+ "fixture": "golden-lowrise on rect-40x50",
+ "rulesJsonSha256AtAuthoring": "323f029ff3bb71b4b5a454127998cc6644a74d4d778941589fd0a726bb0dc2d2",
+ "statusPolicy": "Statuses expected once each rule's evaluator is implemented (RuleDef.impl != skeleton). Not-applicable rules: Pass when applicability is a design fact; Conditional when it rests on a non-confirmed legal threshold. Updates expected if ASA texts are later accepted as confirmed (Conditional -> Pass for R3, R8-R14, R25).",
+ "overall": "Unknown",
+ "inputCases": [
+  "plot:-",
+  "nominal",
+  "plot:+",
+  "roads.r1.width:-",
+  "roads.r1.width:+",
+  "all:-",
+  "all:+"
+ ],
+ "areasByPlotCase": {
+  "plot:-": {
+   "plotArea": 1911.0,
+   "planGFA": 8112,
+   "bcaFloorArea": 8112,
+   "footprint": 1152,
+   "planOpenSpace": 759.0,
+   "bcaOpenSpace": 759.0,
+   "permeableArea": 466.5,
+   "saleableArea": null
+  },
+  "nominal": {
+   "plotArea": 2000.0,
+   "planGFA": 8112,
+   "bcaFloorArea": 8112,
+   "footprint": 1152,
+   "planOpenSpace": 848.0,
+   "bcaOpenSpace": 848.0,
+   "permeableArea": 528,
+   "saleableArea": null
+  },
+  "plot:+": {
+   "plotArea": 2091.0,
+   "planGFA": 8112,
+   "bcaFloorArea": 8112,
+   "footprint": 1152,
+   "planOpenSpace": 939.0,
+   "bcaOpenSpace": 939.0,
+   "permeableArea": 528,
+   "saleableArea": null
+  }
+ },
+ "checks": {
+  "R4": {
+   "measure": "FAR",
+   "byCase": {
+    "plot:-": 4.2449,
+    "nominal": 4.056,
+    "plot:+": 3.8795
+   },
+   "limit": 8,
+   "comparator": "<="
+  },
+  "R6": {
+   "measure": "OSR %",
+   "byCase": {
+    "plot:-": 9.357,
+    "nominal": 10.454,
+    "plot:+": 11.575
+   },
+   "limit": 4,
+   "comparator": ">="
+  },
+  "R7": {
+   "measure": "permeable m2",
+   "byCase": {
+    "plot:-": 466.5,
+    "nominal": 528,
+    "plot:+": 528
+   },
+   "requiredByCase": {
+    "I-permeable-basis=provided": {
+     "plot:-": 379.5,
+     "nominal": 424.0,
+     "plot:+": 469.5
+    },
+    "I-permeable-basis=required": {
+     "plot:-": 162.24,
+     "nominal": 162.24,
+     "plot:+": 162.24
+    }
+   }
+  },
+  "R8": {
+   "measure": "BCA open space m2",
+   "byCase": {
+    "plot:-": 759.0,
+    "nominal": 848.0,
+    "plot:+": 939.0
+   },
+   "requiredByCase": {
+    "plot:-": 573.3,
+    "nominal": 600.0,
+    "plot:+": 627.3
+   }
+  },
+  "R9": {
+   "measure": "front distance to road line m",
+   "byCase": {
+    "plot:-": 7.5,
+    "nominal": 8.0,
+    "plot:+": 8.5
+   },
+   "requiredByWidth": {
+    "19": 1.9,
+    "20": 2.0,
+    "21": 2.0
+   }
+  },
+  "R10": {
+   "measure": "min side/rear distance m",
+   "byCase": {
+    "plot:-": 3.5,
+    "nominal": 4.0,
+    "plot:+": 4.5
+   },
+   "limit": 3,
+   "note": "openings > 9 m: 3 m; > 15 m: 2 m all round; not high-rise so MR33 6 m n/a"
+  },
+  "R11": {
+   "measure": "plane limit at front face (worst: plot:-, width 19) m",
+   "limit": 53.0,
+   "measured_siteGrade": 22.4,
+   "roofStructure": {
+    "y": 22,
+    "height": 25.4,
+    "limitWorst": 81.0
+   }
+  },
+  "R12": {
+   "heightToRoofDeck_m": 22.4,
+   "highRise": false,
+   "large": true,
+   "extraLarge": false
+  },
+  "R20": {
+   "requiredSpaces": 68,
+   "basis": "large building: ceil(8112 / 120) = 68; units < 60 m2 so no per-unit duty",
+   "provided": null
+  },
+  "R24": {
+   "units": 112,
+   "floorArea_m2": 8112,
+   "eiaTriggered": true
+  },
+  "R25": {
+   "facingLine_m": 32,
+   "perimeter_m": 136,
+   "minFacing_m": 17,
+   "distanceToWay_m": 8
+  }
+ },
+ "rules": {
+  "R1": {
+   "status": "Pass",
+   "why": "Residential not prohibited in cl. 17 (confirmed)."
+  },
+  "R2": {
+   "status": "Conditional",
+   "why": "Complies, but zone membership is an assumed input for the synthetic plot."
+  },
+  "R3": {
+   "status": "Conditional",
+   "why": "Public road; continuity is assumed; bylaw source secondary."
+  },
+  "R4": {
+   "status": "Pass",
+   "why": "FAR 4.245 at plot:- (worst) <= 8 under all 8 planGFA readings; confirmed."
+  },
+  "R5": {
+   "status": "Pass",
+   "why": "No bonus claimed."
+  },
+  "R6": {
+   "status": "Pass",
+   "why": "OSR 9.357 % at plot:- >= 4 %; confirmed."
+  },
+  "R7": {
+   "status": "Pass",
+   "why": "Permeable 466.5 >= 379.5 (provided basis, plot:-); confirmed; I-permeable-over-basement restriction rests on confirmed cl. 17."
+  },
+  "R8": {
+   "status": "Conditional",
+   "why": "759 >= 573.3 at plot:-; MR33/bylaw/MR55 are secondary (ASA consolidation)."
+  },
+  "R9": {
+   "status": "Conditional",
+   "why": "8 m (7.5 at plot:-) >= 2.0 m for every width 19-21; source secondary."
+  },
+  "R10": {
+   "status": "Conditional",
+   "why": "3.5 m >= 3 m at plot:-; source secondary."
+  },
+  "R11": {
+   "status": "Conditional",
+   "why": "22.4 <= 53.0 at the front face under both datum readings; source secondary."
+  },
+  "R12": {
+   "status": "Conditional",
+   "why": "Not high-rise (22.4 < 23), large (8,112 > 2,000), not extra-large; source secondary."
+  },
+  "R13": {
+   "status": "Conditional",
+   "why": "Not applicable (not high-rise), but applicability rests on the secondary 23 m threshold."
+  },
+  "R14": {
+   "status": "Conditional",
+   "why": "Not applicable (not high-rise), applicability rests on a secondary source."
+  },
+  "R15": {
+   "status": "Unknown",
+   "why": "General plan road-width clauses not yet reviewed (param null)."
+  },
+  "R16": {
+   "status": "Pass",
+   "why": "Single building on the plot."
+  },
+  "R17": {
+   "status": "Pass",
+   "why": "No basement."
+  },
+  "R18": {
+   "status": "Conditional",
+   "why": "Overlay absent is assumed for the synthetic site; source unverified."
+  },
+  "R19": {
+   "status": "Conditional",
+   "why": "Overlay absent is assumed for the synthetic site; source unverified."
+  },
+  "R20": {
+   "status": "Unknown",
+   "why": "68 spaces required; no physical layout -> Unknown ('Unverified: layout not established' after Mon 12:00). Gross area never counts."
+  },
+  "R21": {
+   "status": "Unknown",
+   "why": "No parking layout."
+  },
+  "R22": {
+   "status": "Unknown",
+   "why": "No parking layout."
+  },
+  "R23": {
+   "status": "Unknown",
+   "why": "No parking layout."
+  },
+  "R24": {
+   "status": "Conditional",
+   "why": "112 units >= 80 and 8,112 m2 >= 4,000 m2 -> EIA required; best is Conditional."
+  },
+  "R25": {
+   "status": "Conditional",
+   "why": "Facing line 32 m > 17 m and 8 m <= 20 m from the way; source secondary."
+  },
+  "R26": {
+   "status": "Conditional",
+   "why": "Inside every component envelope; composite inherits secondary/unverified sources."
+  }
+ },
+ "otherBuildingType": {
+  "buildingType": "hotel",
+  "evaluatedForType": false,
+  "sameAsCondo": [
+   "R2",
+   "R4",
+   "R6",
+   "R7",
+   "R18",
+   "R19"
+  ],
+  "allOthers": {
+   "status": "Unknown",
+   "displayLabel": "Not evaluated for this type"
+  }
+ }
+}

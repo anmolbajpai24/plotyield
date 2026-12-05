@@ -1,0 +1,170 @@
+{
+ "contractVersion": 1,
+ "buildingType": "condominium",
+ "frame": {
+  "crs": "EPSG:32647-local",
+  "origin": {
+   "lat": 13.731,
+   "lon": 100.565
+  },
+  "originUtm": [
+   669219.099,
+   1518525.231
+  ]
+ },
+ "plot": {
+  "outer": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    0
+   ],
+   [
+    40,
+    50
+   ],
+   [
+    0,
+    50
+   ]
+  ]
+ },
+ "plotTolerance": {
+  "kind": "absolute",
+  "value": 0.5,
+  "unit": "m",
+  "basis": "user-declared",
+  "note": "Golden case tolerance chosen to exercise bound cases"
+ },
+ "plotProvenance": {
+  "source": "user-entered",
+  "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+ },
+ "zone": {
+  "code": "Y.10",
+  "wholePlotInZone": true,
+  "provenance": {
+   "source": "assumed",
+   "note": "SYNTHETIC golden test plot - not a real site, not surveyed; zone assumed for the test"
+  }
+ },
+ "roads": [
+  {
+   "id": "r1",
+   "name": "Golden test road (synthetic)",
+   "plotEdgeIndices": [
+    0
+   ],
+   "width": {
+    "value": 20,
+    "unit": "m",
+    "tolerance": {
+     "kind": "absolute",
+     "value": 1.0,
+     "unit": "m",
+     "basis": "rule-default",
+     "note": "rules.json toleranceDefaults roads.*.width"
+    },
+    "provenance": {
+     "source": "user-entered",
+     "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+    }
+   },
+   "widthDefinition": "right-of-way",
+   "carriagewayWidth": {
+    "value": 14,
+    "unit": "m",
+    "tolerance": {
+     "kind": "absolute",
+     "value": 1.0,
+     "unit": "m",
+     "basis": "rule-default",
+     "note": "rules.json toleranceDefaults roads.*.width"
+    },
+    "provenance": {
+     "source": "user-entered",
+     "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+    }
+   },
+   "publicStatus": "public",
+   "continuity": {
+    "value": 20,
+    "unit": "m",
+    "tolerance": {
+     "kind": "absolute",
+     "value": 1.0,
+     "unit": "m",
+     "basis": "rule-default"
+    },
+    "provenance": {
+     "source": "assumed",
+     "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+    },
+    "reachesRoadName": "synthetic network",
+    "evidence": "SYNTHETIC golden test plot - not a real site, not surveyed"
+   },
+   "edgeProvenance": {
+    "source": "user-entered",
+    "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+   }
+  }
+ ],
+ "datums": {
+  "siteGradeAboveMSL": {
+   "value": 1.5,
+   "unit": "m",
+   "tolerance": {
+    "kind": "absolute",
+    "value": 0.1,
+    "unit": "m",
+    "basis": "user-declared"
+   },
+   "provenance": {
+    "source": "user-entered",
+    "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+   }
+  },
+  "roadCrownAboveSiteGrade": {
+   "r1": {
+    "value": 0.3,
+    "unit": "m",
+    "tolerance": {
+     "kind": "absolute",
+     "value": 0.05,
+     "unit": "m",
+     "basis": "user-declared"
+    },
+    "provenance": {
+     "source": "user-entered",
+     "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+    }
+   }
+  }
+ },
+ "overlays": {
+  "aviationHeightLimit": {
+   "state": "absent",
+   "provenance": {
+    "source": "assumed",
+    "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+   }
+  },
+  "specialControlArea": {
+   "state": "absent",
+   "provenance": {
+    "source": "assumed",
+    "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+   }
+  },
+  "transitStationDistance": {
+   "state": "unknown",
+   "provenance": {
+    "source": "assumed",
+    "note": "SYNTHETIC golden test plot - not a real site, not surveyed"
+   }
+  }
+ }
+}

@@ -1,0 +1,260 @@
+// Generates src/engine/rules/rules.json (contract v1 RulesFile). Run: node src/engine/rules/gen_rules.mjs src/engine/rules/rules.json
+// rules.json is generated: edit this file, not the JSON.
+// Sources read 2026-12-06 by gm-rules. See NOTES in each provenance.
+import { writeFileSync } from "node:fs";
+
+/* ------------------------------------------------------------ sources */
+const PLAN = "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)";
+const PLAN_ED = "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)";
+const PLAN_URL = "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view";
+const TABLE_URL = "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view";
+const planNote =
+  "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); " +
+  "PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked.";
+const tableNote = "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, regulation text prevails.";
+
+const ASA = "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06";
+const MR55 = "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act B.E. 2522, as amended by Nos. 58, 61, 66, 68";
+const MR55_ED = "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)";
+const MR55_URL = "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf";
+const MR55_SHA = "0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb";
+const MR33 = "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69";
+const MR33_ED = "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564";
+const MR33_URL = "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf";
+const MR33_SHA = "2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b";
+const MR7 = "Ministerial Regulation No. 7 B.E. 2517 (1974), as amended by Nos. 41 and 64";
+const MR7_ED = "Royal Gazette vol. 91 part 86, 21 May 2517; No. 64 vol.129 pt.112 Kor 30 Nov 2555";
+const MR7_URL = "https://download.asa.or.th/03media/04law/cba/mr/mr17-07-upd64.pdf";
+const MR7_SHA = "c5e75bb9a58f7533631891da9351a7341dc0ed36a3978d7bd6c9a8695160955a";
+const MR41 = "Ministerial Regulation No. 41 B.E. 2537 (1994) under the Building Control Act";
+const MR41_ED = "Royal Gazette vol. 111 part 37 Kor, 31 Aug 2537";
+const MR41_URL = "https://download.asa.or.th/03media/04law/cba/mr37-41.pdf";
+const MR41_SHA = "97b6ab57888457f44a53d9d517d97ed8f9333a7d2eface09a4754eefe2cdde36";
+const BYLAW = "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)";
+const BYLAW_ED = "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544";
+const BYLAW_URL = "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf";
+const BYLAW_SHA = "00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5";
+const NEQA = "Enhancement and Conservation of National Environmental Quality Act B.E. 2535 + MoNRE notification on projects requiring EIA";
+const AVI = "Civil aviation obstacle-limitation / height-control regulations around airports";
+const recall = "From memory; must be checked against the official text before any Pass.";
+
+const conf = (clause, note = planNote) => ({ instrument: PLAN, clause, edition: PLAN_ED, url: PLAN_URL, verification: "confirmed", verifiedBy: "gm-rules", verifiedOn: "2026-12-06", note });
+const planTable = (clause) => ({ instrument: PLAN + " — BMA summary table", clause, edition: PLAN_ED, url: TABLE_URL, verification: "secondary", note: tableNote });
+// ASA consolidated texts: secondary until the user accepts them (or Gazette scans are checked).
+const asa = (instrument, edition, url, sha, clause, note = "") => ({
+  instrument, clause, edition, url, verification: "secondary", verifiedBy: "gm-rules", verifiedOn: "2026-12-06",
+  note: `${ASA}; PDF sha256 ${sha}. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download).${note ? " " + note : ""}`,
+});
+const mr55 = (c, n) => asa(MR55, MR55_ED, MR55_URL, MR55_SHA, c, n);
+const mr33 = (c, n) => asa(MR33, MR33_ED, MR33_URL, MR33_SHA, c, n);
+const mr7 = (c, n) => asa(MR7, MR7_ED, MR7_URL, MR7_SHA, c, n);
+const mr41 = (c, n) => asa(MR41, MR41_ED, MR41_URL, MR41_SHA, c, n);
+const bylaw = (c, n) => asa(BYLAW, BYLAW_ED, BYLAW_URL, BYLAW_SHA, c, n);
+const unv = (instrument, clause, note) => ({ instrument, clause, edition: null, url: null, verification: "unverified", note });
+const p = (value, unit, provenance) => ({ value, ...(unit ? { unit } : {}), provenance });
+
+/* ------------------------------------------------------- building types */
+const ALL_TYPES = ["condominium", "rental-apartment", "hotel", "office", "retail"];
+const CONDO = ["condominium"];
+
+/* ------------------------------------------------------- area measures */
+const areaMeasures = [
+  { id: "plotArea", definition: "Area of the land plot used as the building site (FAR denominator; MR33 'พื้นที่ดินที่ใช้เป็นที่ตั้งอาคาร'). Value = geometry gridAreaM2 (EPSG:32647 grid); ellipsoidal area disclosed alongside (~0.009 % apart, far inside boundary tolerance).", source: planTable("note (ก) FAR definition"), includes: ["plot polygon"], excludes: [] },
+  { id: "planGFA", definition: "Total floor area of all buildings on the plot for FAR and OSR under the Comprehensive Plan (พื้นที่อาคารรวม).", source: planTable("notes (ก), (ข)"), includes: ["all above-ground plates", "roof-structure plates"], excludes: ["items excluded by the selected interpretation options (balconies, parking, basements)"] },
+  { id: "bcaFloorArea", definition: "Floor area (พื้นที่อาคาร) under Bangkok bylaw cl. 5(62) / MR33 cl. 1: floor area of every storey people can occupy, to the outer edge of beams/walls, INCLUDING verandas and balconies; MR33 excludes roof deck and stairs outside the roof. Used for building size class and the 1-per-120 m² parking ratio.", source: bylaw("cl. 5(62); MR33 cl. 1 'พื้นที่อาคาร'"), includes: ["all floors incl. basements", "balconies"], excludes: ["roof deck", "stairs outside roof", "parking area under I-parking-floor-area=excluded"] },
+  { id: "planOpenSpace", definition: "Uncovered open space (ที่ว่างอันปราศจากสิ่งปกคลุม) on the plot, numerator of OSR.", source: planTable("note (ข) OSR definition"), includes: ["plot area not covered by building at any level"], excludes: ["area under overhangs/cantilevers", "covered driveways"] },
+  { id: "bcaOpenSpace", definition: "Open space (ที่ว่าง): area free of roof or covering structure; may be ponds, pools, refuse areas or outdoor parking; includes structures ≤ 1.20 m above ground with nothing above.", source: bylaw("cl. 5(36); same definition in MR55 cl. 1 and MR33 cl. 1"), includes: ["uncovered ground", "outdoor parking", "pools", "uncovered structures ≤ 1.20 m above ground"], excludes: ["area under overhangs or any covering"] },
+  { id: "footprint", definition: "Building coverage at grade (outer outline of all levels projected to ground).", source: null, includes: ["projection of all above-ground plates"], excludes: [] },
+  { id: "permeableArea", definition: "Water-permeable ground for planting (พื้นที่น้ำซึมผ่านได้เพื่อปลูกต้นไม้).", source: conf("cl. 17 para. 3 (2)"), includes: ["permeableGround polygons at grade"], excludes: ["paving", "area over basements under I-permeable-over-basement=no"] },
+  { id: "saleableArea", definition: "Commercial net saleable area. Never used by a legal rule.", source: null, includes: ["residential unit interiors"], excludes: ["cores", "corridors", "common areas"] },
+];
+
+/* ------------------------------------------------ interpretation questions */
+const Q = (id, question, ruleIds, options, defaultApplicable, source) => ({ id, question, ruleIds, options, defaultApplicable, source });
+const interpretations = [
+  Q("I-gfa-balcony", "Are open balconies counted in planGFA (FAR/OSR)?", ["R4", "R6"],
+    [{ id: "counted", label: "Counted", rationale: "Conservative; BCA floor-area definitions include balconies.", areaRules: [{ measure: "planGFA", include: ["balcony-open"] }] },
+     { id: "excluded", label: "Excluded", rationale: "Possible plan-specific exclusion; plan definitions clause not yet read.", areaRules: [{ measure: "planGFA", exclude: ["balcony-open"] }] }],
+    ["counted", "excluded"], unv(PLAN, "definitions clause (not in extract)", "Plan's own floor-area definition not yet read.")),
+  Q("I-gfa-parking", "Is parking floor area (incl. ramps) counted in planGFA?", ["R4", "R6"],
+    [{ id: "counted", label: "Counted", rationale: "Conservative.", areaRules: [{ measure: "planGFA", include: ["parking", "ramp"] }] },
+     { id: "excluded", label: "Excluded", rationale: "Possible exclusion of parking from FAR; text not yet located.", areaRules: [{ measure: "planGFA", exclude: ["parking", "ramp"] }] }],
+    ["counted", "excluded"], unv(PLAN, "definitions clause (not in extract)", "Plan's own floor-area definition not yet read.")),
+  Q("I-gfa-basement", "Is basement floor area counted in planGFA?", ["R4", "R6"],
+    [{ id: "counted", label: "Counted", rationale: "FAR note (ก): floor area of all buildings; conservative." },
+     { id: "excluded", label: "Excluded", rationale: "Some readings exclude below-grade area; unconfirmed." }],
+    ["counted", "excluded"], planTable("note (ก)")),
+  Q("I-permeable-basis", "50 % permeable planting is measured against which open space?", ["R7"],
+    [{ id: "required", label: "Required open space", rationale: "50 % of the minimum OSR open space." },
+     { id: "provided", label: "Provided open space", rationale: "50 % of all open space provided (stricter when more is provided). Text: 'ไม่น้อยกว่าร้อยละห้าสิบของพื้นที่ว่าง'." }],
+    ["required", "provided"], conf("cl. 17 para. 3 (2)")),
+  Q("I-permeable-over-basement", "Does planted ground over a basement slab count as permeable?", ["R7"],
+    [{ id: "no", label: "No", rationale: "Water cannot infiltrate through a slab; conservative." },
+     { id: "yes", label: "Yes", rationale: "Some authorities accept deep soil over slab; unconfirmed." }],
+    ["no"], conf("cl. 17 para. 3 (2)", planNote + " Text says 'water-permeable area for planting'; slab case not addressed.")),
+  Q("I-road-width", "Which road width drives road-dependent rules?", ["R3", "R9", "R11", "R13", "R15", "R23"],
+    [{ id: "right-of-way", label: "Right-of-way (เขตทาง)", rationale: "Bylaw cl. 5(4): width between both land lines incl. carriageway, footway, planting strip, drain. Plan cl. 17 and MR33 cl. 2 use 'เขตทาง'. BMA ROAD_WIDTH." },
+     { id: "carriageway", label: "Carriageway / surface", rationale: "Physical surface width (BMA SURFACE_WIDTH); stricter, not the legal measure." }],
+    ["right-of-way"], bylaw("cl. 5(4) 'เขตทาง'")),
+  Q("I-height-plane-datum", "Road height plane (R11): height measured from which level?", ["R11", "R26"],
+    [{ id: "roadCrown", label: "Road level", rationale: "Bangkok bylaw cl. 5(7): building height measured from road level to the highest part." },
+     { id: "siteGrade", label: "Site ground level", rationale: "MR55 cl. 44 para 2 allows 'ระดับถนนหรือระดับพื้นดินที่ก่อสร้าง' (road or ground level)." }],
+    ["roadCrown", "siteGrade"], bylaw("cl. 5(7); MR55 cl. 44 para 2")),
+  Q("I-basement-under-fire-route", "May a basement extend under the high-rise fire-access road?", ["R14", "R17", "R26"],
+    [{ id: "not-allowed", label: "Not allowed", rationale: "Project default (CLAUDE.md showcase gate). MR33 cl. 3 requires the 6 m road be uncovered; cl. 4 keeps the building outline incl. below-ground ≥ 6 m from boundaries — silent on basement under the road." },
+     { id: "allowed", label: "Allowed (slab rated for fire appliance)", rationale: "Engineering solution sometimes accepted; not relied upon." }],
+    ["not-allowed"], mr33("cl. 3, cl. 4", "Default fixed by user-approved project decision.")),
+  Q("I-parking-unit-count", "Condominium per-unit parking (bylaw cl. 83(3)/84(3)): which units count?", ["R20"],
+    [{ id: "units-ge-60", label: "Only units ≥ 60 m²", rationale: "cl. 83(3) applies the parking duty to condos whose units are ≥ 60 m²; count those units." },
+     { id: "all-units", label: "All units once any unit ≥ 60 m²", rationale: "cl. 84(3) says 1 space per unit without a size qualifier; stricter." }],
+    ["units-ge-60", "all-units"], bylaw("cl. 83(3), 84(3)")),
+  Q("I-parking-floor-area", "Is parking area itself counted in the floor area for the 1-per-120 m² large-building ratio?", ["R20"],
+    [{ id: "included", label: "Included", rationale: "cl. 5(62) floor area = all storeys people may occupy; conservative." },
+     { id: "excluded", label: "Excluded", rationale: "Common permit practice excludes parking/ramps; text not explicit." }],
+    ["included", "excluded"], bylaw("cl. 5(62), 84(16)")),
+  Q("I-far-bonus", "Is any FAR bonus relied on?", ["R5"],
+    [{ id: "none", label: "No bonus", rationale: "cl. 53 bonus applies to public buildings (อาคารสาธารณะ: assembly use, e.g. hotels, malls), which a condominium is not; other bonus clauses not reviewed." },
+     { id: "claimed", label: "Bonus claimed with evidence", rationale: "Only with a documented qualifying measure." }],
+    ["none"], conf("cl. 53")),
+];
+
+/* --------------------------------------------------------------- rules */
+const R = (id, title, category, statement, appliesWhen, params, extra = {}) => ({
+  id, title, category, statement, appliesWhen, params,
+  interpretations: interpretations.filter((q) => q.ruleIds.includes(id)).map((q) => q.id),
+  inputs: [], approximateInputs: [], datums: [], areaMeasures: [], requiresExternalApproval: false, impl: "skeleton",
+  buildingTypes: CONDO,
+  ...extra,
+});
+// Plan-level Y.10 controls that cl. 17 applies to every building (and overlays keyed only to
+// height/location) are encoded type-independently; everything else is reviewed for condo only.
+const anyType = { buildingTypes: ALL_TYPES };
+
+const rules = [
+  R("R1", "Condominium use permitted in Y.10", "zoning",
+    "Multi-family residential (condominium) is not among the uses prohibited in Y.10.", "always",
+    { prohibitedList: p("cl. 17 (1)-(29): residential not listed", undefined, conf("cl. 17")) },
+    { inputs: ["site.zone.code", "site.buildingType"], notes: ["Corroborated by BMA summary table: multi-family residential rows show no restriction in the Y.10 column (secondary; " + tableNote + ")", "Other types (hotel, office, retail) have use limits in cl. 17 not yet encoded -> Not evaluated for this type."] }),
+  R("R2", "Whole plot within Y.10", "zoning",
+    "The entire plot lies inside a Y.10 polygon of the official land-use map.", "always",
+    { zoneLayer: p("BMA GI_Platform BMAGI_Planing/MapServer/1 LUP_ZONE='ย.๑๐'", undefined, conf("land-use map annex")) },
+    { inputs: ["site.zone.wholePlotInZone", "site.plot"], approximateInputs: ["plot"], ...anyType }),
+  R("R3", "Access to a public road", "zoning",
+    "Plot fronts a public road (ถนนสาธารณะ: a public way vehicles can use) continuous to the wider network.", "always",
+    { requirePublic: p(true, undefined, bylaw("cl. 5(23), 5(31); MR33 cl. 2")) },
+    { inputs: ["site.roads[].publicStatus", "site.roads[].continuity"], approximateInputs: ["roads.*.width", "roads.*.continuity"] }),
+  R("R4", "FAR ≤ 8:1", "intensity",
+    "planGFA / plotArea ≤ 8, aggregated across any subdivision of a used plot.", "always",
+    { maxFAR: p(8, "ratio", conf("cl. 17 para. 3 (1)")) },
+    { inputs: ["design.plates", "design.basements", "site.plot"], approximateInputs: ["plot"], areaMeasures: ["planGFA", "plotArea"], ...anyType, notes: ["MR33 cl. 5 also caps FAR at 10:1 for high-rise/extra-large; never binding while the plan's 8:1 applies, so not a param."] }),
+  R("R5", "FAR bonus", "intensity",
+    "No FAR bonus is relied upon unless a qualifying measure is documented; cl. 53 (≤ 20 %, ≤ 5× public open space) applies to public buildings only.", "when design.farBonusClaims is non-empty",
+    { maxBonusFraction: p(0.2, "ratio", conf("cl. 53")), maxBonusPerOpenSpace: p(5, "ratio", conf("cl. 53")), eligibleUse: p("public building (อาคารสาธารณะ) under BCA", undefined, conf("cl. 53")) },
+    { inputs: ["design.farBonusClaims"], areaMeasures: ["planGFA"], notes: ["Hotel/retail may be public buildings eligible for cl. 53; not encoded -> Not evaluated for those types."] }),
+  R("R6", "OSR ≥ 4 %", "open-space",
+    "planOpenSpace / planGFA ≥ 4 %.", "always",
+    { minOSR: p(4, "percent", conf("cl. 17 para. 3 (2)")) },
+    { inputs: ["design.plates", "site.plot"], approximateInputs: ["plot"], areaMeasures: ["planOpenSpace", "planGFA"], ...anyType, notes: ["cl. 17 para. 3 (2) also says open space may not fall below the BCA uncovered open space minimum; that floor is checked by R8 so R6 does not inherit R8's source status."] }),
+  R("R7", "Permeable planting ≥ 50 % of open space", "open-space",
+    "Water-permeable planted area ≥ 50 % of open space.", "always",
+    { minPermeableShare: p(50, "percent", conf("cl. 17 para. 3 (2)")) },
+    { inputs: ["design.permeableGround", "design.basements"], approximateInputs: ["plot"], areaMeasures: ["permeableArea", "planOpenSpace"], ...anyType }),
+  R("R8", "BCA open space ≥ 30 % (residential)", "open-space",
+    "Residential building keeps open space (ที่ว่าง) of at least 30 % of the land area (bylaw cl. 52(1); MR33 cl. 6(1) for high-rise/extra-large) AND at least 30 % of its largest single floor (MR55 cl. 33(1)). All bases apply cumulatively.", "always",
+    { minShareOfLand: p(30, "percent", bylaw("cl. 52(1); MR33 cl. 6(1)")), minShareOfLargestFloor: p(30, "percent", mr55("cl. 33(1)")) },
+    { inputs: ["design.plates", "site.plot"], approximateInputs: ["plot"], areaMeasures: ["bcaOpenSpace", "plotArea"], notes: ["Non-residential types use other ratios (e.g. 10 %); not encoded."] }),
+  R("R9", "Building line setback from public road", "setback",
+    "Buildings over 2 storeys or 8 m, or large buildings: road < 10 m → building line ≥ 6 m from road centreline; 10–20 m → ≥ 1/10 of road width from road line; > 20 m → ≥ 2 m from road line. Road < 6 m (any building) → ≥ 3 m from centreline. No part of the building may project into the setback.", "for each fronting public road",
+    { under6_fromCentreline: p(3, "m", bylaw("cl. 50 para 1; MR55 cl. 41 para 1")),
+      under10_fromCentreline: p(6, "m", bylaw("cl. 50(1); MR55 cl. 41(1)")),
+      from10to20_fractionOfWidth: p(0.1, "ratio", bylaw("cl. 50(2); MR55 cl. 41(2)")),
+      over20_fromRoadLine: p(2, "m", bylaw("cl. 50(3); MR55 cl. 41(3)")) },
+    { inputs: ["site.roads[].width", "design.plates"], approximateInputs: ["plot", "roads.*.width"], notes: ["High-rise/extra-large buildings also keep ≥ 6 m from public roads under MR33 cl. 4 — checked in R10."] }),
+  R("R10", "Distances to boundaries", "setback",
+    "Walls with openings/balconies: ≥ 2 m (≤ 2 storeys / ≤ 9 m) or ≥ 3 m (3rd storey up / > 9 m) from private land boundaries. Buildings > 15 m keep ≥ 2 m open space all round. High-rise or extra-large: every outermost part, above or below ground (excluding foundations), ≥ 6 m from other owners' land and from public roads.", "always",
+    { openingsLow: p(2, "m", bylaw("cl. 54; MR55 cl. 50(1)")), openingsHigh: p(3, "m", bylaw("cl. 54; MR55 cl. 50(2)")),
+      aroundOver15m: p(2, "m", bylaw("cl. 55")), highRiseAllParts: p(6, "m", mr33("cl. 4")) },
+    { inputs: ["design.plates", "design.basements", "site.roads"], approximateInputs: ["plot"], datums: ["siteGrade"] }),
+  R("R11", "Road height plane", "height",
+    "Height at any point ≤ 2 × horizontal distance from that point, perpendicular, to the opposite line of the nearest public road. Height is to the highest part of the building. Two unequal roads within 60 m, or a corner: use the wider road (MR55 cl. 45–46). Within 100 m of a road ≥ 80 m wide with ≥ 12 m access: use the widest road (bylaw cl. 49 para 2).", "for each fronting public road",
+    { ratio: p(2, "ratio", bylaw("cl. 49; MR55 cl. 44")) },
+    { inputs: ["site.roads[].width", "site.datums.roadCrownAboveSiteGrade", "design.plates", "design.top"], approximateInputs: ["plot", "roads.*.width", "datums.roadCrown"], datums: ["roadCrown", "siteGrade"], notes: ["MR55 cl. 44 para 3 (MR68): 'other structures that are buildings' on the roof are not counted in height; lift overruns and stair towers are part of the building and are counted."] }),
+  R("R12", "Building classification", "high-rise",
+    "High-rise: ≥ 23 m from site ground to roof deck floor (gable: top of top-storey wall). Large: floor area > 2,000 m², or ≥ 15 m high with > 1,000 m². Extra-large: ≥ 10,000 m² in one building. Pass = classification identical in every case; Conditional = it flips across tolerance bounds.", "always (classification)",
+    { highRise_m: p(23, "m", mr33("cl. 1 'อาคารสูง'")), large_m2: p(2000, "m2", bylaw("cl. 5(101)")), largeHeight_m: p(15, "m", bylaw("cl. 5(101)")), largeAtHeight_m2: p(1000, "m2", bylaw("cl. 5(101)")), extraLarge_m2: p(10000, "m2", mr33("cl. 1 'อาคารขนาดใหญ่พิเศษ'; bylaw cl. 5(102)")) },
+    { inputs: ["design.top", "design.plates", "design.basements"], datums: ["siteGrade"], areaMeasures: ["bcaFloorArea"] }),
+  R("R13", "High-rise / extra-large site access", "high-rise",
+    "One side of the plot ≥ 12 m long abuts a public road with right-of-way ≥ 10 m (≥ 18 m if total floor area > 30,000 m²), continuous to another public road of the same width; the land on that side is ≥ 12 m wide continuously up to the building and kept open for fire appliances.", "when R12 high-rise or extra-large",
+    { minRoadWidth: p(10, "m", mr33("cl. 2 para 1")), minRoadWidthOver30k: p(18, "m", mr33("cl. 2 para 2")), threshold_m2: p(30000, "m2", mr33("cl. 2")), minFrontage: p(12, "m", mr33("cl. 2")), accessStripWidth: p(12, "m", mr33("cl. 2 para 3")) },
+    { inputs: ["site.roads[].width", "site.roads[].continuity", "site.roads[].plotEdgeIndices", "site.plot", "design.plates"], approximateInputs: ["plot", "roads.*.width", "roads.*.continuity"], areaMeasures: ["bcaFloorArea"] }),
+  R("R14", "Fire-access road and appliance bays", "high-rise",
+    "A road with traffic surface ≥ 6 m wide, uncovered, all round the building for fire appliances (may lie in setback zones). Also a fire-appliance standing bay ≥ 3 × 10 m (open, not under a link bridge) and an ambulance bay ≥ 2.40 × 7 m with ≥ 2.85 m clearance within 60 m walk of the fire lift/exit.", "when R12 high-rise or extra-large",
+    { roadWidth: p(6, "m", mr33("cl. 3")), fireBayW: p(3, "m", mr33("cl. 29/1(1)")), fireBayL: p(10, "m", mr33("cl. 29/1(1)")), ambulanceW: p(2.4, "m", mr33("cl. 29/1(2)")), ambulanceL: p(7, "m", mr33("cl. 29/1(2)")), ambulanceClear: p(2.85, "m", mr33("cl. 29/1(2)")) },
+    { inputs: ["design.fireRoute", "design.plates", "design.basements"], approximateInputs: ["plot"], notes: ["Appliance and ambulance bays have no DesignInput field in contract v1: until a later version adds one, that part reports Unknown and the rule cannot Pass."] }),
+  R("R15", "Comprehensive-plan general road-width conditions", "zoning",
+    "Any general plan clause tying building size/type to fronting road width.", "always",
+    { y10Clause17: p("No road-width condition for multi-family residential in cl. 17", undefined, conf("cl. 17")),
+      generalClauses: p(null, undefined, unv(PLAN, "general provisions (not in extract)", "Not yet reviewed.")) },
+    { inputs: ["site.roads[].width"], approximateInputs: ["roads.*.width"], areaMeasures: ["bcaFloorArea"] }),
+  R("R16", "Separation between buildings on the same plot", "setback",
+    "Buildings < 23 m on one owner's land: wall-to-wall distances by opening type and height (e.g. ≥ 6 m between opening walls of two buildings 9–23 m high). High-rise separation not set by MR55 cl. 48.", "when more than one building",
+    { openingsBoth9to23: p(6, "m", mr55("cl. 48(1)(ค)")) },
+    { inputs: ["design.plates"] }),
+  R("R17", "Basement placement and use", "envelope",
+    "Basement (floor > 1.20 m below ground) of a high-rise/extra-large building keeps ≥ 6 m from other owners' land and public roads (excluding foundations), is not used for habitation, and stays outside the fire road per I-basement-under-fire-route. ≥ 3 levels or ≥ 7 m below road triggers lift and pressurised escape stair (cl. 8) — disclosed, not checked geometrically.", "when design has basements",
+    { basementDefinitionDepth: p(1.2, "m", bylaw("cl. 5(14)")), minBoundaryDistance: p(6, "m", mr33("cl. 4")), noHabitation: p(true, undefined, mr33("cl. 7")), deepTriggerLevels: p(3, "count", mr33("cl. 8")), deepTrigger_m: p(7, "m", mr33("cl. 8")) },
+    { inputs: ["design.basements", "design.fireRoute", "site.roads"], approximateInputs: ["plot"], datums: ["siteGrade", "roadCrown"] }),
+  R("R18", "Aviation height limit", "overlay",
+    "Highest point (MSL) ≤ aviation height limit where an overlay applies.", "when overlay present or unknown",
+    { source: p("site.overlays.aviationHeightLimit", undefined, unv(AVI, null, "Overlay data source not yet chosen.")) },
+    { inputs: ["site.overlays.aviationHeightLimit", "site.datums.siteGradeAboveMSL", "design.top"], approximateInputs: ["datums.siteGrade"], datums: ["MSL", "siteGrade"], ...anyType }),
+  R("R19", "Special control area", "overlay",
+    "Heritage / palace / military or other special control area restrictions.", "when overlay present or unknown",
+    { source: p("site.overlays.specialControlArea", undefined, unv("Various special-area regulations", null, "Overlay data source not yet chosen.")) },
+    { inputs: ["site.overlays.specialControlArea", "design.top"], datums: ["siteGrade"], ...anyType }),
+  R("R20", "Parking quantity", "parking",
+    "Validated physical stalls ≥ required. Condo with units ≥ 60 m²: 1 per unit (I-parking-unit-count). Large building: the greater of 1 per 120 m² floor area and the per-use sum; fractions round up per use. Never computed from gross parking area.", "condo with any unit ≥ 60 m², or large building (R12)",
+    { perUnit: p(1, "count", bylaw("cl. 83(3), 84(3); MR7 cl. 2(3), 3(1)(ค)")), unitThreshold_m2: p(60, "m2", bylaw("cl. 83(3); MR7 cl. 2(3)")),
+      largeBuildingAreaPerSpace: p(120, "m2", bylaw("cl. 84(16), 85; MR7 cl. 3(1)(ซ)")) },
+    { inputs: ["design.parking", "design.units"], areaMeasures: ["bcaFloorArea"], notes: ["Provided = countableStalls(layout); null/failed layout -> Unknown, labelled 'Unverified: layout not established' after the Mon 12:00 cutoff.", "MR7 cl. 3(1) applies to the old Bangkok municipal area; the 2544 bylaw sets the same ratios city-wide."] }),
+  R("R21", "Stall, aisle and driveway dimensions", "parking",
+    "Stalls: 2.40 × 5.00 m at 90°, 2.40 × 5.50 m at ≥ 30°, 2.40 × 6.00 m parallel/< 30°. Aisles: ≥ 6.00 m (> 60°), ≥ 5.50 m (30–60°), ≥ 3.50 m (< 30°). Driveway ≥ 6.00 m two-way, ≥ 3.50 m one-way. 90° stalls may not be served by a one-way driveway (MR41 cl. 2(2)). Every stall marked and connected by aisle to driveway and turning area.", "when parking layout present",
+    { stallW: p(2.4, "m", bylaw("cl. 86; MR41 cl. 2")), stallL90: p(5.0, "m", bylaw("cl. 86(1)")), stallL30plus: p(5.5, "m", bylaw("cl. 86(3)")), stallLparallel: p(6.0, "m", bylaw("cl. 86(2)")),
+      aisleOver60: p(6.0, "m", bylaw("cl. 88(3)")), aisle30to60: p(5.5, "m", bylaw("cl. 88(2)")), aisleUnder30: p(3.5, "m", bylaw("cl. 88(1)")),
+      drivewayTwoWay: p(6.0, "m", bylaw("cl. 88 para 1; MR7 cl. 8")), drivewayOneWay: p(3.5, "m", bylaw("cl. 88 para 1; MR7 cl. 8")) },
+    { inputs: ["design.parking"] }),
+  R("R22", "Ramps, floor slope and clear height", "parking",
+    "Ramps ≤ 15 %; each run ≤ 5 m rise else a ≥ 6 m landing; curved/helical ramps inner radius ≥ 6 m and ≤ 12 %; ground-level ramp ≥ 6 m from building and vehicle entrances. Parking floor slope ≤ 5 %. Clear height over parking, aisles and ramps ≥ 2.10 m.", "when parking layout present",
+    { maxRampSlope: p(15, "percent", bylaw("cl. 99")), maxRunRise: p(5, "m", bylaw("cl. 99")), landingLength: p(6, "m", bylaw("cl. 99")), curvedMinRadius: p(6, "m", bylaw("cl. 99")), curvedMaxSlope: p(12, "percent", bylaw("cl. 99")), rampFromEntrance: p(6, "m", bylaw("cl. 99")),
+      maxFloorSlope: p(5, "percent", bylaw("cl. 100")), minClearHeight: p(2.1, "m", mr41("cl. 4")) },
+    { inputs: ["design.parking", "design.basements"] }),
+  R("R23", "Vehicle entrance location", "parking",
+    "Entrance centreline not at a junction and ≥ 20 m from the start of a public junction's curve; ≥ 50 m from the foot of a bridge ramp; car parks with ≥ 15 spaces connect to a public way ≥ 6 m wide continuing to a wider road.", "when parking layout present",
+    { fromJunction: p(20, "m", bylaw("cl. 89; MR7 cl. 8(1)")), fromBridgeRamp: p(50, "m", bylaw("cl. 91; MR7 cl. 8(2)")), accessRoadMin: p(6, "m", bylaw("cl. 90")), accessRoadTrigger: p(15, "count", bylaw("cl. 90")) },
+    { inputs: ["design.parking.ramps", "site.roads"], approximateInputs: ["plot", "roads.*.width"], notes: ["Junction and bridge-ramp positions have no SiteInput field in contract v1: until a later version adds one, those distances report Unknown and the rule cannot Pass."] }),
+  R("R24", "EIA requirement", "process",
+    "Residential building with ≥ 80 units or ≥ 4,000 m² floor area requires an approved EIA: best status Conditional.", "always",
+    { unitThreshold: p(80, "count", unv(NEQA, "residential building category", recall)), areaThreshold: p(4000, "m2", unv(NEQA, "residential building category", recall)) },
+    { inputs: ["design.units.count"], areaMeasures: ["bcaFloorArea"], requiresExternalApproval: true }),
+  R("R25", "Building line facing the public way", "envelope",
+    "A building on a public way (not providing the cl. 52(6) front open space) has its road-facing building line longer than 1/8 of its outer perimeter and within 20 m of the public way. Otherwise (buildings > 2 storeys/8 m not on a public way) a front open space ≥ 6 m (≥ 12 m if > 3 storeys) connected by a ≥ 6 m road is required.", "always",
+    { minFacingShare: p(0.125, "ratio", bylaw("cl. 53")), maxDistanceToWay: p(20, "m", bylaw("cl. 53")), frontOpenSpaceOver3Storeys: p(12, "m", bylaw("cl. 52(6)")) },
+    { inputs: ["design.plates", "site.roads"], approximateInputs: ["plot"] }),
+  R("R26", "Design inside allowed envelope", "envelope",
+    "Every plate, basement and roof structure lies within the envelope built from R9–R11, R14, R17–R19 in every case.", "always",
+    { composedOf: p("R9,R10,R11,R14,R17,R18,R19", undefined, unv("Composite of listed rules", null, "Inherits the weakest source of its components.")) },
+    { inputs: ["design.plates", "design.basements", "design.top"], approximateInputs: ["plot", "roads.*.width", "datums.roadCrown"], datums: ["siteGrade", "roadCrown", "MSL"] }),
+];
+
+/* ------------------------------------------------ tolerance defaults */
+const toleranceDefaults = [
+  { input: "roads.*.width", tolerance: { kind: "absolute", value: 1.0, unit: "m", basis: "rule-default", note: "BMA ROAD_WIDTH carries no stated accuracy." },
+    rationale: "BMA road layer gives right-of-way in whole metres with no accuracy statement. ±1.0 m covers whole-metre rounding plus edge digitising; it is a conservative project default, not a measured accuracy. Approved by the user 2026-12-06 (relayed by director). Where BMA segments disagree, map should widen the tolerance to cover every published value rather than pick one." },
+];
+
+const file = { contractVersion: 1, zone: "Y.10", evaluatedBuildingTypes: CONDO, toleranceDefaults, areaMeasures, interpretations, rules };
+writeFileSync(process.argv[2], JSON.stringify(file, null, 2) + "\n");
+const v = {};
+for (const r of rules) for (const x of Object.values(r.params)) v[x.provenance.verification] = (v[x.provenance.verification] ?? 0) + 1;
+console.log(`wrote ${rules.length} rules, ${interpretations.length} questions; params by verification:`, v,
+  "; any-type rules:", rules.filter((r) => r.buildingTypes.length > 1).map((r) => r.id).join(","));

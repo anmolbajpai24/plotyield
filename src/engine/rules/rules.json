@@ -1,18 +1,33 @@
 {
   "contractVersion": 1,
   "zone": "Y.10",
-  "buildingType": "condominium",
+  "evaluatedBuildingTypes": [
+    "condominium"
+  ],
+  "toleranceDefaults": [
+    {
+      "input": "roads.*.width",
+      "tolerance": {
+        "kind": "absolute",
+        "value": 1,
+        "unit": "m",
+        "basis": "rule-default",
+        "note": "BMA ROAD_WIDTH carries no stated accuracy."
+      },
+      "rationale": "BMA road layer gives right-of-way in whole metres with no accuracy statement. ±1.0 m covers whole-metre rounding plus edge digitising; it is a conservative project default, not a measured accuracy. Approved by the user 2026-12-06 (relayed by director). Where BMA segments disagree, map should widen the tolerance to cover every published value rather than pick one."
+    }
+  ],
   "areaMeasures": [
     {
       "id": "plotArea",
-      "definition": "Area of the land plot used as the building site (FAR denominator). Value = geometry gridAreaM2 (EPSG:32647 grid); ellipsoidal area disclosed alongside (~0.009 % apart, far inside boundary tolerance).",
+      "definition": "Area of the land plot used as the building site (FAR denominator; MR33 'พื้นที่ดินที่ใช้เป็นที่ตั้งอาคาร'). Value = geometry gridAreaM2 (EPSG:32647 grid); ellipsoidal area disclosed alongside (~0.009 % apart, far inside boundary tolerance).",
       "source": {
         "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013) — BMA summary table",
         "clause": "note (ก) FAR definition",
         "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
         "url": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view",
         "verification": "secondary",
-        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails."
+        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, regulation text prevails."
       },
       "includes": [
         "plot polygon"
@@ -28,10 +43,11 @@
         "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
         "url": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view",
         "verification": "secondary",
-        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails."
+        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, regulation text prevails."
       },
       "includes": [
-        "all above-ground plates"
+        "all above-ground plates",
+        "roof-structure plates"
       ],
       "excludes": [
         "items excluded by the selected interpretation options (balconies, parking, basements)"
@@ -39,19 +55,26 @@
     },
     {
       "id": "bcaFloorArea",
-      "definition": "Floor area (พื้นที่อาคาร) under the Building Control Act; used for building size class and parking ratio.",
+      "definition": "Floor area (พื้นที่อาคาร) under Bangkok bylaw cl. 5(62) / MR33 cl. 1: floor area of every storey people can occupy, to the outer edge of beams/walls, INCLUDING verandas and balconies; MR33 excludes roof deck and stairs outside the roof. Used for building size class and the 1-per-120 m² parking ratio.",
       "source": {
-        "instrument": "Building Control Act B.E. 2522 (1979)",
-        "clause": "s.4 definitions",
-        "edition": null,
-        "url": null,
-        "verification": "unverified",
-        "note": "From memory; must be checked against the official text before any Pass."
+        "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+        "clause": "cl. 5(62); MR33 cl. 1 'พื้นที่อาคาร'",
+        "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+        "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+        "verification": "secondary",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
       },
       "includes": [
-        "all floors incl. basements"
+        "all floors incl. basements",
+        "balconies"
       ],
-      "excludes": []
+      "excludes": [
+        "roof deck",
+        "stairs outside roof",
+        "parking area under I-parking-floor-area=excluded"
+      ]
     },
     {
       "id": "planOpenSpace",
@@ -62,7 +85,7 @@
         "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
         "url": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view",
         "verification": "secondary",
-        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails."
+        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, regulation text prevails."
       },
       "includes": [
         "plot area not covered by building at any level"
@@ -74,20 +97,25 @@
     },
     {
       "id": "bcaOpenSpace",
-      "definition": "Open space required under MR No. 55 for residential buildings.",
+      "definition": "Open space (ที่ว่าง): area free of roof or covering structure; may be ponds, pools, refuse areas or outdoor parking; includes structures ≤ 1.20 m above ground with nothing above.",
       "source": {
-        "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-        "clause": "cl. 33",
-        "edition": null,
-        "url": null,
-        "verification": "unverified",
-        "note": "From memory; must be checked against the official text before any Pass."
+        "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+        "clause": "cl. 5(36); same definition in MR55 cl. 1 and MR33 cl. 1",
+        "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+        "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+        "verification": "secondary",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
       },
       "includes": [
-        "uncovered ground"
+        "uncovered ground",
+        "outdoor parking",
+        "pools",
+        "uncovered structures ≤ 1.20 m above ground"
       ],
       "excludes": [
-        "area under overhangs"
+        "area under overhangs or any covering"
       ]
     },
     {
@@ -110,14 +138,14 @@
         "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
       },
       "includes": [
-        "permeableGround polygons at grade, not over basement slab"
+        "permeableGround polygons at grade"
       ],
       "excludes": [
         "paving",
-        "area over basements (see I-permeable-over-basement)"
+        "area over basements under I-permeable-over-basement=no"
       ]
     },
     {
@@ -137,7 +165,7 @@
   "interpretations": [
     {
       "id": "I-gfa-balcony",
-      "question": "Are open balconies counted in planGFA?",
+      "question": "Are open balconies counted in planGFA (FAR/OSR)?",
       "ruleIds": [
         "R4",
         "R6"
@@ -146,7 +174,7 @@
         {
           "id": "counted",
           "label": "Counted",
-          "rationale": "Conservative: all floor area counts.",
+          "rationale": "Conservative; BCA floor-area definitions include balconies.",
           "areaRules": [
             {
               "measure": "planGFA",
@@ -159,7 +187,7 @@
         {
           "id": "excluded",
           "label": "Excluded",
-          "rationale": "Common practice to exclude unroofed balconies; text not yet located.",
+          "rationale": "Possible plan-specific exclusion; plan definitions clause not yet read.",
           "areaRules": [
             {
               "measure": "planGFA",
@@ -180,12 +208,12 @@
         "edition": null,
         "url": null,
         "verification": "unverified",
-        "note": "From memory; must be checked against the official text before any Pass."
+        "note": "Plan's own floor-area definition not yet read."
       }
     },
     {
       "id": "I-gfa-parking",
-      "question": "Is parking floor area (above ground and basement) counted in planGFA?",
+      "question": "Is parking floor area (incl. ramps) counted in planGFA?",
       "ruleIds": [
         "R4",
         "R6"
@@ -230,7 +258,7 @@
         "edition": null,
         "url": null,
         "verification": "unverified",
-        "note": "From memory; must be checked against the official text before any Pass."
+        "note": "Plan's own floor-area definition not yet read."
       }
     },
     {
@@ -244,7 +272,7 @@
         {
           "id": "counted",
           "label": "Counted",
-          "rationale": "FAR note (ก) says floor area of all buildings; conservative."
+          "rationale": "FAR note (ก): floor area of all buildings; conservative."
         },
         {
           "id": "excluded",
@@ -262,7 +290,7 @@
         "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
         "url": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view",
         "verification": "secondary",
-        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails."
+        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, regulation text prevails."
       }
     },
     {
@@ -280,7 +308,7 @@
         {
           "id": "provided",
           "label": "Provided open space",
-          "rationale": "50 % of all open space actually provided (stricter when more is provided)."
+          "rationale": "50 % of all open space provided (stricter when more is provided). Text: 'ไม่น้อยกว่าร้อยละห้าสิบของพื้นที่ว่าง'."
         }
       ],
       "defaultApplicable": [
@@ -295,7 +323,7 @@
         "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
       }
     },
     {
@@ -327,38 +355,7 @@
         "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked. Text says 'water-permeable area for planting'; slab case not addressed."
-      }
-    },
-    {
-      "id": "I-bca-openspace-basis",
-      "question": "MR55 residential open space 30 % is a share of what?",
-      "ruleIds": [
-        "R8"
-      ],
-      "options": [
-        {
-          "id": "largest-floor",
-          "label": "Largest floor area",
-          "rationale": "Recalled wording: 30 % of the largest floor of the building."
-        },
-        {
-          "id": "plot-area",
-          "label": "Plot area",
-          "rationale": "Common simplification; stricter for slender towers on big plots."
-        }
-      ],
-      "defaultApplicable": [
-        "largest-floor",
-        "plot-area"
-      ],
-      "source": {
-        "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-        "clause": "cl. 33",
-        "edition": null,
-        "url": null,
-        "verification": "unverified",
-        "note": "From memory; must be checked against the official text before any Pass."
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked. Text says 'water-permeable area for planting'; slab case not addressed."
       }
     },
     {
@@ -369,72 +366,72 @@
         "R9",
         "R11",
         "R13",
-        "R15"
+        "R15",
+        "R23"
       ],
       "options": [
         {
           "id": "right-of-way",
-          "label": "Right-of-way (boundary to boundary)",
-          "rationale": "Legal texts use road reserve width (เขตทาง). BMA ROAD_WIDTH."
+          "label": "Right-of-way (เขตทาง)",
+          "rationale": "Bylaw cl. 5(4): width between both land lines incl. carriageway, footway, planting strip, drain. Plan cl. 17 and MR33 cl. 2 use 'เขตทาง'. BMA ROAD_WIDTH."
         },
         {
           "id": "carriageway",
           "label": "Carriageway / surface",
-          "rationale": "Physical surface width (BMA SURFACE_WIDTH); stricter."
+          "rationale": "Physical surface width (BMA SURFACE_WIDTH); stricter, not the legal measure."
         }
       ],
       "defaultApplicable": [
         "right-of-way"
       ],
       "source": {
-        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
-        "clause": "cl. 17 (uses 'ขนาดเขตทาง' = right-of-way)",
-        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
-        "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
-        "verification": "confirmed",
+        "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+        "clause": "cl. 5(4) 'เขตทาง'",
+        "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+        "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+        "verification": "secondary",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
       }
     },
     {
-      "id": "I-height-measure",
-      "question": "Where is building height measured to?",
+      "id": "I-height-plane-datum",
+      "question": "Road height plane (R11): height measured from which level?",
       "ruleIds": [
         "R11",
-        "R12",
-        "R18",
-        "R19",
         "R26"
       ],
       "options": [
         {
-          "id": "roof-slab",
-          "label": "Top of roof slab / mid-gable",
-          "rationale": "Recalled BCA definition of building height."
+          "id": "roadCrown",
+          "label": "Road level",
+          "rationale": "Bangkok bylaw cl. 5(7): building height measured from road level to the highest part."
         },
         {
-          "id": "highest-point",
-          "label": "Highest point incl. roof structures",
-          "rationale": "Conservative; aviation limits use highest point."
+          "id": "siteGrade",
+          "label": "Site ground level",
+          "rationale": "MR55 cl. 44 para 2 allows 'ระดับถนนหรือระดับพื้นดินที่ก่อสร้าง' (road or ground level)."
         }
       ],
       "defaultApplicable": [
-        "roof-slab",
-        "highest-point"
+        "roadCrown",
+        "siteGrade"
       ],
       "source": {
-        "instrument": "Building Control Act B.E. 2522 (1979)",
-        "clause": "s.4 / MR55 definitions",
-        "edition": null,
-        "url": null,
-        "verification": "unverified",
-        "note": "From memory; must be checked against the official text before any Pass."
+        "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+        "clause": "cl. 5(7); MR55 cl. 44 para 2",
+        "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+        "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+        "verification": "secondary",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
       }
     },
     {
       "id": "I-basement-under-fire-route",
-      "question": "May a basement extend under the high-rise fire-access route?",
+      "question": "May a basement extend under the high-rise fire-access road?",
       "ruleIds": [
         "R14",
         "R17",
@@ -444,11 +441,11 @@
         {
           "id": "not-allowed",
           "label": "Not allowed",
-          "rationale": "Project default (CLAUDE.md showcase gate): fire route not over basement."
+          "rationale": "Project default (CLAUDE.md showcase gate). MR33 cl. 3 requires the 6 m road be uncovered; cl. 4 keeps the building outline incl. below-ground ≥ 6 m from boundaries — silent on basement under the road."
         },
         {
           "id": "allowed",
-          "label": "Allowed (if slab rated for fire appliance)",
+          "label": "Allowed (slab rated for fire appliance)",
           "rationale": "Engineering solution sometimes accepted; not relied upon."
         }
       ],
@@ -456,43 +453,80 @@
         "not-allowed"
       ],
       "source": {
-        "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
-        "clause": "fire access clause",
-        "edition": null,
-        "url": null,
-        "verification": "unverified",
-        "note": "From memory; must be checked against the official text before any Pass. Default fixed by user-approved project decision."
+        "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+        "clause": "cl. 3, cl. 4",
+        "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+        "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+        "verification": "secondary",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download). Default fixed by user-approved project decision."
       }
     },
     {
-      "id": "I-parking-ratio",
-      "question": "Which Bangkok condominium parking ratio applies?",
+      "id": "I-parking-unit-count",
+      "question": "Condominium per-unit parking (bylaw cl. 83(3)/84(3)): which units count?",
       "ruleIds": [
         "R20"
       ],
       "options": [
         {
-          "id": "per-120m2",
-          "label": "1 space per 120 m² floor area",
-          "rationale": "Reported in press for Bangkok condominiums."
+          "id": "units-ge-60",
+          "label": "Only units ≥ 60 m²",
+          "rationale": "cl. 83(3) applies the parking duty to condos whose units are ≥ 60 m²; count those units."
         },
         {
-          "id": "max-120m2-or-unit60",
-          "label": "Greater of 1/120 m² and 1 per unit ≥ 60 m²",
-          "rationale": "Recalled combined rule; stricter."
+          "id": "all-units",
+          "label": "All units once any unit ≥ 60 m²",
+          "rationale": "cl. 84(3) says 1 space per unit without a size qualifier; stricter."
         }
       ],
       "defaultApplicable": [
-        "per-120m2",
-        "max-120m2-or-unit60"
+        "units-ge-60",
+        "all-units"
       ],
       "source": {
-        "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-        "clause": "parking schedule (Bangkok, apartment/condominium)",
-        "edition": null,
-        "url": null,
-        "verification": "unverified",
-        "note": "From memory; must be checked against the official text before any Pass."
+        "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+        "clause": "cl. 83(3), 84(3)",
+        "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+        "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+        "verification": "secondary",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+      }
+    },
+    {
+      "id": "I-parking-floor-area",
+      "question": "Is parking area itself counted in the floor area for the 1-per-120 m² large-building ratio?",
+      "ruleIds": [
+        "R20"
+      ],
+      "options": [
+        {
+          "id": "included",
+          "label": "Included",
+          "rationale": "cl. 5(62) floor area = all storeys people may occupy; conservative."
+        },
+        {
+          "id": "excluded",
+          "label": "Excluded",
+          "rationale": "Common permit practice excludes parking/ramps; text not explicit."
+        }
+      ],
+      "defaultApplicable": [
+        "included",
+        "excluded"
+      ],
+      "source": {
+        "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+        "clause": "cl. 5(62), 84(16)",
+        "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+        "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+        "verification": "secondary",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
       }
     },
     {
@@ -505,7 +539,7 @@
         {
           "id": "none",
           "label": "No bonus",
-          "rationale": "cl. 53 bonus applies to public buildings (อาคารสาธารณะ), which a condominium is not; other bonus clauses not reviewed."
+          "rationale": "cl. 53 bonus applies to public buildings (อาคารสาธารณะ: assembly use, e.g. hotels, malls), which a condominium is not; other bonus clauses not reviewed."
         },
         {
           "id": "claimed",
@@ -524,7 +558,7 @@
         "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
       }
     }
   ],
@@ -546,21 +580,26 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         }
       },
       "interpretations": [],
       "inputs": [
-        "site.zone.code"
+        "site.zone.code",
+        "site.buildingType"
       ],
       "approximateInputs": [],
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
       "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ],
       "notes": [
-        "Corroborated by BMA summary table: multi-family residential rows show no restriction in the Y.10 column (secondary; BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails.)"
+        "Corroborated by BMA summary table: multi-family residential rows show no restriction in the Y.10 column (secondary; BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, regulation text prevails.)",
+        "Other types (hotel, office, retail) have use limits in cl. 17 not yet encoded -> Not evaluated for this type."
       ]
     },
     {
@@ -580,7 +619,7 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         }
       },
@@ -595,24 +634,33 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium",
+        "rental-apartment",
+        "hotel",
+        "office",
+        "retail"
+      ]
     },
     {
       "id": "R3",
-      "title": "Legal access to a public road",
+      "title": "Access to a public road",
       "category": "zoning",
-      "statement": "Plot fronts a public road and that road is continuous to the wider network at the stated width.",
+      "statement": "Plot fronts a public road (ถนนสาธารณะ: a public way vehicles can use) continuous to the wider network.",
       "appliesWhen": "always",
       "params": {
         "requirePublic": {
           "value": true,
           "provenance": {
-            "instrument": "Building Control Act B.E. 2522 (1979)",
-            "clause": "access provisions",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 5(23), 5(31); MR33 cl. 2",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
@@ -630,13 +678,16 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R4",
       "title": "FAR ≤ 8:1",
       "category": "intensity",
-      "statement": "planGFA / plotArea ≤ 8 (8:1), aggregated across any subdivision of a used plot.",
+      "statement": "planGFA / plotArea ≤ 8, aggregated across any subdivision of a used plot.",
       "appliesWhen": "always",
       "params": {
         "maxFAR": {
@@ -650,7 +701,7 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         }
       },
@@ -673,7 +724,17 @@
         "plotArea"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium",
+        "rental-apartment",
+        "hotel",
+        "office",
+        "retail"
+      ],
+      "notes": [
+        "MR33 cl. 5 also caps FAR at 10:1 for high-rise/extra-large; never binding while the plan's 8:1 applies, so not a param."
+      ]
     },
     {
       "id": "R5",
@@ -693,7 +754,7 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         },
         "maxBonusPerOpenSpace": {
@@ -707,7 +768,7 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         },
         "eligibleUse": {
@@ -720,7 +781,7 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         }
       },
@@ -736,13 +797,19 @@
         "planGFA"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ],
+      "notes": [
+        "Hotel/retail may be public buildings eligible for cl. 53; not encoded -> Not evaluated for those types."
+      ]
     },
     {
       "id": "R6",
       "title": "OSR ≥ 4 %",
       "category": "open-space",
-      "statement": "planOpenSpace / planGFA ≥ 4 %, and never below the BCA minimum uncovered open space.",
+      "statement": "planOpenSpace / planGFA ≥ 4 %.",
       "appliesWhen": "always",
       "params": {
         "minOSR": {
@@ -756,7 +823,7 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         }
       },
@@ -779,6 +846,13 @@
       ],
       "requiresExternalApproval": false,
       "impl": "skeleton",
+      "buildingTypes": [
+        "condominium",
+        "rental-apartment",
+        "hotel",
+        "office",
+        "retail"
+      ],
       "notes": [
         "cl. 17 para. 3 (2) also says open space may not fall below the BCA uncovered open space minimum; that floor is checked by R8 so R6 does not inherit R8's source status."
       ]
@@ -801,7 +875,7 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         }
       },
@@ -822,31 +896,52 @@
         "planOpenSpace"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium",
+        "rental-apartment",
+        "hotel",
+        "office",
+        "retail"
+      ]
     },
     {
       "id": "R8",
       "title": "BCA open space ≥ 30 % (residential)",
       "category": "open-space",
-      "statement": "Residential building keeps uncovered open space of at least 30 % (basis per interpretation).",
+      "statement": "Residential building keeps open space (ที่ว่าง) of at least 30 % of the land area (bylaw cl. 52(1); MR33 cl. 6(1) for high-rise/extra-large) AND at least 30 % of its largest single floor (MR55 cl. 33(1)). All bases apply cumulatively.",
       "appliesWhen": "always",
       "params": {
-        "minShare": {
+        "minShareOfLand": {
           "value": 30,
           "unit": "percent",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-            "clause": "cl. 33",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 52(1); MR33 cl. 6(1)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "minShareOfLargestFloor": {
+          "value": 30,
+          "unit": "percent",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act B.E. 2522, as amended by Nos. 58, 61, 66, 68",
+            "clause": "cl. 33(1)",
+            "edition": "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
-      "interpretations": [
-        "I-bca-openspace-basis"
-      ],
+      "interpretations": [],
       "inputs": [
         "design.plates",
         "site.plot"
@@ -860,49 +955,75 @@
         "plotArea"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ],
+      "notes": [
+        "Non-residential types use other ratios (e.g. 10 %); not encoded."
+      ]
     },
     {
       "id": "R9",
-      "title": "Front setback from road",
+      "title": "Building line setback from public road",
       "category": "setback",
-      "statement": "Building line set back from the road by a distance that depends on road width.",
-      "appliesWhen": "for each fronting road",
+      "statement": "Buildings over 2 storeys or 8 m, or large buildings: road < 10 m → building line ≥ 6 m from road centreline; 10–20 m → ≥ 1/10 of road width from road line; > 20 m → ≥ 2 m from road line. Road < 6 m (any building) → ≥ 3 m from centreline. No part of the building may project into the setback.",
+      "appliesWhen": "for each fronting public road",
       "params": {
-        "roadUnder6_fromCentreline": {
+        "under6_fromCentreline": {
           "value": 3,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-            "clause": "cl. 41",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 50 para 1; MR55 cl. 41 para 1",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         },
-        "road6to10_fractionOfWidth": {
+        "under10_fromCentreline": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 50(1); MR55 cl. 41(1)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "from10to20_fractionOfWidth": {
           "value": 0.1,
           "unit": "ratio",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-            "clause": "cl. 41",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 50(2); MR55 cl. 41(2)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         },
-        "roadOver10_fractionOfWidth": {
-          "value": 0.1,
-          "unit": "ratio",
+        "over20_fromRoadLine": {
+          "value": 2,
+          "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act / Bangkok Building Control Bylaw B.E. 2544 (2001)",
-            "clause": "cl. 41",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass. Minimum absolute value for wide roads not recalled."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 50(3); MR55 cl. 41(3)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
@@ -920,43 +1041,83 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ],
+      "notes": [
+        "High-rise/extra-large buildings also keep ≥ 6 m from public roads under MR33 cl. 4 — checked in R10."
+      ]
     },
     {
       "id": "R10",
-      "title": "Openings distance from boundary",
+      "title": "Distances to boundaries",
       "category": "setback",
-      "statement": "Walls with windows, doors, vents or balconies keep a minimum distance from non-road boundaries.",
+      "statement": "Walls with openings/balconies: ≥ 2 m (≤ 2 storeys / ≤ 9 m) or ≥ 3 m (3rd storey up / > 9 m) from private land boundaries. Buildings > 15 m keep ≥ 2 m open space all round. High-rise or extra-large: every outermost part, above or below ground (excluding foundations), ≥ 6 m from other owners' land and from public roads.",
       "appliesWhen": "always",
       "params": {
-        "minDistanceHeightGE9m": {
-          "value": 3,
-          "unit": "m",
-          "provenance": {
-            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-            "clause": "cl. 50",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
-          }
-        },
-        "minDistanceHeightLT9m": {
+        "openingsLow": {
           "value": 2,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-            "clause": "cl. 50",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 54; MR55 cl. 50(1)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "openingsHigh": {
+          "value": 3,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 54; MR55 cl. 50(2)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "aroundOver15m": {
+          "value": 2,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 55",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "highRiseAllParts": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 4",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
       "interpretations": [],
       "inputs": [
-        "design.plates"
+        "design.plates",
+        "design.basements",
+        "site.roads"
       ],
       "approximateInputs": [
         "plot"
@@ -966,31 +1127,36 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R11",
       "title": "Road height plane",
       "category": "height",
-      "statement": "Height at any point ≤ 2 × horizontal distance from that point to the far boundary of the fronting road.",
-      "appliesWhen": "for each fronting road",
+      "statement": "Height at any point ≤ 2 × horizontal distance from that point, perpendicular, to the opposite line of the nearest public road. Height is to the highest part of the building. Two unequal roads within 60 m, or a corner: use the wider road (MR55 cl. 45–46). Within 100 m of a road ≥ 80 m wide with ≥ 12 m access: use the widest road (bylaw cl. 49 para 2).",
+      "appliesWhen": "for each fronting public road",
       "params": {
         "ratio": {
           "value": 2,
           "unit": "ratio",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-            "clause": "cl. 44",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 49; MR55 cl. 44",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
       "interpretations": [
         "I-road-width",
-        "I-height-measure"
+        "I-height-plane-datum"
       ],
       "inputs": [
         "site.roads[].width",
@@ -1009,74 +1175,186 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ],
+      "notes": [
+        "MR55 cl. 44 para 3 (MR68): 'other structures that are buildings' on the roof are not counted in height; lift overruns and stair towers are part of the building and are counted."
+      ]
     },
     {
       "id": "R12",
-      "title": "High-rise classification",
+      "title": "Building classification",
       "category": "high-rise",
-      "statement": "Building of height ≥ 23 m above site grade is a high-rise (triggers R13, R14).",
+      "statement": "High-rise: ≥ 23 m from site ground to roof deck floor (gable: top of top-storey wall). Large: floor area > 2,000 m², or ≥ 15 m high with > 1,000 m². Extra-large: ≥ 10,000 m² in one building. Pass = classification identical in every case; Conditional = it flips across tolerance bounds.",
       "appliesWhen": "always (classification)",
       "params": {
-        "highRiseThreshold": {
+        "highRise_m": {
           "value": 23,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
-            "clause": "cl. 1 definition",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 1 'อาคารสูง'",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "large_m2": {
+          "value": 2000,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 5(101)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "largeHeight_m": {
+          "value": 15,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 5(101)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "largeAtHeight_m2": {
+          "value": 1000,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 5(101)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "extraLarge_m2": {
+          "value": 10000,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 1 'อาคารขนาดใหญ่พิเศษ'; bylaw cl. 5(102)",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
-      "interpretations": [
-        "I-height-measure"
-      ],
+      "interpretations": [],
       "inputs": [
-        "design.top"
+        "design.top",
+        "design.plates",
+        "design.basements"
       ],
       "approximateInputs": [],
       "datums": [
         "siteGrade"
       ],
-      "areaMeasures": [],
+      "areaMeasures": [
+        "bcaFloorArea"
+      ],
       "requiresExternalApproval": false,
       "impl": "skeleton",
-      "notes": [
-        "Classification rule: Pass = classification is the same in every case; Conditional = it flips across bounds."
+      "buildingTypes": [
+        "condominium"
       ]
     },
     {
       "id": "R13",
-      "title": "High-rise / extra-large building road access",
+      "title": "High-rise / extra-large site access",
       "category": "high-rise",
-      "statement": "Site of a high-rise or extra-large building abuts a public road of minimum width over a minimum frontage length.",
-      "appliesWhen": "when R12 high-rise or R25 extra-large",
+      "statement": "One side of the plot ≥ 12 m long abuts a public road with right-of-way ≥ 10 m (≥ 18 m if total floor area > 30,000 m²), continuous to another public road of the same width; the land on that side is ≥ 12 m wide continuously up to the building and kept open for fire appliances.",
+      "appliesWhen": "when R12 high-rise or extra-large",
       "params": {
         "minRoadWidth": {
           "value": 10,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
-            "clause": "access clause",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 2 para 1",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "minRoadWidthOver30k": {
+          "value": 18,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 2 para 2",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "threshold_m2": {
+          "value": 30000,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 2",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         },
         "minFrontage": {
           "value": 12,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
-            "clause": "access clause",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 2",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "accessStripWidth": {
+          "value": 12,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 2 para 3",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
@@ -1085,35 +1363,115 @@
       ],
       "inputs": [
         "site.roads[].width",
+        "site.roads[].continuity",
         "site.roads[].plotEdgeIndices",
-        "site.plot"
+        "site.plot",
+        "design.plates"
       ],
       "approximateInputs": [
         "plot",
-        "roads.*.width"
+        "roads.*.width",
+        "roads.*.continuity"
       ],
       "datums": [],
-      "areaMeasures": [],
+      "areaMeasures": [
+        "bcaFloorArea"
+      ],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R14",
-      "title": "Fire-access route around high-rise",
+      "title": "Fire-access road and appliance bays",
       "category": "high-rise",
-      "statement": "Clear fire-appliance route of minimum width around the high-rise, open to sky; basement under it per I-basement-under-fire-route.",
-      "appliesWhen": "when R12 high-rise",
+      "statement": "A road with traffic surface ≥ 6 m wide, uncovered, all round the building for fire appliances (may lie in setback zones). Also a fire-appliance standing bay ≥ 3 × 10 m (open, not under a link bridge) and an ambulance bay ≥ 2.40 × 7 m with ≥ 2.85 m clearance within 60 m walk of the fire lift/exit.",
+      "appliesWhen": "when R12 high-rise or extra-large",
       "params": {
-        "minWidth": {
+        "roadWidth": {
           "value": 6,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
-            "clause": "fire access clause",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 3",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "fireBayW": {
+          "value": 3,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 29/1(1)",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "fireBayL": {
+          "value": 10,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 29/1(1)",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "ambulanceW": {
+          "value": 2.4,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 29/1(2)",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "ambulanceL": {
+          "value": 7,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 29/1(2)",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "ambulanceClear": {
+          "value": 2.85,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 29/1(2)",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
@@ -1131,11 +1489,17 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ],
+      "notes": [
+        "Appliance and ambulance bays have no DesignInput field in contract v1: until a later version adds one, that part reports Unknown and the rule cannot Pass."
+      ]
     },
     {
       "id": "R15",
-      "title": "Comprehensive-plan road-width conditions for building size",
+      "title": "Comprehensive-plan general road-width conditions",
       "category": "zoning",
       "statement": "Any general plan clause tying building size/type to fronting road width.",
       "appliesWhen": "always",
@@ -1150,7 +1514,7 @@
             "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
           }
         },
         "generalClauses": {
@@ -1179,25 +1543,30 @@
         "bcaFloorArea"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R16",
       "title": "Separation between buildings on the same plot",
       "category": "setback",
-      "statement": "Minimum distance between separate buildings on one plot.",
+      "statement": "Buildings < 23 m on one owner's land: wall-to-wall distances by opening type and height (e.g. ≥ 6 m between opening walls of two buildings 9–23 m high). High-rise separation not set by MR55 cl. 48.",
       "appliesWhen": "when more than one building",
       "params": {
-        "minSeparation": {
-          "value": null,
+        "openingsBoth9to23": {
+          "value": 6,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
-            "clause": "building separation clause",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "Value not recalled."
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act B.E. 2522, as amended by Nos. 58, 61, 66, 68",
+            "clause": "cl. 48(1)(ค)",
+            "edition": "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
@@ -1209,25 +1578,85 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R17",
-      "title": "Basement placement",
+      "title": "Basement placement and use",
       "category": "envelope",
-      "statement": "Basements stay inside the plot with any required boundary distance, and outside the fire route per interpretation.",
+      "statement": "Basement (floor > 1.20 m below ground) of a high-rise/extra-large building keeps ≥ 6 m from other owners' land and public roads (excluding foundations), is not used for habitation, and stays outside the fire road per I-basement-under-fire-route. ≥ 3 levels or ≥ 7 m below road triggers lift and pressurised escape stair (cl. 8) — disclosed, not checked geometrically.",
       "appliesWhen": "when design has basements",
       "params": {
-        "minBoundaryDistance": {
-          "value": null,
+        "basementDefinitionDepth": {
+          "value": 1.2,
           "unit": "m",
           "provenance": {
-            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001)",
-            "clause": "basement / excavation clause",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "Value not recalled."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 5(14)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "minBoundaryDistance": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 4",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "noHabitation": {
+          "value": true,
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 7",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "deepTriggerLevels": {
+          "value": 3,
+          "unit": "count",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 8",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "deepTrigger_m": {
+          "value": 7,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 8",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
@@ -1236,17 +1665,22 @@
       ],
       "inputs": [
         "design.basements",
-        "design.fireRoute"
+        "design.fireRoute",
+        "site.roads"
       ],
       "approximateInputs": [
         "plot"
       ],
       "datums": [
-        "siteGrade"
+        "siteGrade",
+        "roadCrown"
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R18",
@@ -1267,9 +1701,7 @@
           }
         }
       },
-      "interpretations": [
-        "I-height-measure"
-      ],
+      "interpretations": [],
       "inputs": [
         "site.overlays.aviationHeightLimit",
         "site.datums.siteGradeAboveMSL",
@@ -1284,7 +1716,14 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium",
+        "rental-apartment",
+        "hotel",
+        "office",
+        "retail"
+      ]
     },
     {
       "id": "R19",
@@ -1305,9 +1744,7 @@
           }
         }
       },
-      "interpretations": [
-        "I-height-measure"
-      ],
+      "interpretations": [],
       "inputs": [
         "site.overlays.specialControlArea",
         "design.top"
@@ -1318,42 +1755,68 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium",
+        "rental-apartment",
+        "hotel",
+        "office",
+        "retail"
+      ]
     },
     {
       "id": "R20",
       "title": "Parking quantity",
       "category": "parking",
-      "statement": "Validated physical stalls ≥ required stalls. Never computed from gross parking area.",
-      "appliesWhen": "always",
+      "statement": "Validated physical stalls ≥ required. Condo with units ≥ 60 m²: 1 per unit (I-parking-unit-count). Large building: the greater of 1 per 120 m² floor area and the per-use sum; fractions round up per use. Never computed from gross parking area.",
+      "appliesWhen": "condo with any unit ≥ 60 m², or large building (R12)",
       "params": {
-        "areaPerSpace": {
-          "value": 120,
-          "unit": "m2",
+        "perUnit": {
+          "value": 1,
+          "unit": "count",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-            "clause": "parking schedule",
-            "edition": null,
-            "url": "https://thailand-construction.com/bangkok-car-park-rules-under-scrutiny",
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 83(3), 84(3); MR7 cl. 2(3), 3(1)(ค)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
             "verification": "secondary",
-            "note": "Press reports 1 per 120 m² for Bangkok condominiums."
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         },
-        "largeUnitThreshold": {
+        "unitThreshold_m2": {
           "value": 60,
           "unit": "m2",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-            "clause": "parking schedule",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 83(3); MR7 cl. 2(3)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "largeBuildingAreaPerSpace": {
+          "value": 120,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 84(16), 85; MR7 cl. 3(1)(ซ)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
       "interpretations": [
-        "I-parking-ratio"
+        "I-parking-unit-count",
+        "I-parking-floor-area"
       ],
       "inputs": [
         "design.parking",
@@ -1366,51 +1829,145 @@
       ],
       "requiresExternalApproval": false,
       "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ],
       "notes": [
-        "Provided count = countableStalls(layout); null layout or failed validation -> Unknown, labelled 'Unverified: layout not established' after Mon 12:00 cutoff."
+        "Provided = countableStalls(layout); null/failed layout -> Unknown, labelled 'Unverified: layout not established' after the Mon 12:00 cutoff.",
+        "MR7 cl. 3(1) applies to the old Bangkok municipal area; the 2544 bylaw sets the same ratios city-wide."
       ]
     },
     {
       "id": "R21",
-      "title": "Stall and aisle dimensions",
+      "title": "Stall, aisle and driveway dimensions",
       "category": "parking",
-      "statement": "Each stall and aisle meets minimum dimensions for its angle.",
+      "statement": "Stalls: 2.40 × 5.00 m at 90°, 2.40 × 5.50 m at ≥ 30°, 2.40 × 6.00 m parallel/< 30°. Aisles: ≥ 6.00 m (> 60°), ≥ 5.50 m (30–60°), ≥ 3.50 m (< 30°). Driveway ≥ 6.00 m two-way, ≥ 3.50 m one-way. 90° stalls may not be served by a one-way driveway (MR41 cl. 2(2)). Every stall marked and connected by aisle to driveway and turning area.",
       "appliesWhen": "when parking layout present",
       "params": {
-        "stallWidth90": {
+        "stallW": {
           "value": 2.4,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-            "clause": "parking dimensions",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 86; MR41 cl. 2",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         },
-        "stallLength90": {
+        "stallL90": {
           "value": 5,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-            "clause": "parking dimensions",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 86(1)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         },
-        "aisle90": {
+        "stallL30plus": {
+          "value": 5.5,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 86(3)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "stallLparallel": {
           "value": 6,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-            "clause": "parking dimensions",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 86(2)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "aisleOver60": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 88(3)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "aisle30to60": {
+          "value": 5.5,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 88(2)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "aisleUnder30": {
+          "value": 3.5,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 88(1)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "drivewayTwoWay": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 88 para 1; MR7 cl. 8",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "drivewayOneWay": {
+          "value": 3.5,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 88 para 1; MR7 cl. 8",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
@@ -1422,37 +1979,128 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R22",
-      "title": "Ramps and parking clear height",
+      "title": "Ramps, floor slope and clear height",
       "category": "parking",
-      "statement": "Ramp slope and parking-level clear height within limits.",
+      "statement": "Ramps ≤ 15 %; each run ≤ 5 m rise else a ≥ 6 m landing; curved/helical ramps inner radius ≥ 6 m and ≤ 12 %; ground-level ramp ≥ 6 m from building and vehicle entrances. Parking floor slope ≤ 5 %. Clear height over parking, aisles and ramps ≥ 2.10 m.",
       "appliesWhen": "when parking layout present",
       "params": {
         "maxRampSlope": {
           "value": 15,
           "unit": "percent",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-            "clause": "ramp clause",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 99",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "maxRunRise": {
+          "value": 5,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 99",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "landingLength": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 99",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "curvedMinRadius": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 99",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "curvedMaxSlope": {
+          "value": 12,
+          "unit": "percent",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 99",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "rampFromEntrance": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 99",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "maxFloorSlope": {
+          "value": 5,
+          "unit": "percent",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 100",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         },
         "minClearHeight": {
           "value": 2.1,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-            "clause": "clear height clause",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Ministerial Regulation No. 41 B.E. 2537 (1994) under the Building Control Act",
+            "clause": "cl. 4",
+            "edition": "Royal Gazette vol. 111 part 37 Kor, 31 Aug 2537",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr37-41.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 97b6ab57888457f44a53d9d517d97ed8f9333a7d2eface09a4754eefe2cdde36. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
@@ -1465,40 +2113,96 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R23",
       "title": "Vehicle entrance location",
       "category": "parking",
-      "statement": "Parking entrance/exit keeps minimum distances from intersections and crossings.",
+      "statement": "Entrance centreline not at a junction and ≥ 20 m from the start of a public junction's curve; ≥ 50 m from the foot of a bridge ramp; car parks with ≥ 15 spaces connect to a public way ≥ 6 m wide continuing to a wider road.",
       "appliesWhen": "when parking layout present",
       "params": {
-        "minFromIntersection": {
+        "fromJunction": {
           "value": 20,
           "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
-            "clause": "entrance clause",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 89; MR7 cl. 8(1)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "fromBridgeRamp": {
+          "value": 50,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 91; MR7 cl. 8(2)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "accessRoadMin": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 90",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "accessRoadTrigger": {
+          "value": 15,
+          "unit": "count",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 90",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
-      "interpretations": [],
+      "interpretations": [
+        "I-road-width"
+      ],
       "inputs": [
         "design.parking.ramps",
         "site.roads"
       ],
       "approximateInputs": [
-        "plot"
+        "plot",
+        "roads.*.width"
       ],
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ],
+      "notes": [
+        "Junction and bridge-ramp positions have no SiteInput field in contract v1: until a later version adds one, those distances report Unknown and the rule cannot Pass."
+      ]
     },
     {
       "id": "R24",
@@ -1542,54 +2246,75 @@
         "bcaFloorArea"
       ],
       "requiresExternalApproval": true,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     },
     {
       "id": "R25",
-      "title": "Building size class",
-      "category": "high-rise",
-      "statement": "Large building ≥ 2,000 m² (or ≥ 15 m and ≥ 1,000 m²); extra-large ≥ 10,000 m².",
-      "appliesWhen": "always (classification)",
+      "title": "Building line facing the public way",
+      "category": "envelope",
+      "statement": "A building on a public way (not providing the cl. 52(6) front open space) has its road-facing building line longer than 1/8 of its outer perimeter and within 20 m of the public way. Otherwise (buildings > 2 storeys/8 m not on a public way) a front open space ≥ 6 m (≥ 12 m if > 3 storeys) connected by a ≥ 6 m road is required.",
+      "appliesWhen": "always",
       "params": {
-        "large": {
-          "value": 2000,
-          "unit": "m2",
+        "minFacingShare": {
+          "value": 0.125,
+          "unit": "ratio",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
-            "clause": "cl. 1 definitions",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 53",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         },
-        "extraLarge": {
-          "value": 10000,
-          "unit": "m2",
+        "maxDistanceToWay": {
+          "value": 20,
+          "unit": "m",
           "provenance": {
-            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
-            "clause": "cl. 1 definitions",
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "From memory; must be checked against the official text before any Pass."
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 53",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
+        },
+        "frontOpenSpaceOver3Storeys": {
+          "value": 12,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+            "clause": "cl. 52(6)",
+            "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+            "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
         }
       },
       "interpretations": [],
       "inputs": [
         "design.plates",
-        "design.basements"
+        "site.roads"
       ],
-      "approximateInputs": [],
+      "approximateInputs": [
+        "plot"
+      ],
       "datums": [],
-      "areaMeasures": [
-        "bcaFloorArea"
-      ],
+      "areaMeasures": [],
       "requiresExternalApproval": false,
       "impl": "skeleton",
-      "notes": [
-        "Classification rule, same semantics as R12."
+      "buildingTypes": [
+        "condominium"
       ]
     },
     {
@@ -1612,7 +2337,7 @@
         }
       },
       "interpretations": [
-        "I-height-measure",
+        "I-height-plane-datum",
         "I-basement-under-fire-route"
       ],
       "inputs": [
@@ -1632,7 +2357,10 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton"
+      "impl": "skeleton",
+      "buildingTypes": [
+        "condominium"
+      ]
     }
   ]
 }

@@ -1,0 +1,321 @@
+{
+ "contractVersion": 1,
+ "id": "golden-lowrise",
+ "label": "Golden 7-storey slab (synthetic)",
+ "plates": [
+  {
+   "id": "L0",
+   "level": 0,
+   "polygon": {
+    "outer": [
+     [
+      4,
+      8
+     ],
+     [
+      36,
+      8
+     ],
+     [
+      36,
+      44
+     ],
+     [
+      4,
+      44
+     ]
+    ]
+   },
+   "bottom": {
+    "value_m": 0.0,
+    "datum": "siteGrade"
+   },
+   "floorToFloor_m": 3.2,
+   "use": "lobby"
+  },
+  {
+   "id": "L1",
+   "level": 1,
+   "polygon": {
+    "outer": [
+     [
+      4,
+      8
+     ],
+     [
+      36,
+      8
+     ],
+     [
+      36,
+      44
+     ],
+     [
+      4,
+      44
+     ]
+    ]
+   },
+   "bottom": {
+    "value_m": 3.2,
+    "datum": "siteGrade"
+   },
+   "floorToFloor_m": 3.2,
+   "use": "residential"
+  },
+  {
+   "id": "L2",
+   "level": 2,
+   "polygon": {
+    "outer": [
+     [
+      4,
+      8
+     ],
+     [
+      36,
+      8
+     ],
+     [
+      36,
+      44
+     ],
+     [
+      4,
+      44
+     ]
+    ]
+   },
+   "bottom": {
+    "value_m": 6.4,
+    "datum": "siteGrade"
+   },
+   "floorToFloor_m": 3.2,
+   "use": "residential"
+  },
+  {
+   "id": "L3",
+   "level": 3,
+   "polygon": {
+    "outer": [
+     [
+      4,
+      8
+     ],
+     [
+      36,
+      8
+     ],
+     [
+      36,
+      44
+     ],
+     [
+      4,
+      44
+     ]
+    ]
+   },
+   "bottom": {
+    "value_m": 9.6,
+    "datum": "siteGrade"
+   },
+   "floorToFloor_m": 3.2,
+   "use": "residential"
+  },
+  {
+   "id": "L4",
+   "level": 4,
+   "polygon": {
+    "outer": [
+     [
+      4,
+      8
+     ],
+     [
+      36,
+      8
+     ],
+     [
+      36,
+      44
+     ],
+     [
+      4,
+      44
+     ]
+    ]
+   },
+   "bottom": {
+    "value_m": 12.8,
+    "datum": "siteGrade"
+   },
+   "floorToFloor_m": 3.2,
+   "use": "residential"
+  },
+  {
+   "id": "L5",
+   "level": 5,
+   "polygon": {
+    "outer": [
+     [
+      4,
+      8
+     ],
+     [
+      36,
+      8
+     ],
+     [
+      36,
+      44
+     ],
+     [
+      4,
+      44
+     ]
+    ]
+   },
+   "bottom": {
+    "value_m": 16.0,
+    "datum": "siteGrade"
+   },
+   "floorToFloor_m": 3.2,
+   "use": "residential"
+  },
+  {
+   "id": "L6",
+   "level": 6,
+   "polygon": {
+    "outer": [
+     [
+      4,
+      8
+     ],
+     [
+      36,
+      8
+     ],
+     [
+      36,
+      44
+     ],
+     [
+      4,
+      44
+     ]
+    ]
+   },
+   "bottom": {
+    "value_m": 19.2,
+    "datum": "siteGrade"
+   },
+   "floorToFloor_m": 3.2,
+   "use": "residential"
+  },
+  {
+   "id": "L7-roof",
+   "level": 7,
+   "polygon": {
+    "outer": [
+     [
+      17,
+      22
+     ],
+     [
+      23,
+      22
+     ],
+     [
+      23,
+      30
+     ],
+     [
+      17,
+      30
+     ]
+    ]
+   },
+   "bottom": {
+    "value_m": 22.4,
+    "datum": "siteGrade"
+   },
+   "floorToFloor_m": 3.0,
+   "use": "roof-structure"
+  }
+ ],
+ "basements": [],
+ "parking": null,
+ "fireRoute": null,
+ "permeableGround": [
+  {
+   "outer": [
+    [
+     0,
+     44
+    ],
+    [
+     40,
+     44
+    ],
+    [
+     40,
+     50
+    ],
+    [
+     0,
+     50
+    ]
+   ]
+  },
+  {
+   "outer": [
+    [
+     0,
+     8
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     4,
+     44
+    ],
+    [
+     0,
+     44
+    ]
+   ]
+  },
+  {
+   "outer": [
+    [
+     36,
+     8
+    ],
+    [
+     40,
+     8
+    ],
+    [
+     40,
+     44
+    ],
+    [
+     36,
+     44
+    ]
+   ]
+  }
+ ],
+ "units": {
+  "count": 112,
+  "minUnitArea_m2": 50
+ },
+ "top": {
+  "value_m": 25.4,
+  "datum": "siteGrade"
+ },
+ "farBonusClaims": []
+}
