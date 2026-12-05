@@ -1,0 +1,638 @@
+{
+ "description": "Plots the validator must reject. expect = error codes that must appear. stricterThanOgc = GEOS/Shapely would accept or cannot express it; we reject on purpose. All synthetic.",
+ "cases": [
+  {
+   "id": "bowtie",
+   "expect": [
+    "SELF_INTERSECTION"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "crossing-9gon",
+   "expect": [
+    "SELF_INTERSECTION"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56535757,
+       13.73095977
+      ],
+      [
+       100.56548427,
+       13.73110359
+      ],
+      [
+       100.56544465,
+       13.73126474
+      ],
+      [
+       100.56530761,
+       13.73123488
+      ],
+      [
+       100.56555416,
+       13.73090609
+      ],
+      [
+       100.56509345,
+       13.73142696
+      ],
+      [
+       100.56494456,
+       13.73128509
+      ],
+      [
+       100.56502584,
+       13.73113181
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   },
+   "note": "irregular-01 with corner 6 dragged across the plot"
+  },
+  {
+   "id": "spike",
+   "expect": [
+    "DUPLICATE_VERTEX"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.56514049,
+       13.73127028
+      ],
+      [
+       100.56514139,
+       13.73140587
+      ],
+      [
+       100.56514049,
+       13.73127028
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   },
+   "note": "out-and-back spike whose return lands exactly on corner 4: caught as a repeated corner"
+  },
+  {
+   "id": "spike-no-dup",
+   "expect": [
+    "SPIKE"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.56514049,
+       13.73127028
+      ],
+      [
+       100.56514139,
+       13.73140587
+      ],
+      [
+       100.56514079,
+       13.73131548
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   },
+   "note": "after 8-dp lng/lat rounding the retrace is a sliver a fraction of a mm wide; GEOS accepts it, we reject",
+   "stricterThanOgc": true
+  },
+  {
+   "id": "duplicate-consecutive",
+   "expect": [
+    "DUPLICATE_VERTEX"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   },
+   "stricterThanOgc": true,
+   "note": "OGC allows repeated consecutive points; we reject a zero-length edge instead of silently dropping it"
+  },
+  {
+   "id": "self-touch-vertex",
+   "expect": [
+    "DUPLICATE_VERTEX"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.56513959,
+       13.7311347
+      ],
+      [
+       100.56518672,
+       13.73126999
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ],
+      [
+       100.56513959,
+       13.7311347
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   },
+   "shapelyValid": false
+  },
+  {
+   "id": "vertex-on-edge",
+   "expect": [
+    "SELF_INTERSECTION"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.56513869,
+       13.73099912
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   },
+   "note": "corner 4 placed at the lng/lat midpoint of edge 1; that lands a few micrometres across the straight UTM edge, so it is a true crossing (GEOS agrees)"
+  },
+  {
+   "id": "vertex-near-edge",
+   "expect": [
+    "SELF_TOUCH"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.56513869,
+       13.730999124558545
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   },
+   "note": "corner 4 is 0.500 mm inside edge 1, not on it; GEOS calls this valid, we reject it as a touch",
+   "stricterThanOgc": true
+  },
+  {
+   "id": "unclosed",
+   "expect": [
+    "RING_NOT_CLOSED"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ]
+     ]
+    ]
+   },
+   "stricterThanOgc": true,
+   "note": "Shapely closes rings in its constructor; GeoJSON requires closure and we never close a ring for the user"
+  },
+  {
+   "id": "two-points",
+   "expect": [
+    "TOO_FEW_VERTICES"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "collinear-triangle",
+   "expect": [
+    "SPIKE"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56513869,
+       13.73099912
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ]
+    ]
+   },
+   "note": "three collinear corners: the ring runs out and straight back, reported as SPIKE at both ends; GEOS accepts the rounded hair-thin triangle",
+   "stricterThanOgc": true
+  },
+  {
+   "id": "with-hole",
+   "expect": [
+    "HOLES_UNSUPPORTED"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731
+      ],
+      [
+       100.56527738,
+       13.73099824
+      ],
+      [
+       100.56527918,
+       13.73126941
+      ],
+      [
+       100.5650018,
+       13.73127116
+      ],
+      [
+       100.565,
+       13.731
+      ]
+     ],
+     [
+      [
+       100.56509306,
+       13.7310898
+      ],
+      [
+       100.56509366,
+       13.73118019
+      ],
+      [
+       100.56518612,
+       13.7311796
+      ],
+      [
+       100.56518552,
+       13.73108922
+      ],
+      [
+       100.56509306,
+       13.7310898
+      ]
+     ]
+    ]
+   },
+   "stricterThanOgc": true
+  },
+  {
+   "id": "multipolygon",
+   "expect": [
+    "MULTIPOLYGON_UNSUPPORTED"
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        100.565,
+        13.731
+       ],
+       [
+        100.56527738,
+        13.73099824
+       ],
+       [
+        100.56527918,
+        13.73126941
+       ],
+       [
+        100.5650018,
+        13.73127116
+       ],
+       [
+        100.565,
+        13.731
+       ]
+      ]
+     ]
+    ]
+   },
+   "stricterThanOgc": true
+  },
+  {
+   "id": "lat-lng-swapped",
+   "expect": [
+    "OUTSIDE_PROJECTION_ZONE"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       13.731,
+       100.565
+      ],
+      [
+       13.73099824,
+       100.56527738
+      ],
+      [
+       13.73126941,
+       100.56527918
+      ],
+      [
+       13.73127116,
+       100.5650018
+      ],
+      [
+       13.731,
+       100.565
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "nan",
+   "expect": [
+    "NON_FINITE_COORDINATE"
+   ],
+   "geometry": null,
+   "note": "JSON cannot hold NaN; the test injects NaN into irregular-01 corner 3"
+  },
+  {
+   "id": "altitude",
+   "expect": [
+    "BAD_POSITION"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.565,
+       13.731,
+       2.0
+      ],
+      [
+       100.56527738,
+       13.73099824,
+       2.0
+      ],
+      [
+       100.56527918,
+       13.73126941,
+       2.0
+      ],
+      [
+       100.5650018,
+       13.73127116,
+       2.0
+      ],
+      [
+       100.565,
+       13.731,
+       2.0
+      ]
+     ]
+    ]
+   },
+   "stricterThanOgc": true,
+   "note": "GEOS ignores Z; we reject so no input data is silently discarded"
+  },
+  {
+   "id": "linestring",
+   "expect": [
+    "NOT_A_POLYGON"
+   ],
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      100.565,
+      13.731
+     ],
+     [
+      100.56527738,
+      13.73099824
+     ],
+     [
+      100.56527918,
+      13.73126941
+     ],
+     [
+      100.5650018,
+      13.73127116
+     ],
+     [
+      100.565,
+      13.731
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+"""Extract BMA basemap buildings around each candidate for 3D context.
+
+Approved by the user via director t1j (2026-12-06), condition: no personal fields.
+Privacy by construction: the query asks ONLY for OBJECTID, BL_NSTOREY, UPDATE_YEAR
+(outFields), so owner / address / house number / title-deed fields are never downloaded.
+A whitelist check below fails loudly if the server returns anything else.
+
+Source: GI_Platform/BMAGI_Basemap MapServer layer 3 "อาคาร", © สำนักผังเมืองกรุงเทพมหานคร,
+surveyed B.E. 2551 (2008). Licence not stated (risk R-1).
+Writes public/data/context/buildings_<candidate>.geojson
+"""
+import json, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LAYER = "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/3"
+FIELDS = ["OBJECTID", "BL_NSTOREY", "UPDATE_YEAR"]
+UA = {"User-Agent": "y10-feasibility-research/0.1"}
+RADIUS_DEG = 0.0040  # ~430 m half-width box around the candidate
+
+
+def fetch(env, offset):
+    q = urllib.parse.urlencode({
+        "geometry": env, "geometryType": "esriGeometryEnvelope", "inSR": 4326, "outSR": 4326,
+        "spatialRel": "esriSpatialRelIntersects", "outFields": ",".join(FIELDS), "returnGeometry": "true",
+        "geometryPrecision": 7, "orderByFields": "OBJECTID", "resultOffset": offset, "resultRecordCount": 1000,
+        "f": "geojson"})
+    with urllib.request.urlopen(urllib.request.Request(f"{LAYER}/query?{q}", headers=UA), timeout=120) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def main():
+    cands = json.loads((ROOT / "public/data/candidates.json").read_text(encoding="utf-8"))["candidates"]
+    out_dir = ROOT / "public/data/context"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for c in cands:
+        lons, lats = [p[0] for p in c["ring"]], [p[1] for p in c["ring"]]
+        cx, cy = (min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2
+        env = f"{cx-RADIUS_DEG},{cy-RADIUS_DEG},{cx+RADIUS_DEG},{cy+RADIUS_DEG}"
+        feats, offset = [], 0
+        while True:
+            page = fetch(env, offset)
+            batch = page.get("features", [])
+            feats += batch
+            if len(batch) < 1000 and not page.get("exceededTransferLimit"):
+                break
+            offset += len(batch)
+            time.sleep(0.3)
+        clean = []
+        for f in feats:
+            props = f.get("properties") or {}
+            extra = set(props) - set(FIELDS)
+            if extra:
+                sys.exit(f"refusing to write: server returned non-whitelisted fields {sorted(extra)}")
+            if f.get("geometry") is None:
+                continue
+            n = props.get("BL_NSTOREY")
+            clean.append({"type": "Feature", "id": props["OBJECTID"], "geometry": f["geometry"],
+                          "properties": {"id": props["OBJECTID"], "storeys": n if isinstance(n, (int, float)) and n > 0 else None,
+                                         "surveyYearBE": props.get("UPDATE_YEAR")}})
+        fc = {"type": "FeatureCollection",
+              "source": {"ref": f"{LAYER} (fields {', '.join(FIELDS)} only)", "credit": "สำนักผังเมืองกรุงเทพมหานคร (surveyed 2008)",
+                         "licence": "not stated by BMA (risk R-1)", "capturedAt": now, "envelope": env},
+              "features": clean}
+        path = out_dir / f"buildings_{c['id']}.geojson"
+        path.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        with_n = sum(1 for f in clean if f["properties"]["storeys"])
+        print(c["id"], len(clean), "buildings,", with_n, "with storeys,", round(path.stat().st_size / 1024), "KiB")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,94 @@
+{
+ "versions": {
+  "shapely": "2.0.6",
+  "geos": "3.11.4",
+  "pyproj": "3.7.0",
+  "proj": "9.4.1",
+  "python": "3.12.4"
+ },
+ "cases": [
+  {
+   "id": "bowtie",
+   "is_valid": false,
+   "explain_validity": "Self-intersection[669234.098897886 1518540.23115776]"
+  },
+  {
+   "id": "crossing-9gon",
+   "is_valid": false,
+   "explain_validity": "Self-intersection[669266.864296211 1518531.69591742]"
+  },
+  {
+   "id": "spike",
+   "is_valid": false,
+   "explain_validity": "Ring Self-intersection[669234.099232323 1518555.23064263]"
+  },
+  {
+   "id": "spike-no-dup",
+   "is_valid": true,
+   "explain_validity": "Valid Geometry"
+  },
+  {
+   "id": "duplicate-consecutive",
+   "is_valid": true,
+   "explain_validity": "Valid Geometry"
+  },
+  {
+   "id": "self-touch-vertex",
+   "is_valid": false,
+   "explain_validity": "Ring Self-intersection[669234.099177224 1518540.23086639]"
+  },
+  {
+   "id": "vertex-on-edge",
+   "is_valid": false,
+   "explain_validity": "Self-intersection[669234.099118917 1518525.23109462]"
+  },
+  {
+   "id": "vertex-near-edge",
+   "is_valid": true,
+   "explain_validity": "Valid Geometry"
+  },
+  {
+   "id": "unclosed",
+   "is_valid": true,
+   "explain_validity": "Valid Geometry"
+  },
+  {
+   "id": "two-points",
+   "is_valid": false,
+   "explain_validity": "Too few points in geometry component[669219.098992921 1518525.23116683]"
+  },
+  {
+   "id": "collinear-triangle",
+   "is_valid": true,
+   "explain_validity": "Valid Geometry"
+  },
+  {
+   "id": "with-hole",
+   "is_valid": true,
+   "explain_validity": "Valid Geometry"
+  },
+  {
+   "id": "multipolygon",
+   "is_valid": true,
+   "explain_validity": "Valid Geometry"
+  },
+  {
+   "id": "lat-lng-swapped",
+   "is_valid": false,
+   "explain_validity": "Invalid Coordinate[inf inf]"
+  },
+  {
+   "id": "nan",
+   "shapely": "not applicable (not a polygon in JSON)"
+  },
+  {
+   "id": "altitude",
+   "is_valid": true,
+   "explain_validity": "Valid Geometry"
+  },
+  {
+   "id": "linestring",
+   "shapely": "not applicable (not a polygon in JSON)"
+  }
+ ]
+}

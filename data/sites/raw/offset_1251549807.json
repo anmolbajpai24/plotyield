@@ -1,0 +1,166 @@
+{
+ "osm": "way/1251549807",
+ "bma_edge_lines": 24,
+ "edges": [
+  {
+   "edge": 0,
+   "len_m": 10.2,
+   "road": "ถนนพหลโยธิน",
+   "start": {
+    "dist_m": 1.83,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "mid": {
+    "dist_m": 1.95,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "end": {
+    "dist_m": 2.06,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   }
+  },
+  {
+   "edge": 1,
+   "len_m": 15.1,
+   "road": "ถนนพหลโยธิน",
+   "start": {
+    "dist_m": 2.06,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "mid": {
+    "dist_m": 2.16,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "end": {
+    "dist_m": 2.25,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   }
+  },
+  {
+   "edge": 2,
+   "len_m": 117.8,
+   "road": "ถนนพหลโยธิน",
+   "start": {
+    "dist_m": 2.25,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "mid": {
+    "dist_m": 3.01,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "end": {
+    "dist_m": 4.16,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   }
+  },
+  {
+   "edge": 3,
+   "len_m": 6.9,
+   "road": "ถนนพหลโยธิน",
+   "start": {
+    "dist_m": 4.16,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "mid": {
+    "dist_m": 4.39,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "end": {
+    "dist_m": 4.63,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   }
+  },
+  {
+   "edge": 4,
+   "len_m": 2.2,
+   "road": "ถนนพหลโยธิน",
+   "start": {
+    "dist_m": 4.63,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "mid": {
+    "dist_m": 4.7,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "end": {
+    "dist_m": 4.77,
+    "bma_line": {
+     "OBJECTID": 190773,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   }
+  }
+ ]
+}

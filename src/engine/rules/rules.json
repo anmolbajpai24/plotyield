@@ -1,0 +1,1638 @@
+{
+  "contractVersion": 1,
+  "zone": "Y.10",
+  "buildingType": "condominium",
+  "areaMeasures": [
+    {
+      "id": "plotArea",
+      "definition": "Area of the land plot used as the building site (FAR denominator). Value = geometry gridAreaM2 (EPSG:32647 grid); ellipsoidal area disclosed alongside (~0.009 % apart, far inside boundary tolerance).",
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013) — BMA summary table",
+        "clause": "note (ก) FAR definition",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view",
+        "verification": "secondary",
+        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails."
+      },
+      "includes": [
+        "plot polygon"
+      ],
+      "excludes": []
+    },
+    {
+      "id": "planGFA",
+      "definition": "Total floor area of all buildings on the plot for FAR and OSR under the Comprehensive Plan (พื้นที่อาคารรวม).",
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013) — BMA summary table",
+        "clause": "notes (ก), (ข)",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view",
+        "verification": "secondary",
+        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails."
+      },
+      "includes": [
+        "all above-ground plates"
+      ],
+      "excludes": [
+        "items excluded by the selected interpretation options (balconies, parking, basements)"
+      ]
+    },
+    {
+      "id": "bcaFloorArea",
+      "definition": "Floor area (พื้นที่อาคาร) under the Building Control Act; used for building size class and parking ratio.",
+      "source": {
+        "instrument": "Building Control Act B.E. 2522 (1979)",
+        "clause": "s.4 definitions",
+        "edition": null,
+        "url": null,
+        "verification": "unverified",
+        "note": "From memory; must be checked against the official text before any Pass."
+      },
+      "includes": [
+        "all floors incl. basements"
+      ],
+      "excludes": []
+    },
+    {
+      "id": "planOpenSpace",
+      "definition": "Uncovered open space (ที่ว่างอันปราศจากสิ่งปกคลุม) on the plot, numerator of OSR.",
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013) — BMA summary table",
+        "clause": "note (ข) OSR definition",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view",
+        "verification": "secondary",
+        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails."
+      },
+      "includes": [
+        "plot area not covered by building at any level"
+      ],
+      "excludes": [
+        "area under overhangs/cantilevers",
+        "covered driveways"
+      ]
+    },
+    {
+      "id": "bcaOpenSpace",
+      "definition": "Open space required under MR No. 55 for residential buildings.",
+      "source": {
+        "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+        "clause": "cl. 33",
+        "edition": null,
+        "url": null,
+        "verification": "unverified",
+        "note": "From memory; must be checked against the official text before any Pass."
+      },
+      "includes": [
+        "uncovered ground"
+      ],
+      "excludes": [
+        "area under overhangs"
+      ]
+    },
+    {
+      "id": "footprint",
+      "definition": "Building coverage at grade (outer outline of all levels projected to ground).",
+      "source": null,
+      "includes": [
+        "projection of all above-ground plates"
+      ],
+      "excludes": []
+    },
+    {
+      "id": "permeableArea",
+      "definition": "Water-permeable ground for planting (พื้นที่น้ำซึมผ่านได้เพื่อปลูกต้นไม้).",
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+        "clause": "cl. 17 para. 3 (2)",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+        "verification": "confirmed",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+      },
+      "includes": [
+        "permeableGround polygons at grade, not over basement slab"
+      ],
+      "excludes": [
+        "paving",
+        "area over basements (see I-permeable-over-basement)"
+      ]
+    },
+    {
+      "id": "saleableArea",
+      "definition": "Commercial net saleable area. Never used by a legal rule.",
+      "source": null,
+      "includes": [
+        "residential unit interiors"
+      ],
+      "excludes": [
+        "cores",
+        "corridors",
+        "common areas"
+      ]
+    }
+  ],
+  "interpretations": [
+    {
+      "id": "I-gfa-balcony",
+      "question": "Are open balconies counted in planGFA?",
+      "ruleIds": [
+        "R4",
+        "R6"
+      ],
+      "options": [
+        {
+          "id": "counted",
+          "label": "Counted",
+          "rationale": "Conservative: all floor area counts.",
+          "areaRules": [
+            {
+              "measure": "planGFA",
+              "include": [
+                "balcony-open"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "excluded",
+          "label": "Excluded",
+          "rationale": "Common practice to exclude unroofed balconies; text not yet located.",
+          "areaRules": [
+            {
+              "measure": "planGFA",
+              "exclude": [
+                "balcony-open"
+              ]
+            }
+          ]
+        }
+      ],
+      "defaultApplicable": [
+        "counted",
+        "excluded"
+      ],
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+        "clause": "definitions clause (not in extract)",
+        "edition": null,
+        "url": null,
+        "verification": "unverified",
+        "note": "From memory; must be checked against the official text before any Pass."
+      }
+    },
+    {
+      "id": "I-gfa-parking",
+      "question": "Is parking floor area (above ground and basement) counted in planGFA?",
+      "ruleIds": [
+        "R4",
+        "R6"
+      ],
+      "options": [
+        {
+          "id": "counted",
+          "label": "Counted",
+          "rationale": "Conservative.",
+          "areaRules": [
+            {
+              "measure": "planGFA",
+              "include": [
+                "parking",
+                "ramp"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "excluded",
+          "label": "Excluded",
+          "rationale": "Possible exclusion of parking from FAR; text not yet located.",
+          "areaRules": [
+            {
+              "measure": "planGFA",
+              "exclude": [
+                "parking",
+                "ramp"
+              ]
+            }
+          ]
+        }
+      ],
+      "defaultApplicable": [
+        "counted",
+        "excluded"
+      ],
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+        "clause": "definitions clause (not in extract)",
+        "edition": null,
+        "url": null,
+        "verification": "unverified",
+        "note": "From memory; must be checked against the official text before any Pass."
+      }
+    },
+    {
+      "id": "I-gfa-basement",
+      "question": "Is basement floor area counted in planGFA?",
+      "ruleIds": [
+        "R4",
+        "R6"
+      ],
+      "options": [
+        {
+          "id": "counted",
+          "label": "Counted",
+          "rationale": "FAR note (ก) says floor area of all buildings; conservative."
+        },
+        {
+          "id": "excluded",
+          "label": "Excluded",
+          "rationale": "Some readings exclude below-grade area; unconfirmed."
+        }
+      ],
+      "defaultApplicable": [
+        "counted",
+        "excluded"
+      ],
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013) — BMA summary table",
+        "clause": "note (ก)",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view",
+        "verification": "secondary",
+        "note": "BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails."
+      }
+    },
+    {
+      "id": "I-permeable-basis",
+      "question": "50 % permeable planting is measured against which open space?",
+      "ruleIds": [
+        "R7"
+      ],
+      "options": [
+        {
+          "id": "required",
+          "label": "Required open space",
+          "rationale": "50 % of the minimum OSR open space."
+        },
+        {
+          "id": "provided",
+          "label": "Provided open space",
+          "rationale": "50 % of all open space actually provided (stricter when more is provided)."
+        }
+      ],
+      "defaultApplicable": [
+        "required",
+        "provided"
+      ],
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+        "clause": "cl. 17 para. 3 (2)",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+        "verification": "confirmed",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+      }
+    },
+    {
+      "id": "I-permeable-over-basement",
+      "question": "Does planted ground over a basement slab count as permeable?",
+      "ruleIds": [
+        "R7"
+      ],
+      "options": [
+        {
+          "id": "no",
+          "label": "No",
+          "rationale": "Water cannot infiltrate through a slab; conservative."
+        },
+        {
+          "id": "yes",
+          "label": "Yes",
+          "rationale": "Some authorities accept deep soil over slab; unconfirmed."
+        }
+      ],
+      "defaultApplicable": [
+        "no"
+      ],
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+        "clause": "cl. 17 para. 3 (2)",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+        "verification": "confirmed",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked. Text says 'water-permeable area for planting'; slab case not addressed."
+      }
+    },
+    {
+      "id": "I-bca-openspace-basis",
+      "question": "MR55 residential open space 30 % is a share of what?",
+      "ruleIds": [
+        "R8"
+      ],
+      "options": [
+        {
+          "id": "largest-floor",
+          "label": "Largest floor area",
+          "rationale": "Recalled wording: 30 % of the largest floor of the building."
+        },
+        {
+          "id": "plot-area",
+          "label": "Plot area",
+          "rationale": "Common simplification; stricter for slender towers on big plots."
+        }
+      ],
+      "defaultApplicable": [
+        "largest-floor",
+        "plot-area"
+      ],
+      "source": {
+        "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+        "clause": "cl. 33",
+        "edition": null,
+        "url": null,
+        "verification": "unverified",
+        "note": "From memory; must be checked against the official text before any Pass."
+      }
+    },
+    {
+      "id": "I-road-width",
+      "question": "Which road width drives road-dependent rules?",
+      "ruleIds": [
+        "R3",
+        "R9",
+        "R11",
+        "R13",
+        "R15"
+      ],
+      "options": [
+        {
+          "id": "right-of-way",
+          "label": "Right-of-way (boundary to boundary)",
+          "rationale": "Legal texts use road reserve width (เขตทาง). BMA ROAD_WIDTH."
+        },
+        {
+          "id": "carriageway",
+          "label": "Carriageway / surface",
+          "rationale": "Physical surface width (BMA SURFACE_WIDTH); stricter."
+        }
+      ],
+      "defaultApplicable": [
+        "right-of-way"
+      ],
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+        "clause": "cl. 17 (uses 'ขนาดเขตทาง' = right-of-way)",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+        "verification": "confirmed",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+      }
+    },
+    {
+      "id": "I-height-measure",
+      "question": "Where is building height measured to?",
+      "ruleIds": [
+        "R11",
+        "R12",
+        "R18",
+        "R19",
+        "R26"
+      ],
+      "options": [
+        {
+          "id": "roof-slab",
+          "label": "Top of roof slab / mid-gable",
+          "rationale": "Recalled BCA definition of building height."
+        },
+        {
+          "id": "highest-point",
+          "label": "Highest point incl. roof structures",
+          "rationale": "Conservative; aviation limits use highest point."
+        }
+      ],
+      "defaultApplicable": [
+        "roof-slab",
+        "highest-point"
+      ],
+      "source": {
+        "instrument": "Building Control Act B.E. 2522 (1979)",
+        "clause": "s.4 / MR55 definitions",
+        "edition": null,
+        "url": null,
+        "verification": "unverified",
+        "note": "From memory; must be checked against the official text before any Pass."
+      }
+    },
+    {
+      "id": "I-basement-under-fire-route",
+      "question": "May a basement extend under the high-rise fire-access route?",
+      "ruleIds": [
+        "R14",
+        "R17",
+        "R26"
+      ],
+      "options": [
+        {
+          "id": "not-allowed",
+          "label": "Not allowed",
+          "rationale": "Project default (CLAUDE.md showcase gate): fire route not over basement."
+        },
+        {
+          "id": "allowed",
+          "label": "Allowed (if slab rated for fire appliance)",
+          "rationale": "Engineering solution sometimes accepted; not relied upon."
+        }
+      ],
+      "defaultApplicable": [
+        "not-allowed"
+      ],
+      "source": {
+        "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
+        "clause": "fire access clause",
+        "edition": null,
+        "url": null,
+        "verification": "unverified",
+        "note": "From memory; must be checked against the official text before any Pass. Default fixed by user-approved project decision."
+      }
+    },
+    {
+      "id": "I-parking-ratio",
+      "question": "Which Bangkok condominium parking ratio applies?",
+      "ruleIds": [
+        "R20"
+      ],
+      "options": [
+        {
+          "id": "per-120m2",
+          "label": "1 space per 120 m² floor area",
+          "rationale": "Reported in press for Bangkok condominiums."
+        },
+        {
+          "id": "max-120m2-or-unit60",
+          "label": "Greater of 1/120 m² and 1 per unit ≥ 60 m²",
+          "rationale": "Recalled combined rule; stricter."
+        }
+      ],
+      "defaultApplicable": [
+        "per-120m2",
+        "max-120m2-or-unit60"
+      ],
+      "source": {
+        "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+        "clause": "parking schedule (Bangkok, apartment/condominium)",
+        "edition": null,
+        "url": null,
+        "verification": "unverified",
+        "note": "From memory; must be checked against the official text before any Pass."
+      }
+    },
+    {
+      "id": "I-far-bonus",
+      "question": "Is any FAR bonus relied on?",
+      "ruleIds": [
+        "R5"
+      ],
+      "options": [
+        {
+          "id": "none",
+          "label": "No bonus",
+          "rationale": "cl. 53 bonus applies to public buildings (อาคารสาธารณะ), which a condominium is not; other bonus clauses not reviewed."
+        },
+        {
+          "id": "claimed",
+          "label": "Bonus claimed with evidence",
+          "rationale": "Only with a documented qualifying measure."
+        }
+      ],
+      "defaultApplicable": [
+        "none"
+      ],
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+        "clause": "cl. 53",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+        "verification": "confirmed",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Condominium use permitted in Y.10",
+      "category": "zoning",
+      "statement": "Multi-family residential (condominium) is not among the uses prohibited in Y.10.",
+      "appliesWhen": "always",
+      "params": {
+        "prohibitedList": {
+          "value": "cl. 17 (1)-(29): residential not listed",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "cl. 17",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "site.zone.code"
+      ],
+      "approximateInputs": [],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton",
+      "notes": [
+        "Corroborated by BMA summary table: multi-family residential rows show no restriction in the Y.10 column (secondary; BMA summary table (TABLE_URL), sha256 71a897c5221fe0bfc81bd4619149af283ece2bf85011388bf729d2912945e10c; summary only, the regulation text prevails.)"
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Whole plot within Y.10",
+      "category": "zoning",
+      "statement": "The entire plot lies inside a Y.10 polygon of the official land-use map.",
+      "appliesWhen": "always",
+      "params": {
+        "zoneLayer": {
+          "value": "BMA GI_Platform BMAGI_Planing/MapServer/1 LUP_ZONE='ย.๑๐'",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "land-use map annex",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "site.zone.wholePlotInZone",
+        "site.plot"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R3",
+      "title": "Legal access to a public road",
+      "category": "zoning",
+      "statement": "Plot fronts a public road and that road is continuous to the wider network at the stated width.",
+      "appliesWhen": "always",
+      "params": {
+        "requirePublic": {
+          "value": true,
+          "provenance": {
+            "instrument": "Building Control Act B.E. 2522 (1979)",
+            "clause": "access provisions",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [
+        "I-road-width"
+      ],
+      "inputs": [
+        "site.roads[].publicStatus",
+        "site.roads[].continuity"
+      ],
+      "approximateInputs": [
+        "roads.*.width",
+        "roads.*.continuity"
+      ],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R4",
+      "title": "FAR ≤ 8:1",
+      "category": "intensity",
+      "statement": "planGFA / plotArea ≤ 8 (8:1), aggregated across any subdivision of a used plot.",
+      "appliesWhen": "always",
+      "params": {
+        "maxFAR": {
+          "value": 8,
+          "unit": "ratio",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "cl. 17 para. 3 (1)",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        }
+      },
+      "interpretations": [
+        "I-gfa-balcony",
+        "I-gfa-parking",
+        "I-gfa-basement"
+      ],
+      "inputs": [
+        "design.plates",
+        "design.basements",
+        "site.plot"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [],
+      "areaMeasures": [
+        "planGFA",
+        "plotArea"
+      ],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R5",
+      "title": "FAR bonus",
+      "category": "intensity",
+      "statement": "No FAR bonus is relied upon unless a qualifying measure is documented; cl. 53 (≤ 20 %, ≤ 5× public open space) applies to public buildings only.",
+      "appliesWhen": "when design.farBonusClaims is non-empty",
+      "params": {
+        "maxBonusFraction": {
+          "value": 0.2,
+          "unit": "ratio",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "cl. 53",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        },
+        "maxBonusPerOpenSpace": {
+          "value": 5,
+          "unit": "ratio",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "cl. 53",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        },
+        "eligibleUse": {
+          "value": "public building (อาคารสาธารณะ) under BCA",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "cl. 53",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        }
+      },
+      "interpretations": [
+        "I-far-bonus"
+      ],
+      "inputs": [
+        "design.farBonusClaims"
+      ],
+      "approximateInputs": [],
+      "datums": [],
+      "areaMeasures": [
+        "planGFA"
+      ],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R6",
+      "title": "OSR ≥ 4 %",
+      "category": "open-space",
+      "statement": "planOpenSpace / planGFA ≥ 4 %, and never below the BCA minimum uncovered open space.",
+      "appliesWhen": "always",
+      "params": {
+        "minOSR": {
+          "value": 4,
+          "unit": "percent",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "cl. 17 para. 3 (2)",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        }
+      },
+      "interpretations": [
+        "I-gfa-balcony",
+        "I-gfa-parking",
+        "I-gfa-basement"
+      ],
+      "inputs": [
+        "design.plates",
+        "site.plot"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [],
+      "areaMeasures": [
+        "planOpenSpace",
+        "planGFA"
+      ],
+      "requiresExternalApproval": false,
+      "impl": "skeleton",
+      "notes": [
+        "cl. 17 para. 3 (2) also says open space may not fall below the BCA uncovered open space minimum; that floor is checked by R8 so R6 does not inherit R8's source status."
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Permeable planting ≥ 50 % of open space",
+      "category": "open-space",
+      "statement": "Water-permeable planted area ≥ 50 % of open space.",
+      "appliesWhen": "always",
+      "params": {
+        "minPermeableShare": {
+          "value": 50,
+          "unit": "percent",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "cl. 17 para. 3 (2)",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        }
+      },
+      "interpretations": [
+        "I-permeable-basis",
+        "I-permeable-over-basement"
+      ],
+      "inputs": [
+        "design.permeableGround",
+        "design.basements"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [],
+      "areaMeasures": [
+        "permeableArea",
+        "planOpenSpace"
+      ],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R8",
+      "title": "BCA open space ≥ 30 % (residential)",
+      "category": "open-space",
+      "statement": "Residential building keeps uncovered open space of at least 30 % (basis per interpretation).",
+      "appliesWhen": "always",
+      "params": {
+        "minShare": {
+          "value": 30,
+          "unit": "percent",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+            "clause": "cl. 33",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [
+        "I-bca-openspace-basis"
+      ],
+      "inputs": [
+        "design.plates",
+        "site.plot"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [],
+      "areaMeasures": [
+        "bcaOpenSpace",
+        "plotArea"
+      ],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R9",
+      "title": "Front setback from road",
+      "category": "setback",
+      "statement": "Building line set back from the road by a distance that depends on road width.",
+      "appliesWhen": "for each fronting road",
+      "params": {
+        "roadUnder6_fromCentreline": {
+          "value": 3,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+            "clause": "cl. 41",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "road6to10_fractionOfWidth": {
+          "value": 0.1,
+          "unit": "ratio",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+            "clause": "cl. 41",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "roadOver10_fractionOfWidth": {
+          "value": 0.1,
+          "unit": "ratio",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act / Bangkok Building Control Bylaw B.E. 2544 (2001)",
+            "clause": "cl. 41",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass. Minimum absolute value for wide roads not recalled."
+          }
+        }
+      },
+      "interpretations": [
+        "I-road-width"
+      ],
+      "inputs": [
+        "site.roads[].width",
+        "design.plates"
+      ],
+      "approximateInputs": [
+        "plot",
+        "roads.*.width"
+      ],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R10",
+      "title": "Openings distance from boundary",
+      "category": "setback",
+      "statement": "Walls with windows, doors, vents or balconies keep a minimum distance from non-road boundaries.",
+      "appliesWhen": "always",
+      "params": {
+        "minDistanceHeightGE9m": {
+          "value": 3,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+            "clause": "cl. 50",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "minDistanceHeightLT9m": {
+          "value": 2,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+            "clause": "cl. 50",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "design.plates"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [
+        "siteGrade"
+      ],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R11",
+      "title": "Road height plane",
+      "category": "height",
+      "statement": "Height at any point ≤ 2 × horizontal distance from that point to the far boundary of the fronting road.",
+      "appliesWhen": "for each fronting road",
+      "params": {
+        "ratio": {
+          "value": 2,
+          "unit": "ratio",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+            "clause": "cl. 44",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [
+        "I-road-width",
+        "I-height-measure"
+      ],
+      "inputs": [
+        "site.roads[].width",
+        "site.datums.roadCrownAboveSiteGrade",
+        "design.plates",
+        "design.top"
+      ],
+      "approximateInputs": [
+        "plot",
+        "roads.*.width",
+        "datums.roadCrown"
+      ],
+      "datums": [
+        "roadCrown",
+        "siteGrade"
+      ],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R12",
+      "title": "High-rise classification",
+      "category": "high-rise",
+      "statement": "Building of height ≥ 23 m above site grade is a high-rise (triggers R13, R14).",
+      "appliesWhen": "always (classification)",
+      "params": {
+        "highRiseThreshold": {
+          "value": 23,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
+            "clause": "cl. 1 definition",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [
+        "I-height-measure"
+      ],
+      "inputs": [
+        "design.top"
+      ],
+      "approximateInputs": [],
+      "datums": [
+        "siteGrade"
+      ],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton",
+      "notes": [
+        "Classification rule: Pass = classification is the same in every case; Conditional = it flips across bounds."
+      ]
+    },
+    {
+      "id": "R13",
+      "title": "High-rise / extra-large building road access",
+      "category": "high-rise",
+      "statement": "Site of a high-rise or extra-large building abuts a public road of minimum width over a minimum frontage length.",
+      "appliesWhen": "when R12 high-rise or R25 extra-large",
+      "params": {
+        "minRoadWidth": {
+          "value": 10,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
+            "clause": "access clause",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "minFrontage": {
+          "value": 12,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
+            "clause": "access clause",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [
+        "I-road-width"
+      ],
+      "inputs": [
+        "site.roads[].width",
+        "site.roads[].plotEdgeIndices",
+        "site.plot"
+      ],
+      "approximateInputs": [
+        "plot",
+        "roads.*.width"
+      ],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R14",
+      "title": "Fire-access route around high-rise",
+      "category": "high-rise",
+      "statement": "Clear fire-appliance route of minimum width around the high-rise, open to sky; basement under it per I-basement-under-fire-route.",
+      "appliesWhen": "when R12 high-rise",
+      "params": {
+        "minWidth": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
+            "clause": "fire access clause",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [
+        "I-basement-under-fire-route"
+      ],
+      "inputs": [
+        "design.fireRoute",
+        "design.plates",
+        "design.basements"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R15",
+      "title": "Comprehensive-plan road-width conditions for building size",
+      "category": "zoning",
+      "statement": "Any general plan clause tying building size/type to fronting road width.",
+      "appliesWhen": "always",
+      "params": {
+        "y10Clause17": {
+          "value": "No road-width condition for multi-family residential in cl. 17",
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "cl. 17",
+            "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+            "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: the BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked."
+          }
+        },
+        "generalClauses": {
+          "value": null,
+          "provenance": {
+            "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+            "clause": "general provisions (not in extract)",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "Not yet reviewed."
+          }
+        }
+      },
+      "interpretations": [
+        "I-road-width"
+      ],
+      "inputs": [
+        "site.roads[].width"
+      ],
+      "approximateInputs": [
+        "roads.*.width"
+      ],
+      "datums": [],
+      "areaMeasures": [
+        "bcaFloorArea"
+      ],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R16",
+      "title": "Separation between buildings on the same plot",
+      "category": "setback",
+      "statement": "Minimum distance between separate buildings on one plot.",
+      "appliesWhen": "when more than one building",
+      "params": {
+        "minSeparation": {
+          "value": null,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act",
+            "clause": "building separation clause",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "Value not recalled."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "design.plates"
+      ],
+      "approximateInputs": [],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R17",
+      "title": "Basement placement",
+      "category": "envelope",
+      "statement": "Basements stay inside the plot with any required boundary distance, and outside the fire route per interpretation.",
+      "appliesWhen": "when design has basements",
+      "params": {
+        "minBoundaryDistance": {
+          "value": null,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001)",
+            "clause": "basement / excavation clause",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "Value not recalled."
+          }
+        }
+      },
+      "interpretations": [
+        "I-basement-under-fire-route"
+      ],
+      "inputs": [
+        "design.basements",
+        "design.fireRoute"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [
+        "siteGrade"
+      ],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R18",
+      "title": "Aviation height limit",
+      "category": "overlay",
+      "statement": "Highest point (MSL) ≤ aviation height limit where an overlay applies.",
+      "appliesWhen": "when overlay present or unknown",
+      "params": {
+        "source": {
+          "value": "site.overlays.aviationHeightLimit",
+          "provenance": {
+            "instrument": "Civil aviation obstacle-limitation / height-control regulations around airports",
+            "clause": null,
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "Overlay data source not yet chosen."
+          }
+        }
+      },
+      "interpretations": [
+        "I-height-measure"
+      ],
+      "inputs": [
+        "site.overlays.aviationHeightLimit",
+        "site.datums.siteGradeAboveMSL",
+        "design.top"
+      ],
+      "approximateInputs": [
+        "datums.siteGrade"
+      ],
+      "datums": [
+        "MSL",
+        "siteGrade"
+      ],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R19",
+      "title": "Special control area",
+      "category": "overlay",
+      "statement": "Heritage / palace / military or other special control area restrictions.",
+      "appliesWhen": "when overlay present or unknown",
+      "params": {
+        "source": {
+          "value": "site.overlays.specialControlArea",
+          "provenance": {
+            "instrument": "Various special-area regulations",
+            "clause": null,
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "Overlay data source not yet chosen."
+          }
+        }
+      },
+      "interpretations": [
+        "I-height-measure"
+      ],
+      "inputs": [
+        "site.overlays.specialControlArea",
+        "design.top"
+      ],
+      "approximateInputs": [],
+      "datums": [
+        "siteGrade"
+      ],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R20",
+      "title": "Parking quantity",
+      "category": "parking",
+      "statement": "Validated physical stalls ≥ required stalls. Never computed from gross parking area.",
+      "appliesWhen": "always",
+      "params": {
+        "areaPerSpace": {
+          "value": 120,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+            "clause": "parking schedule",
+            "edition": null,
+            "url": "https://thailand-construction.com/bangkok-car-park-rules-under-scrutiny",
+            "verification": "secondary",
+            "note": "Press reports 1 per 120 m² for Bangkok condominiums."
+          }
+        },
+        "largeUnitThreshold": {
+          "value": 60,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+            "clause": "parking schedule",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [
+        "I-parking-ratio"
+      ],
+      "inputs": [
+        "design.parking",
+        "design.units"
+      ],
+      "approximateInputs": [],
+      "datums": [],
+      "areaMeasures": [
+        "bcaFloorArea"
+      ],
+      "requiresExternalApproval": false,
+      "impl": "skeleton",
+      "notes": [
+        "Provided count = countableStalls(layout); null layout or failed validation -> Unknown, labelled 'Unverified: layout not established' after Mon 12:00 cutoff."
+      ]
+    },
+    {
+      "id": "R21",
+      "title": "Stall and aisle dimensions",
+      "category": "parking",
+      "statement": "Each stall and aisle meets minimum dimensions for its angle.",
+      "appliesWhen": "when parking layout present",
+      "params": {
+        "stallWidth90": {
+          "value": 2.4,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+            "clause": "parking dimensions",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "stallLength90": {
+          "value": 5,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+            "clause": "parking dimensions",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "aisle90": {
+          "value": 6,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+            "clause": "parking dimensions",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "design.parking"
+      ],
+      "approximateInputs": [],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R22",
+      "title": "Ramps and parking clear height",
+      "category": "parking",
+      "statement": "Ramp slope and parking-level clear height within limits.",
+      "appliesWhen": "when parking layout present",
+      "params": {
+        "maxRampSlope": {
+          "value": 15,
+          "unit": "percent",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+            "clause": "ramp clause",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "minClearHeight": {
+          "value": 2.1,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+            "clause": "clear height clause",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "design.parking",
+        "design.basements"
+      ],
+      "approximateInputs": [],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R23",
+      "title": "Vehicle entrance location",
+      "category": "parking",
+      "statement": "Parking entrance/exit keeps minimum distances from intersections and crossings.",
+      "appliesWhen": "when parking layout present",
+      "params": {
+        "minFromIntersection": {
+          "value": 20,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 7 B.E. 2517 (1974) under the Building Control Act, as amended (incl. No. 41 B.E. 2537)",
+            "clause": "entrance clause",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "design.parking.ramps",
+        "site.roads"
+      ],
+      "approximateInputs": [
+        "plot"
+      ],
+      "datums": [],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R24",
+      "title": "EIA requirement",
+      "category": "process",
+      "statement": "Residential building with ≥ 80 units or ≥ 4,000 m² floor area requires an approved EIA: best status Conditional.",
+      "appliesWhen": "always",
+      "params": {
+        "unitThreshold": {
+          "value": 80,
+          "unit": "count",
+          "provenance": {
+            "instrument": "Enhancement and Conservation of National Environmental Quality Act B.E. 2535 + MoNRE notification on projects requiring EIA",
+            "clause": "residential building category",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "areaThreshold": {
+          "value": 4000,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Enhancement and Conservation of National Environmental Quality Act B.E. 2535 + MoNRE notification on projects requiring EIA",
+            "clause": "residential building category",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "design.units.count"
+      ],
+      "approximateInputs": [],
+      "datums": [],
+      "areaMeasures": [
+        "bcaFloorArea"
+      ],
+      "requiresExternalApproval": true,
+      "impl": "skeleton"
+    },
+    {
+      "id": "R25",
+      "title": "Building size class",
+      "category": "high-rise",
+      "statement": "Large building ≥ 2,000 m² (or ≥ 15 m and ≥ 1,000 m²); extra-large ≥ 10,000 m².",
+      "appliesWhen": "always (classification)",
+      "params": {
+        "large": {
+          "value": 2000,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
+            "clause": "cl. 1 definitions",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        },
+        "extraLarge": {
+          "value": 10000,
+          "unit": "m2",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act",
+            "clause": "cl. 1 definitions",
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "From memory; must be checked against the official text before any Pass."
+          }
+        }
+      },
+      "interpretations": [],
+      "inputs": [
+        "design.plates",
+        "design.basements"
+      ],
+      "approximateInputs": [],
+      "datums": [],
+      "areaMeasures": [
+        "bcaFloorArea"
+      ],
+      "requiresExternalApproval": false,
+      "impl": "skeleton",
+      "notes": [
+        "Classification rule, same semantics as R12."
+      ]
+    },
+    {
+      "id": "R26",
+      "title": "Design inside allowed envelope",
+      "category": "envelope",
+      "statement": "Every plate, basement and roof structure lies within the envelope built from R9–R11, R14, R17–R19 in every case.",
+      "appliesWhen": "always",
+      "params": {
+        "composedOf": {
+          "value": "R9,R10,R11,R14,R17,R18,R19",
+          "provenance": {
+            "instrument": "Composite of listed rules",
+            "clause": null,
+            "edition": null,
+            "url": null,
+            "verification": "unverified",
+            "note": "Inherits the weakest source of its components."
+          }
+        }
+      },
+      "interpretations": [
+        "I-height-measure",
+        "I-basement-under-fire-route"
+      ],
+      "inputs": [
+        "design.plates",
+        "design.basements",
+        "design.top"
+      ],
+      "approximateInputs": [
+        "plot",
+        "roads.*.width",
+        "datums.roadCrown"
+      ],
+      "datums": [
+        "siteGrade",
+        "roadCrown",
+        "MSL"
+      ],
+      "areaMeasures": [],
+      "requiresExternalApproval": false,
+      "impl": "skeleton"
+    }
+  ]
+}

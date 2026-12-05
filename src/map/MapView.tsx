@@ -1,0 +1,428 @@
+import { useEffect, useRef, useState } from 'react';
+import maplibregl, { type GeoJSONSource, type Map as MLMap } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
+import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
+import type { InputProvenance, RoadFrontage, Tolerance } from '../contracts/engine';
+import { fromUtm, type GeomError } from '../engine/geom';
+import { useFeasibility } from '../state/store';
+import { BMA_ZONING_ATTRIBUTION, checkZone, fetchY10Zones, type ZoneCheck } from './bmaClient';
+import { loadCandidates, type Candidate } from './candidates';
+import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
+import './map.css';
+
+export const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const BANGKOK: [number, number] = [100.556, 13.745];
+const OSM_ATTR = 'Outlines © OpenStreetMap contributors (ODbL)';
+const BMA_BUILDINGS_ATTR = 'Context buildings © สำนักผังเมืองกรุงเทพมหานคร (surveyed 2008)';
+/** Context display only, never a rule input: height = storeys × 3.0 m (±0.5 m per storey), an estimate. */
+export const STOREY_HEIGHT_M = 3.0;
+export const STOREY_HEIGHT_TOL_M = 0.5;
+const BASEMAP_3D_LAYER = 'building-3d';
+
+type Mode = 'idle' | 'draw' | 'edit';
+
+/** What the current plot came from, so edits keep honest provenance. */
+interface PlotOrigin {
+  candidate: Candidate | null;
+  tolerance: Tolerance;
+  vertexCount: number;
+}
+
+type ZoneState = { status: 'none' } | { status: 'checking' } | { status: 'done'; check: ZoneCheck } | { status: 'error'; message: string };
+
+const insideRing = ([x, y]: number[], ring: LngLatPair[]) => {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!, [xj, yj] = ring[j]!;
+    if (yi > y! !== yj > y! && x! < ((xj - xi) * (y! - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+const ringCentroid = (g: GeoJSON.Geometry): number[] | null => {
+  const r = g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0]?.[0] : null;
+  if (!r || r.length === 0) return null;
+  return [r.reduce((a, p) => a + p[0]!, 0) / r.length, r.reduce((a, p) => a + p[1]!, 0) / r.length];
+};
+
+const featureRing = (f: GeoJSONStoreFeatures | undefined): LngLatPair[] | null =>
+  f && f.geometry.type === 'Polygon' ? (f.geometry.coordinates[0] as LngLatPair[]) : null;
+
+export interface MapViewProps {
+  className?: string;
+}
+
+export function MapView({ className }: MapViewProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MLMap | null>(null);
+  const drawRef = useRef<TerraDraw | null>(null);
+  const originRef = useRef<PlotOrigin | null>(null);
+  const zoneAbort = useRef<AbortController | null>(null);
+  const debounce = useRef<number | undefined>(undefined);
+
+  const [mode, setModeState] = useState<Mode>('idle');
+  const [errors, setErrors] = useState<GeomError[]>([]);
+  const [zone, setZoneState] = useState<ZoneState>({ status: 'none' });
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [overlay, setOverlay] = useState<'loading' | 'ok' | string>('loading');
+  const [context, setContext] = useState<{ count: number; withStoreys: number; hiddenOnSite: number } | null>(null);
+
+  const selectedCandidateId = useFeasibility((s) => s.selectedCandidateId);
+  const site = useFeasibility((s) => s.site);
+
+  /* ------------------------------------------------------------------ apply a plot */
+  const applyRing = (ring: LngLatPair[], provenance: InputProvenance, origin: PlotOrigin, roads: RoadFrontage[] | 'keep-if-same-edges') => {
+    const st = useFeasibility.getState();
+    const conv = toPlotUpdate(ring, origin.tolerance, provenance);
+    zoneAbort.current?.abort();
+    if (!conv.ok) {
+      // Never repair: report and withdraw the plot so no result is computed from it.
+      setErrors(conv.errors);
+      st.clearPlot();
+      setZoneState({ status: 'none' });
+      return;
+    }
+    setErrors([]);
+    st.setPlot(conv.update);
+    st.setZone(null); // previous zone evidence is stale for the new outline
+    if (roads === 'keep-if-same-edges') {
+      if (conv.ring.length !== origin.vertexCount && st.site.roads.length > 0) {
+        st.setRoads([]);
+        setNotice('Vertex count changed, so road frontage was cleared: edge numbers no longer match the evidence.');
+      }
+    } else {
+      st.setRoads(roads);
+    }
+    origin.vertexCount = conv.ring.length;
+    originRef.current = origin;
+
+    const ctl = new AbortController();
+    zoneAbort.current = ctl;
+    setZoneState({ status: 'checking' });
+    checkZone(conv.ring, ctl.signal)
+      .then((check) => {
+        if (ctl.signal.aborted) return;
+        setZoneState({ status: 'done', check });
+        useFeasibility.getState().setZone({ code: check.code, subzone: check.subzone, wholePlotInZone: check.wholePlotInZone, provenance: check.provenance });
+      })
+      .catch((e: unknown) => {
+        if (ctl.signal.aborted) return;
+        setZoneState({ status: 'error', message: e instanceof Error ? e.message : String(e) });
+      });
+  };
+
+  const syncFromDraw = (id: string | number) => {
+    const draw = drawRef.current;
+    if (!draw) return;
+    const ring = featureRing(draw.getSnapshotFeature(id));
+    if (!ring) return;
+    const origin = originRef.current;
+    if (origin?.candidate) {
+      applyRing(ring, { ...drawnProvenance(`Edited from OSM ${origin.candidate.osm}`), source: 'map-drawn' }, origin, 'keep-if-same-edges');
+    } else {
+      applyRing(ring, drawnProvenance(), origin ?? { candidate: null, tolerance: DRAWN_TOLERANCE, vertexCount: ring.length - 1 }, 'keep-if-same-edges');
+    }
+  };
+
+  /* ------------------------------------------------------------------ map + draw setup */
+  useEffect(() => {
+    if (!container.current) return;
+    const map = new maplibregl.Map({
+      container: container.current,
+      style: OPENFREEMAP_STYLE,
+      center: BANGKOK,
+      zoom: 13.2,
+      pitch: 40,
+      maxPitch: 75,
+      attributionControl: false,
+    });
+    mapRef.current = map;
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: [BMA_ZONING_ATTRIBUTION, BMA_BUILDINGS_ATTR, OSM_ATTR] }), 'bottom-right');
+    (window as unknown as { __gmMap?: MLMap }).__gmMap = map; // e2e hook
+
+    const ctl = new AbortController();
+    map.on('load', () => {
+      map.addSource('y10', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'y10-fill', type: 'fill', source: 'y10', paint: { 'fill-color': '#c0392b', 'fill-opacity': 0.12 } });
+      map.addLayer({ id: 'y10-line', type: 'line', source: 'y10', paint: { 'line-color': '#c0392b', 'line-width': 1.5, 'line-dasharray': [3, 2] } });
+      map.addLayer({
+        id: 'y10-label', type: 'symbol', source: 'y10', minzoom: 13,
+        layout: { 'text-field': ['concat', 'Y.10 ', ['get', 'LUP_SUBZON']], 'text-size': 12, 'text-font': ['Noto Sans Regular'] },
+        paint: { 'text-color': '#8e2a20', 'text-halo-color': '#fff', 'text-halo-width': 1.2 },
+      });
+      map.addSource('candidates', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'candidates-line', type: 'line', source: 'candidates', paint: { 'line-color': '#1f5fbf', 'line-width': 2, 'line-dasharray': [2, 1] } });
+      map.addSource('bma-buildings', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'bma-buildings-3d', type: 'fill-extrusion', source: 'bma-buildings',
+        paint: {
+          'fill-extrusion-color': ['case', ['to-boolean', ['get', 'storeys']], '#d8cfc4', '#c9c3bb'],
+          // Unknown storeys: a 3 m stub so the footprint shows without inventing a height.
+          'fill-extrusion-height': ['*', ['coalesce', ['get', 'storeys'], 1], STOREY_HEIGHT_M],
+          'fill-extrusion-opacity': 0.85,
+        },
+      });
+      map.addSource('road-edges', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'road-edges-line', type: 'line', source: 'road-edges', paint: { 'line-color': '#e67e22', 'line-width': 5, 'line-opacity': 0.9 } });
+      map.addLayer({
+        id: 'road-edges-label', type: 'symbol', source: 'road-edges',
+        layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'label'], 'text-size': 11, 'text-font': ['Noto Sans Regular'], 'text-offset': [0, -1] },
+        paint: { 'text-color': '#7a3d00', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
+      });
+      map.addSource('geom-errors', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'geom-errors-pt', type: 'circle', source: 'geom-errors', paint: { 'circle-radius': 8, 'circle-color': '#d0021b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+
+      fetchY10Zones(ctl.signal)
+        .then((fc) => {
+          (map.getSource('y10') as GeoJSONSource | undefined)?.setData(fc);
+          setOverlay('ok');
+        })
+        .catch((e: unknown) => !ctl.signal.aborted && setOverlay(`BMA zoning layer unavailable: ${e instanceof Error ? e.message : String(e)}`));
+
+      const draw = new TerraDraw({
+        adapter: new TerraDrawMapLibreGLAdapter({ map }),
+        modes: [
+          new TerraDrawPolygonMode({
+            styles: { fillColor: '#2e86de', fillOpacity: 0.25, outlineColor: '#1b4f72', outlineWidth: 2, closingPointColor: '#1b4f72' },
+          }),
+          new TerraDrawSelectMode({
+            flags: {
+              polygon: {
+                feature: {
+                  draggable: true,
+                  coordinates: { midpoints: true, draggable: true, deletable: true },
+                },
+              },
+            },
+            styles: { selectedPolygonColor: '#2e86de', selectedPolygonFillOpacity: 0.25, selectedPolygonOutlineColor: '#0b3d91', selectionPointColor: '#0b3d91', midPointColor: '#8fb3e0' },
+          }),
+        ],
+      });
+      draw.start();
+      draw.setMode('select');
+      drawRef.current = draw;
+
+      draw.on('finish', (id, ctx) => {
+        if (ctx.mode === 'polygon') {
+          // One plot at a time: a newly drawn plot replaces the previous one.
+          for (const f of draw.getSnapshot()) if (f.id !== id) draw.removeFeatures([f.id as string]);
+          const ring = featureRing(draw.getSnapshotFeature(id));
+          useFeasibility.getState().selectCandidate(null);
+          originRef.current = { candidate: null, tolerance: DRAWN_TOLERANCE, vertexCount: ring ? ring.length - 1 : 0 };
+          if (ring) applyRing(ring, drawnProvenance(), originRef.current, []);
+          setNotice('Plot drawn. Road frontage is not detected for hand-drawn plots yet (Phase 1).');
+          draw.setMode('select');
+          draw.selectFeature(id);
+          setModeState('edit');
+        } else {
+          syncFromDraw(id);
+        }
+      });
+      draw.on('change', (ids, type) => {
+        if (type !== 'update' || draw.getMode() !== 'select') return;
+        window.clearTimeout(debounce.current);
+        debounce.current = window.setTimeout(() => ids[0] !== undefined && syncFromDraw(ids[0]), 120);
+      });
+    });
+
+    loadCandidates(ctl.signal)
+      .then((cs) => {
+        setCandidates(cs);
+        const put = () =>
+          (map.getSource('candidates') as GeoJSONSource | undefined)?.setData({
+            type: 'FeatureCollection',
+            features: cs.map((c) => ({ type: 'Feature', properties: { id: c.id }, geometry: { type: 'Polygon', coordinates: [[...c.ring, c.ring[0]!]] } })),
+          });
+        if (map.isStyleLoaded() && map.getSource('candidates')) put();
+        else map.once('idle', put);
+      })
+      .catch(() => setCandidates([]));
+
+    return () => {
+      ctl.abort();
+      zoneAbort.current?.abort();
+      window.clearTimeout(debounce.current);
+      drawRef.current?.stop();
+      drawRef.current = null;
+      map.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* ------------------------------------------------------------------ live overlays from the store */
+  useEffect(() => {
+    const map = mapRef.current;
+    const src = map?.getSource('road-edges') as GeoJSONSource | undefined;
+    if (!src) return;
+    const { plot, frame, roads } = site;
+    if (!plot || !frame) {
+      src.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+    const [ox, oy] = frame.originUtm;
+    const ll = plot.outer.map(([x, y]) => [...fromUtm([ox + x, oy + y])] as [number, number]);
+    const features = roads.flatMap((r) =>
+      r.plotEdgeIndices
+        .filter((i) => i < ll.length)
+        .map((i) => ({
+          type: 'Feature' as const,
+          properties: { label: `${r.name ?? r.id}: ROW ${r.width.value ?? '?'} m ±${r.width.tolerance.value} (${r.width.provenance.source})` },
+          geometry: { type: 'LineString' as const, coordinates: [ll[i]!, ll[(i + 1) % ll.length]!] },
+        })),
+    );
+    src.setData({ type: 'FeatureCollection', features });
+  }, [site]);
+
+  useEffect(() => {
+    const src = mapRef.current?.getSource('geom-errors') as GeoJSONSource | undefined;
+    src?.setData({
+      type: 'FeatureCollection',
+      features: errors.filter((e) => e.at).map((e) => ({ type: 'Feature', properties: { code: e.code }, geometry: { type: 'Point', coordinates: [...e.at!] } })),
+    });
+  }, [errors]);
+
+  /* ------------------------------------------------------------------ BMA context buildings for the selected candidate */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const ctl = new AbortController();
+    const apply = () => {
+      const src = map.getSource('bma-buildings') as GeoJSONSource | undefined;
+      if (!src) return;
+      if (!selectedCandidateId) {
+        src.setData({ type: 'FeatureCollection', features: [] });
+        if (map.getLayer(BASEMAP_3D_LAYER)) map.setLayoutProperty(BASEMAP_3D_LAYER, 'visibility', 'visible');
+        setContext(null);
+        return;
+      }
+      fetch(`${import.meta.env.BASE_URL}data/context/buildings_${selectedCandidateId}.geojson`, { signal: ctl.signal })
+        .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then((fc) => {
+          // 2008 survey: buildings standing on the candidate plot itself are pre-existing structures
+          // (e.g. the demolished school at A). Hide them and disclose the count.
+          const ring = candidates.find((c) => c.id === selectedCandidateId)?.ring ?? [];
+          const keep = fc.features.filter((f) => {
+            const c = f.geometry ? ringCentroid(f.geometry) : null;
+            return !(c && ring.length > 2 && insideRing(c, ring));
+          });
+          const hiddenOnSite = fc.features.length - keep.length;
+          fc = { ...fc, features: keep };
+          src.setData(fc);
+          // Avoid double-drawing: inside the BMA context the OSM-derived basemap extrusions are hidden.
+          if (map.getLayer(BASEMAP_3D_LAYER)) map.setLayoutProperty(BASEMAP_3D_LAYER, 'visibility', 'none');
+          setContext({ count: fc.features.length, withStoreys: fc.features.filter((f) => f.properties?.storeys).length, hiddenOnSite });
+        })
+        .catch(() => !ctl.signal.aborted && setContext(null));
+    };
+    if (map.getSource('bma-buildings')) apply();
+    else map.once('idle', apply);
+    return () => ctl.abort();
+  }, [selectedCandidateId, candidates]);
+
+  /* ------------------------------------------------------------------ toolbar actions */
+  const startDraw = () => {
+    const draw = drawRef.current;
+    if (!draw) return;
+    draw.setMode('polygon');
+    setModeState('draw');
+    setNotice('Click to add corners; click the first corner (or double-click) to close the plot.');
+  };
+  const startEdit = () => {
+    const draw = drawRef.current;
+    if (!draw) return;
+    draw.setMode('select');
+    const f = draw.getSnapshot()[0];
+    if (f) draw.selectFeature(f.id as string);
+    setModeState('edit');
+    setNotice('Drag corners to move them, drag a midpoint to add a corner, right-click a corner to delete it.');
+  };
+  const clearAll = () => {
+    drawRef.current?.clear();
+    drawRef.current?.setMode('select');
+    zoneAbort.current?.abort();
+    originRef.current = null;
+    const st = useFeasibility.getState();
+    st.clearPlot();
+    st.setRoads([]);
+    st.selectCandidate(null);
+    setErrors([]);
+    setZoneState({ status: 'none' });
+    setNotice(null);
+    setModeState('idle');
+  };
+  const pickCandidate = (c: Candidate) => {
+    const draw = drawRef.current;
+    const map = mapRef.current;
+    if (!draw || !map) return;
+    draw.clear();
+    draw.setMode('select');
+    const id = crypto.randomUUID();
+    const res = draw.addFeatures([
+      { id, type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...c.ring, c.ring[0]!]] }, properties: { mode: 'polygon' } },
+    ]);
+    const added = res[0]?.valid !== false;
+    useFeasibility.getState().selectCandidate(c.id);
+    originRef.current = { candidate: c, tolerance: c.tolerance, vertexCount: c.ring.length };
+    applyRing(c.ring, c.provenance, originRef.current, c.roads);
+    setNotice(added ? `${c.label}: ${c.notes.join(' ')}` : `${c.label} loaded, but the editor refused it (${res[0]?.reason ?? 'unknown'}).`);
+    setModeState('idle');
+    const lons = c.ring.map((p) => p[0]);
+    const lats = c.ring.map((p) => p[1]);
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, pitch: 50, maxZoom: 18 });
+  };
+
+  /* ------------------------------------------------------------------ render */
+  const zoneText =
+    zone.status === 'none' ? 'Zone: not checked'
+    : zone.status === 'checking' ? 'Zone: checking BMA layer…'
+    : zone.status === 'error' ? `Zone: could not check (${zone.message})`
+    : zone.check.code === null ? `Zone: outside Y.10 (${zone.check.touched.join(', ') || 'unmapped'})`
+    : zone.check.wholePlotInZone ? `Zone: Y.10 (${zone.check.subzone}), whole plot inside`
+    : zone.check.wholePlotInZone === null && zone.check.code ? `Zone: Y.10 across subzones ${zone.check.touched.join(", ")}: coverage not proven`
+    : `Zone: split across ${zone.check.touched.join(', ')}`;
+
+  return (
+    <div className={`gm-map ${className ?? ''}`} data-testid="map-view">
+      <div ref={container} className="gm-map__canvas" data-testid="map-canvas" />
+      <div className="gm-map__toolbar" role="toolbar" aria-label="Plot tools">
+        <button type="button" onClick={startDraw} aria-pressed={mode === 'draw'} data-testid="map-draw">Draw plot</button>
+        <button type="button" onClick={startEdit} aria-pressed={mode === 'edit'} data-testid="map-edit">Edit</button>
+        <button type="button" onClick={clearAll} data-testid="map-clear">Clear</button>
+        <span className="gm-map__sep" />
+        {candidates.map((c) => (
+          <button key={c.id} type="button" onClick={() => pickCandidate(c)} aria-pressed={selectedCandidateId === c.id} data-testid={`map-candidate-${c.id}`} title={c.notes.join(' ')}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div className="gm-map__status" aria-live="polite" data-testid="map-status">
+        <div data-testid="map-zone">{zoneText}</div>
+        {site.plotProvenance && site.plotTolerance && (
+          <div data-testid="map-plot-source">
+            Boundary: {site.plotProvenance.source}
+            {site.plotProvenance.ref ? ` · ${site.plotProvenance.ref}` : ''} · ±{site.plotTolerance.value} m ({site.plotTolerance.basis}). Not surveyed.
+          </div>
+        )}
+        {context && (
+          <div data-testid="map-context-source">
+            Context: {context.count} buildings, {BMA_BUILDINGS_ATTR}. Heights are estimates (storeys × {STOREY_HEIGHT_M} m ±{STOREY_HEIGHT_TOL_M} m per storey), not measured;{' '}
+            {context.count - context.withStoreys} without a storey count are drawn as 1-storey stubs.
+            {context.hiddenOnSite > 0 && ` ${context.hiddenOnSite} buildings recorded on the plot in 2008 are hidden (assumed cleared for redevelopment).`}
+            {' '}Towers built after 2008 are missing from this layer.
+          </div>
+        )}
+        {overlay !== 'ok' && overlay !== 'loading' && <div className="gm-map__warn">{overlay}</div>}
+        {errors.length > 0 && (
+          <ul className="gm-map__errors" data-testid="map-geom-errors">
+            {errors.map((e, i) => <li key={i}>{e.message}</li>)}
+          </ul>
+        )}
+        {notice && <div className="gm-map__notice">{notice}</div>}
+      </div>
+    </div>
+  );
+}

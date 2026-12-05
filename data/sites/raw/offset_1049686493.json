@@ -1,0 +1,38 @@
+{
+ "osm": "way/1049686493",
+ "bma_edge_lines": 19,
+ "edges": [
+  {
+   "edge": 0,
+   "len_m": 46.7,
+   "road": "ถนนพหลโยธิน",
+   "start": {
+    "dist_m": 8.41,
+    "bma_line": {
+     "OBJECTID": 101341,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "mid": {
+    "dist_m": 8.47,
+    "bma_line": {
+     "OBJECTID": 101341,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   },
+   "end": {
+    "dist_m": 1.77,
+    "bma_line": {
+     "OBJECTID": 99840,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 1
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "osm": "way/303716617",
+ "bma_edge_lines": 63,
+ "edges": [
+  {
+   "edge": 3,
+   "len_m": 109.5,
+   "road": "สุขุมวิท 53 (ไปดีมาดี)",
+   "start": {
+    "dist_m": 1.8,
+    "bma_line": {
+     "OBJECTID": 301003,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 0,
+     "RDE_LTYPE": 1
+    }
+   },
+   "mid": {
+    "dist_m": 2.05,
+    "bma_line": {
+     "OBJECTID": 301003,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 0,
+     "RDE_LTYPE": 1
+    }
+   },
+   "end": {
+    "dist_m": 2.97,
+    "bma_line": {
+     "OBJECTID": 301003,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 0,
+     "RDE_LTYPE": 1
+    }
+   }
+  },
+  {
+   "edge": 4,
+   "len_m": 55.8,
+   "road": "ถนนสุขุมวิท",
+   "start": {
+    "dist_m": 2.97,
+    "bma_line": {
+     "OBJECTID": 301003,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 0,
+     "RDE_LTYPE": 1
+    }
+   },
+   "mid": {
+    "dist_m": 4.49,
+    "bma_line": {
+     "OBJECTID": 290067,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 0,
+     "RDE_LTYPE": 1
+    }
+   },
+   "end": {
+    "dist_m": 1.51,
+    "bma_line": {
+     "OBJECTID": 300026,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 0,
+     "RDE_LTYPE": 2
+    }
+   }
+  }
+ ]
+}

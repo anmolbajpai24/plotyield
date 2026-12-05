@@ -1,0 +1,39 @@
+{
+ "startedAt": "2026-12-05T21:05:53.719Z",
+ "steps": [
+  {
+   "name": "rendered",
+   "at": "2026-12-05T21:05:59.027Z",
+   "y10Polygons": 13
+  },
+  {
+   "name": "drawn",
+   "at": "2026-12-05T21:06:13.379Z",
+   "probe": "store revision #7 · vertices 6 · area 28477.7 m² (grid) · zone Y.10 ย.๑๐-๔ + ย.๑๐-๗ whole=null · roads none\ninput errors: No fronting road selected.",
+   "zone": "Zone: Y.10 across subzones ย.๑๐-๔, ย.๑๐-๗: coverage not proven"
+  },
+  {
+   "name": "edited",
+   "at": "2026-12-05T21:06:15.263Z",
+   "probe": "store revision #10 · vertices 6 · area 30929.6 m² (grid) · zone Y.10 ย.๑๐-๔ + ย.๑๐-๗ whole=null · roads none\ninput errors: No fronting road selected.",
+   "zone": "Zone: Y.10 across subzones ย.๑๐-๔, ย.๑๐-๗: coverage not proven"
+  },
+  {
+   "name": "candidate B",
+   "at": "2026-12-05T21:06:19.432Z",
+   "probe": "store revision #15 · vertices 16 · area 7444.4 m² (grid) · zone Y.10 ย.๑๐-๑ whole=true · roads ถนนพหลโยธิน (Phahonyothin Rd) ROW 24\ninput errors: none",
+   "zone": "Zone: Y.10 (ย.๑๐-๑), whole plot inside",
+   "source": "Boundary: osm · https://www.openstreetmap.org/way/1251549807 (v4) · ±3 m (capture-method). Not surveyed."
+  },
+  {
+   "name": "candidate A",
+   "at": "2026-12-05T21:06:23.862Z",
+   "probe": "store revision #20 · vertices 5 · area 8290.8 m² (grid) · zone Y.10 ย.๑๐-๔ whole=true · roads ถนนสุขุมวิท (Sukhumvit Rd) ROW 30; สุขุมวิท 53 (Soi 53) ROW 12\ninput errors: none",
+   "zone": "Zone: Y.10 (ย.๑๐-๔), whole plot inside"
+  }
+ ],
+ "consoleErrors": [
+  "requestfailed https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Planing/MapServer/1/query net::ERR_ABORTED",
+  "requestfailed https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Planing/MapServer/1/query net::ERR_ABORTED"
+ ]
+}

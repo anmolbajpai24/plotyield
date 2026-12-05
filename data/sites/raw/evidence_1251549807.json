@@ -1,0 +1,429 @@
+{
+ "osm": "way/1251549807",
+ "area_m2_equirect": 7441,
+ "ring": [
+  [
+   100.5511683,
+   13.7974108
+  ],
+  [
+   100.5511401,
+   13.7973232
+  ],
+  [
+   100.5510969,
+   13.7971934
+  ],
+  [
+   100.5507597,
+   13.7961802
+  ],
+  [
+   100.5507405,
+   13.7961203
+  ],
+  [
+   100.5507343,
+   13.7961011
+  ],
+  [
+   100.5507445,
+   13.796099
+  ],
+  [
+   100.5511566,
+   13.7961509
+  ],
+  [
+   100.5514412,
+   13.7961289
+  ],
+  [
+   100.5514491,
+   13.7966737
+  ],
+  [
+   100.5514454,
+   13.7967875
+  ],
+  [
+   100.5514362,
+   13.7974164
+  ],
+  [
+   100.5513476,
+   13.7974633
+  ],
+  [
+   100.5513378,
+   13.7974305
+  ],
+  [
+   100.5513276,
+   13.7973966
+  ],
+  [
+   100.5513172,
+   13.7973619
+  ]
+ ],
+ "scan_edges": [
+  {
+   "i": 0,
+   "len_m": 10.2,
+   "road": {
+    "dist_m": 15.3,
+    "angle_deg": 1.9,
+    "layer": 0,
+    "name": "ถนนพหลโยธิน",
+    "row_m": 24.0,
+    "surface_m": 18.0
+   }
+  },
+  {
+   "i": 1,
+   "len_m": 15.1,
+   "road": {
+    "dist_m": 15.6,
+    "angle_deg": 1.4,
+    "layer": 0,
+    "name": "ถนนพหลโยธิน",
+    "row_m": 24.0,
+    "surface_m": 18.0
+   }
+  },
+  {
+   "i": 2,
+   "len_m": 117.8,
+   "road": {
+    "dist_m": 17.2,
+    "angle_deg": 1.4,
+    "layer": 0,
+    "name": "ถนนพหลโยธิน",
+    "row_m": 24.0,
+    "surface_m": 18.0
+   }
+  },
+  {
+   "i": 3,
+   "len_m": 6.9,
+   "road": {
+    "dist_m": 18.7,
+    "angle_deg": 2.0,
+    "layer": 0,
+    "name": "ถนนพหลโยธิน",
+    "row_m": 24.0,
+    "surface_m": 18.0
+   }
+  },
+  {
+   "i": 4,
+   "len_m": 2.2,
+   "road": {
+    "dist_m": 18.9,
+    "angle_deg": 1.9,
+    "layer": 0,
+    "name": "ถนนพหลโยธิน",
+    "row_m": 24.0,
+    "surface_m": 18.0
+   }
+  },
+  {
+   "i": 5,
+   "len_m": 1.1,
+   "road": null
+  },
+  {
+   "i": 6,
+   "len_m": 44.9,
+   "road": null
+  },
+  {
+   "i": 7,
+   "len_m": 30.9,
+   "road": null
+  },
+  {
+   "i": 8,
+   "len_m": 60.2,
+   "road": null
+  },
+  {
+   "i": 9,
+   "len_m": 12.6,
+   "road": null
+  },
+  {
+   "i": 10,
+   "len_m": 69.5,
+   "road": null
+  },
+  {
+   "i": 11,
+   "len_m": 10.9,
+   "road": null
+  },
+  {
+   "i": 12,
+   "len_m": 3.8,
+   "road": null
+  },
+  {
+   "i": 13,
+   "len_m": 3.9,
+   "road": null
+  },
+  {
+   "i": 14,
+   "len_m": 4.0,
+   "road": null
+  },
+  {
+   "i": 15,
+   "len_m": 17.0,
+   "road": null
+  }
+ ],
+ "zone_at_vertices": [
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๑",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ]
+ ],
+ "all_vertices_y10": true,
+ "roads": {
+  "ถนนพหลโยธิน": {
+   "segments": [
+    {
+     "layer": 0,
+     "OBJECTID": 740,
+     "ROAD_NAME": "ถนนพหลโยธิน",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "คลองบางเขน",
+     "ROAD_END": "แยก คปอ.",
+     "ROAD_LENGTH": 3700.0,
+     "ROAD_WIDTH": 24.0,
+     "SURFACE_WIDTH": 18.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "ดอนเมือง",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 739,
+     "ROAD_NAME": "ถนนพหลโยธิน",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "สะพานข้ามคลองบางซื่อ",
+     "ROAD_END": "สะพานข้ามคลองบางบัว",
+     "ROAD_LENGTH": 7196.0,
+     "ROAD_WIDTH": 32.0,
+     "SURFACE_WIDTH": 24.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "จตุจักร",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 741,
+     "ROAD_NAME": "ถนนพหลโยธิน",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "สะพานข้ามคลองสามเสน",
+     "ROAD_END": "สะพานข้ามคลองบางซื่อ",
+     "ROAD_LENGTH": 3655.0,
+     "ROAD_WIDTH": 24.0,
+     "SURFACE_WIDTH": 18.0,
+     "ROAD_LANE": null,
+     "DISTRICT_NAME": "พญาไท",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 742,
+     "ROAD_NAME": "ถนนพหลโยธิน",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "อนุสาวรีย์ชัยสมรภูมิ",
+     "ROAD_END": "สะพนข้ามคลองสามเสน",
+     "ROAD_LENGTH": 45.0,
+     "ROAD_WIDTH": 24.0,
+     "SURFACE_WIDTH": 18.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "ราชเทวี",
+     "REMARK": null
+    }
+   ],
+   "min_row_m": 24.0,
+   "max_row_m": 32.0
+  }
+ },
+ "context": {
+  "buildings_250m": 274,
+  "with_height_or_levels": 1,
+  "share": 0.0
+ },
+ "osm_history": {
+  "versions": 4,
+  "first": "2024-02-17T10:40:18Z",
+  "last": "2025-07-02T08:02:25Z",
+  "editors": 2,
+  "tags_now": {
+   "amenity": "parking",
+   "fee": "yes"
+  }
+ }
+}

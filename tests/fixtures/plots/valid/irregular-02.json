@@ -1,0 +1,52 @@
+{
+ "type": "Feature",
+ "properties": {
+  "id": "irregular-02",
+  "synthetic": true,
+  "provenance": "SYNTHETIC test shape - not a real site, not a surveyed boundary",
+  "description": "Clockwise 8-corner flag lot with a near-collinear corner and a short 0.40 m edge"
+ },
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     100.565,
+     13.731
+    ],
+    [
+     100.56497268,
+     13.73120265
+    ],
+    [
+     100.56494716,
+     13.73139806
+    ],
+    [
+     100.56494672,
+     13.73140168
+    ],
+    [
+     100.56509061,
+     13.73155714
+    ],
+    [
+     100.56520517,
+     13.73154286
+    ],
+    [
+     100.56512808,
+     13.73135081
+    ],
+    [
+     100.56510345,
+     13.73098398
+    ],
+    [
+     100.565,
+     13.731
+    ]
+   ]
+  ]
+ }
+}

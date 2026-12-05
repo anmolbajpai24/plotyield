@@ -1,0 +1,19 @@
+.gm-map { position: relative; width: 100%; height: 100%; min-height: 320px; }
+.gm-map__canvas { position: absolute; inset: 0; }
+.gm-map__toolbar {
+  position: absolute; top: 8px; left: 8px; right: 52px; display: flex; flex-wrap: wrap; gap: 4px;
+  pointer-events: none;
+}
+.gm-map__toolbar button {
+  pointer-events: auto; font: 12px/1.2 system-ui, sans-serif; padding: 5px 8px; border-radius: 4px;
+  border: 1px solid #b8c2cc; background: #fff; color: #1d2733; cursor: pointer;
+}
+.gm-map__toolbar button[aria-pressed='true'] { background: #1b4f72; color: #fff; border-color: #1b4f72; }
+.gm-map__sep { width: 8px; }
+.gm-map__status {
+  position: absolute; left: 8px; bottom: 28px; max-width: min(560px, 70%); padding: 6px 8px; border-radius: 4px;
+  background: rgba(255, 255, 255, 0.94); font: 12px/1.4 system-ui, sans-serif; color: #1d2733; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.gm-map__errors { margin: 4px 0 0; padding-left: 16px; color: #b00020; }
+.gm-map__warn { color: #8a5300; }
+.gm-map__notice { color: #44505c; margin-top: 2px; }

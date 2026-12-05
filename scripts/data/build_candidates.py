@@ -1,0 +1,107 @@
+"""Build public/data/candidates.json from the evidence files in data/sites/raw.
+
+Contents per candidate: OSM outline (ODbL) as an open lng/lat ring, in OSM vertex order;
+road frontages with BMA ROAD_BMA width figures (derived facts with source refs, not a
+raw extract); boundary tolerance and its basis; evidence notes and gaps.
+Zone membership is NOT bundled: the app re-checks it live against the BMA layer.
+"""
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+RAW = ROOT / "data" / "sites" / "raw"
+OUT = ROOT / "public" / "data" / "candidates.json"
+ROAD_REF = "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer"
+ODBL = "ODbL 1.0, © OpenStreetMap contributors"
+BMA_ATTR = "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+WIDTH_TOL = {"kind": "absolute", "value": 0.5, "unit": "m", "basis": "rule-default",
+             "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"}
+
+
+def measured(v, tol=WIDTH_TOL, ref=None, note=None):
+    p = {"source": "bma-gis", "ref": ref, "licence": BMA_ATTR}
+    if note:
+        p["note"] = note
+    return {"value": v, "unit": "m", "tolerance": tol, "provenance": p}
+
+
+def road(rid, name, edges, row, surf, seg_ref, cont_value, reaches, cont_evidence, edge_note, row_note=None):
+    return {
+        "id": rid, "name": name, "plotEdgeIndices": edges,
+        "width": measured(row, ref=f"{ROAD_REF} {seg_ref} ROAD_WIDTH", note=row_note),
+        "widthDefinition": "right-of-way",
+        "carriagewayWidth": measured(surf, ref=f"{ROAD_REF} {seg_ref} SURFACE_WIDTH") if surf else None,
+        "publicStatus": "public",
+        "continuity": {**measured(cont_value, ref=ROAD_REF), "reachesRoadName": reaches, "evidence": cont_evidence},
+        "edgeProvenance": {"source": "osm", "licence": ODBL, "note": edge_note},
+    }
+
+
+def ring_of(wid):
+    return json.loads((RAW / f"evidence_{wid}.json").read_text(encoding="utf-8"))
+
+
+def main():
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    A, B, C = ring_of(303716617), ring_of(1251549807), ring_of(1551100462)
+    cands = [
+        {
+            "id": "A-skv53", "label": "A · Sukhumvit / Soi 53 (SKV53)", "score": 18, "subzone": "ย.๑๐-๔",
+            "osm": "way/303716617", "osmVersion": A["osm_history"]["versions"], "ring": A["ring"],
+            "tolerance": {"kind": "absolute", "value": 3, "unit": "m", "basis": "capture-method",
+                          "note": "OSM road-facing edges lie 1.5–4.5 m from the BMA basemap kerb line (layer 4); BMA footpath 4.4 m"},
+            "roads": [
+                road("A-sukhumvit", "ถนนสุขุมวิท (Sukhumvit Rd)", [4], 30, 22.0, "layer 0 OBJECTID 626/627", 30,
+                     "ถนนสุขุมวิท", "Arterial; BMA segments 626 (ROW 31 m) and 627 (ROW 30 m), lower used",
+                     "OSM edge 4, 15.0 m from BMA centreline (≈ half ROW)",
+                     "segments 626 (31 m) and 627 (30 m) meet near the site; lower value used"),
+                road("A-soi53", "สุขุมวิท 53 (Soi 53)", [3], 12, 12.0, "layer 1 OBJECTID 7161", 12,
+                     "ถนนสุขุมวิท", "BMA segment 7161 runs from Sukhumvit to the soi end with one ROW of 12 m",
+                     "OSM edge 3, 5.7 m from BMA centreline"),
+            ],
+            "notes": ["Real named site, planned by a third party for a mixed-use project (OSM note). Hypothetical study only.",
+                      "Ownership and title-deed boundary unknown."],
+        },
+        {
+            "id": "B-phahon", "label": "B · Phahonyothin surface car park", "score": 16, "subzone": "ย.๑๐-๑",
+            "osm": "way/1251549807", "osmVersion": B["osm_history"]["versions"], "ring": B["ring"],
+            "tolerance": {"kind": "absolute", "value": 3, "unit": "m", "basis": "capture-method",
+                          "note": "OSM road-facing edges lie 1.8–4.8 m from the BMA basemap kerb line (layer 4); BMA footpath 3.0 m"},
+            "roads": [
+                road("B-phahonyothin", "ถนนพหลโยธิน (Phahonyothin Rd)", [0, 1, 2, 3, 4], 24, 18.0,
+                     "layer 0 OBJECTID 741 (or 739)", 24, "ถนนพหลโยธิน",
+                     "Arterial; BMA ROW ≥ 24 m on every listed segment",
+                     "OSM edges 0–4, 15–19 m from BMA centreline",
+                     "BMA segments 741 (24 m) and 739 (32 m) overlap here; conservative 24 m used"),
+            ],
+            "notes": ["Most irregular outline (16 vertices).", "Ownership and title-deed boundary unknown; currently a fee car park."],
+        },
+        {
+            "id": "C-ratchawithi", "label": "C · Ratchawithi construction plot", "score": 10, "subzone": "ย.๑๐-๓",
+            "osm": "way/1551100462", "osmVersion": C["osm_history"]["versions"], "ring": C["ring"],
+            "tolerance": {"kind": "absolute", "value": 5, "unit": "m", "basis": "capture-method",
+                          "note": "Single-edit OSM outline; frontage edge lies 8–12 m from the BMA kerb line"},
+            "roads": [
+                road("C-ratchawithi", "ถนนราชวิถี (Ratchawithi Rd)", [0], 26, 20.0, "layer 0 OBJECTID 766", 26,
+                     "อนุสาวรีย์ชัยสมรภูมิ", "BMA segment 766, Victory Monument to Rama 6 Rd, ROW 26 m",
+                     "ABUTMENT NOT CONFIRMED: OSM edge 0 lies 8–12 m from the BMA kerb line"),
+            ],
+            "notes": ["Frontage unconfirmed; a strip or service road may separate the plot from Ratchawithi.",
+                      "Ownership and title-deed boundary unknown."],
+        },
+    ]
+    for c in cands:
+        c["provenance"] = {"source": "osm", "ref": f"https://www.openstreetmap.org/{c['osm']} (v{c['osmVersion']})",
+                           "licence": ODBL, "capturedAt": now,
+                           "note": "OSM-traced outline, not a title-deed or cadastral parcel"}
+        for r in c["roads"]:
+            if r["carriagewayWidth"] is None:
+                del r["carriagewayWidth"]
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps({"generatedAt": now, "candidates": cands}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("wrote", OUT, len(cands))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,56 @@
+{
+ "type": "Feature",
+ "properties": {
+  "id": "irregular-01",
+  "synthetic": true,
+  "provenance": "SYNTHETIC test shape - not a real site, not a surveyed boundary",
+  "description": "Concave 9-corner plot, counter-clockwise, about 2,000 m2"
+ },
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     100.565,
+     13.731
+    ],
+    [
+     100.56535757,
+     13.73095977
+    ],
+    [
+     100.56548427,
+     13.73110359
+    ],
+    [
+     100.56544465,
+     13.73126474
+    ],
+    [
+     100.56530761,
+     13.73123488
+    ],
+    [
+     100.56525585,
+     13.73137712
+    ],
+    [
+     100.56509345,
+     13.73142696
+    ],
+    [
+     100.56494456,
+     13.73128509
+    ],
+    [
+     100.56502584,
+     13.73113181
+    ],
+    [
+     100.565,
+     13.731
+    ]
+   ]
+  ]
+ }
+}

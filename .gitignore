@@ -1,0 +1,10 @@
+node_modules
+dist
+.vercel
+test-results
+playwright-report
+*.local
+.env*
+
+.vercel
+*.tsbuildinfo

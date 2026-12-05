@@ -1,0 +1,68 @@
+{
+ "type": "Feature",
+ "properties": {
+  "id": "neck-01",
+  "synthetic": true,
+  "provenance": "SYNTHETIC test shape - not a real site, not a surveyed boundary",
+  "description": "Two 20 m blocks joined by a 1.6 m wide neck, rotated 17 degrees; the contracted bound splits it at tolerances over 0.8 m"
+ },
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     100.566,
+     13.73
+    ],
+    [
+     100.56617719,
+     13.73005173
+    ],
+    [
+     100.56615285,
+     13.73013141
+    ],
+    [
+     100.56622372,
+     13.73015211
+    ],
+    [
+     100.56624806,
+     13.73007242
+    ],
+    [
+     100.56642525,
+     13.73012416
+    ],
+    [
+     100.56637234,
+     13.73029738
+    ],
+    [
+     100.56619515,
+     13.73024564
+    ],
+    [
+     100.56621949,
+     13.73016596
+    ],
+    [
+     100.56614861,
+     13.73014527
+    ],
+    [
+     100.56612427,
+     13.73022495
+    ],
+    [
+     100.56594708,
+     13.73017322
+    ],
+    [
+     100.566,
+     13.73
+    ]
+   ]
+  ]
+ }
+}

@@ -1,0 +1,248 @@
+{
+ "osm": "way/1200328161",
+ "area_m2_equirect": 2899,
+ "ring": [
+  [
+   100.5671974,
+   13.7320241
+  ],
+  [
+   100.5669801,
+   13.7321719
+  ],
+  [
+   100.5666078,
+   13.7316342
+  ],
+  [
+   100.5670695,
+   13.7314213
+  ],
+  [
+   100.5672359,
+   13.7316853
+  ],
+  [
+   100.5670994,
+   13.7317414
+  ],
+  [
+   100.5671322,
+   13.7317899
+  ],
+  [
+   100.567064,
+   13.7318447
+  ]
+ ],
+ "scan_edges": [
+  {
+   "i": 0,
+   "len_m": 28.6,
+   "road": {
+    "dist_m": 19.0,
+    "angle_deg": 1.0,
+    "layer": 0,
+    "name": "ถนนสุขุมวิท",
+    "row_m": 31.0,
+    "surface_m": 22.1
+   }
+  },
+  {
+   "i": 1,
+   "len_m": 71.8,
+   "road": null
+  },
+  {
+   "i": 2,
+   "len_m": 55.2,
+   "road": null
+  },
+  {
+   "i": 3,
+   "len_m": 34.3,
+   "road": null
+  },
+  {
+   "i": 4,
+   "len_m": 16.0,
+   "road": null
+  },
+  {
+   "i": 5,
+   "len_m": 6.4,
+   "road": null
+  },
+  {
+   "i": 6,
+   "len_m": 9.5,
+   "road": null
+  },
+  {
+   "i": 7,
+   "len_m": 24.5,
+   "road": null
+  }
+ ],
+ "zone_at_vertices": [
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๗",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๗",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๗",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๗",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ส.",
+    "LUP_SUBZON": "ส.-๕๔",
+    "LUP_FAR": 0.0,
+    "LUP_OSR": 0.0,
+    "LAW_URL": null,
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๗",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๗",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๗",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ]
+ ],
+ "all_vertices_y10": false,
+ "roads": {
+  "ถนนสุขุมวิท": {
+   "segments": [
+    {
+     "layer": 0,
+     "OBJECTID": 626,
+     "ROAD_NAME": "ถนนสุขุมวิท",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ทางรถไฟสายแม่น้ำ",
+     "ROAD_END": "ซอยสุขุมวิท 52",
+     "ROAD_LENGTH": 7296.0,
+     "ROAD_WIDTH": 31.0,
+     "SURFACE_WIDTH": 22.1,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "คลองเตย",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 628,
+     "ROAD_NAME": "ถนนสุขุมวิท",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ถนนสุขุมวิท 101/1",
+     "ROAD_END": "สุดเขตรับผิดชอบของ กทม.",
+     "ROAD_LENGTH": 1309.0,
+     "ROAD_WIDTH": 30.0,
+     "SURFACE_WIDTH": 22.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "บางนา",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 627,
+     "ROAD_NAME": "ถนนสุขุมวิท",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ซอยสุขุมวิท 52",
+     "ROAD_END": "ถนนสุขุมวิท 101/1",
+     "ROAD_LENGTH": 2540.0,
+     "ROAD_WIDTH": 30.0,
+     "SURFACE_WIDTH": 22.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "พระโขนง",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 639,
+     "ROAD_NAME": "ถนนสุขุมวิท 21 (อโศก)",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ถนนสุขุมวิท",
+     "ROAD_END": "คลองแสนแสบ",
+     "ROAD_LENGTH": 1300.0,
+     "ROAD_WIDTH": 13.5,
+     "SURFACE_WIDTH": 13.5,
+     "ROAD_LANE": 4.0,
+     "DISTRICT_NAME": "วัฒนา",
+     "REMARK": null
+    }
+   ],
+   "min_row_m": 13.5,
+   "max_row_m": 31.0
+  }
+ },
+ "context": {
+  "buildings_250m": 112,
+  "with_height_or_levels": 12,
+  "share": 0.11
+ },
+ "osm_history": {
+  "versions": 2,
+  "first": "2023-08-20T10:26:40Z",
+  "last": "2024-08-05T13:15:57Z",
+  "editors": 2,
+  "tags_now": {
+   "landuse": "construction"
+  }
+ }
+}

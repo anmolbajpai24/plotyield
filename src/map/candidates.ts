@@ -1,0 +1,23 @@
+import type { InputProvenance, RoadFrontage, Tolerance } from '../contracts/engine';
+import type { LngLatPair } from './plotInput';
+
+/** One shortlisted site from public/data/candidates.json (built by scripts/data/build_candidates.py). */
+export interface Candidate {
+  id: string;
+  label: string;
+  score: number;
+  subzone: string;
+  osm: string;
+  ring: LngLatPair[];
+  tolerance: Tolerance;
+  provenance: InputProvenance;
+  roads: RoadFrontage[];
+  notes: string[];
+}
+
+export async function loadCandidates(signal?: AbortSignal): Promise<Candidate[]> {
+  const res = await fetch(`${import.meta.env.BASE_URL}data/candidates.json`, { signal });
+  if (!res.ok) throw new Error(`candidates.json: HTTP ${res.status}`);
+  const json = (await res.json()) as { candidates: Candidate[] };
+  return json.candidates;
+}

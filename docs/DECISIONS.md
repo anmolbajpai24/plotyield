@@ -1,0 +1,36 @@
+# Decision log
+
+## Confirmed project decisions
+
+- **Clock:** start Saturday 5 December 2026 at 17:25 IST (11:55 UTC); hard deadline Monday 7 December 2026 at 17:25 IST (11:55 UTC).
+- **Schedule:** use the revised plan's milestones with a 14:30 Monday feature freeze, 14:30–16:45 submission window, and 16:45–17:25 final buffer. Do not use the stale 18:00 deadline.
+- **Approximate inputs:** each carries a visible source and tolerance. Re-run applicable compliance checks with the boundary contracted and expanded by that tolerance. Pass only when compliance holds for all cases; show the source and tolerance alongside the result.
+- **Agent operation:** use the five existing Herd agents and their existing approval safeguards. Keep strict ownership of assigned paths and explicit coordination for shared contracts.
+- **Showcase:** one real, irregular Bangkok Y.10 site, with two materially distinct building concepts on that same plot. Keep the 40 × 50 m rectangle as a golden test case.
+- **Parking:** no Pass from gross-area estimates. Require a physical layout validation; after the Monday 12:00 cutoff report “Unverified: layout not established” if it has not passed.
+- **Contract:** rules owns engine contract v1. Freeze only after all five agents acknowledge the same version; document later version changes and collect acknowledgements.
+
+## Data sources (Phase 0, provisional; reported by map, 2026-12-06)
+
+Each entry is a source decision. What a field means legally belongs to rules and is not decided here.
+
+- **Zoning:** BMA GI_Platform `BMAGI_Planing/MapServer/1`, the land-use map of the B.E. 2556 (2013) comprehensive plan. Y.10 = `ย.๑๐`, 13 polygons. The service publishes FAR 8.0 and OSR 4.0 fields, and its setback and height fields are 0. Rules decides how these fields are used, and setbacks and height come from the legal text (rules). Status: approved for use. CORS works from localhost and from `*.vercel.app`. **Licence:** the copyright holder is BMA City Planning Dept and no open licence is declared. Map is checking data.go.th. This is open risk R-1.
+- **Road width:** BMA `ROAD/ROAD_BMA/FeatureServer` layers 0–2 (`ROAD_WIDTH` = right-of-way, `SURFACE_WIDTH`). Status: approved, **read-only `/query` only, never `applyEdits` or any write call**, even though the service advertises edit capability. Which width field applies to which rule is rules' call.
+- **Plot boundaries:** OSM (ODbL) via Overpass. No cadastral source is available: DOL LandsMaps has no open API or licence. Every candidate is labelled "OSM-traced, not a title-deed parcel", with a stated tolerance and the basis for it. Status: approved.
+- **Draft 4th-revision plan (Plan4BKK):** excluded from rule inputs because it's a draft. It may be cited in the write-up as context only.
+
+## User decisions, Sun 6 Dec ~02:35 IST
+
+- **Building type (scope):** the contract gains a `buildingType` input before v1 freezes. Only condominium has rules in v1. Switching to another type recalculates live and shows rules that were not evaluated for that type as such. Reason: the GM brief requires that changing the building type updates everything.
+- **Context building heights:** approved to use BMA basemap layer 3 buildings (`BL_NSTOREY`, surveyed 2008), credited to BMA, under licence risk R-1. Owner, address and any other personal fields are removed in `scripts/data` at extraction and never reach `public/data` or git. OSM height coverage is 0–5 %.
+- **Git:** local commits are approved, and so is a push to GitHub (account anmolbajpai24). The repo is **private** until submission prep. It must be made public by the 14:30 Monday submission window, because the brief requires links viewable by anyone.
+
+## Rules decisions recorded (owner: rules)
+
+- `plotArea` = grid area in EPSG:32647. Ellipsoidal area is disclosed only (rules, contract draft 24be619e).
+- Confirmed from the BMA B.E. 2556 plan, cl. 17 and 53: FAR ≤ 8:1, OSR ≥ 4 %, permeable planting ≥ 50 % of open space, condominium not prohibited in Y.10, cl. 53 bonus for public buildings only. The Building Control Act values (MR55, MR33, MR7) are unverified. Open risk R-2.
+
+## Contract history
+
+No contract version has been frozen yet. Phase 0 must produce the draft and collect all five acknowledgements before G0 freeze.
+

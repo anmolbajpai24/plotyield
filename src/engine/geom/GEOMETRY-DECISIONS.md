@@ -1,0 +1,80 @@
+# Geometry decisions (owner: geometry)
+
+These are geometry-only decisions. Geometry returns polygons and measured areas and carries no regulatory meaning. Rules assigns legal meaning and status. The director mirrors anything that matters project-wide into `docs/DECISIONS.md`.
+
+## G-1 Projection: WGS 84 / UTM zone 47N (EPSG:32647)
+
+- All plan geometry is computed in EPSG:32647, in metres. Inputs are WGS84 `[lng, lat]` (GeoJSON order).
+- **Why:** Bangkok (about 100.3–100.95°E) lies wholly inside zone 47 (96–102°E), so a single zone covers every site with no seam. It is the standard metric grid for Thai mapping, and Thai cadastral coordinates are UTM 47/48. It is conformal, so angles and setback distances are preserved locally. Grid scale in Bangkok is k ≈ 0.99995 (irregular-01: 0.9999543), so a grid length is about 46 ppm shorter than the ground length.
+- **Implementation:** in-house Krüger n⁶ series (Karney 2011) in `projection.ts`, with no dependency. The independent check is PROJ 9.4.1 via pyproj 3.7.0. Every corner agrees within 1 mm (test). The round trip is within 1e-9°.
+- Coordinates outside lng 96–102°, lat 0–84° are rejected (`OUTSIDE_PROJECTION_ZONE`). This also catches swapped lat/lng. Nothing is reprojected to another zone silently.
+
+## G-2 Two area measures, unlabeled legally
+
+`measurePlot()` returns both measures; neither is labelled as "the plot area":
+
+| Field | Meaning | Check |
+|---|---|---|
+| `gridAreaM2` | Planimetric area on the EPSG:32647 grid | Shapely `Polygon.area` on pyproj-projected ring, \|Δ\| ≤ 0.01 m² |
+| `ellipsoidalAreaM2` | `gridAreaM2 / k²` at centroid, ≈ true area on the WGS84 ellipsoid | pyproj `Geod.geometry_area_perimeter`, \|Δ\| ≤ 0.01 m² |
+
+They differ by about 0.009% (irregular-01: 1957.60 vs 1957.78 m²). **Open for rules:** which measure a legal test (FAR, OSR, title-deed comparison) uses is a rules decision and is not assumed here.
+
+## G-3 Strict validation, never repair
+
+`validatePlot(input)` returns either `{ok:true, plot}` with the vertices **exactly as supplied** (same order, same orientation, no dedupe or snapping), or `{ok:false, errors[]}` listing every problem with a code, a message naming the 1-based corner/edge numbers, and indices.
+
+Rejections: `NOT_A_POLYGON`, `MULTIPOLYGON_UNSUPPORTED`, `HOLES_UNSUPPORTED`, `BAD_POSITION` (including altitude), `NON_FINITE_COORDINATE`, `OUTSIDE_PROJECTION_ZONE`, `RING_NOT_CLOSED`, `TOO_FEW_VERTICES`, `TOO_MANY_VERTICES` (>2000), `DUPLICATE_VERTEX`, `SPIKE`, `SELF_INTERSECTION`, `SELF_TOUCH`, `DEGENERATE_AREA` (<1 m²; a sanity floor, not a legal minimum).
+
+- Touch tolerance is 1 mm in grid metres (`TOUCH_TOLERANCE_M`).
+- This is a strict superset of GEOS/OGC validity. Every case Shapely calls invalid is rejected (tested). Cases Shapely accepts but we reject are flagged `stricterThanOgc` in `tests/fixtures/plots/invalid-cases.json`, with the reason (for example a zero-length edge, which OGC allows but which we refuse to drop silently).
+- Orientation is reported (`ccw`/`cw`), never changed. Edge `i` runs from corner `i` to corner `i+1` in the order the user drew, so road-facing edge selections stay stable.
+- Example message: `SELF_INTERSECTION: Edge 1 (corner 1→2) crosses edge 3 (corner 3→4).`
+
+## G-4 Polygon library: `clipper2-ts` pinned at exactly `2.0.1`
+
+- **Why Clipper2:** robust fixed-point boolean operations (union, difference, intersection) plus polygon and open-path offsetting with mitre, square and round joins and butt ends. Those are exactly the operations setbacks, per-edge road setbacks, fire-access rings and floor-plate slicing need. It is an algorithm independent of GEOS, so agreement with Shapely is a meaningful check rather than the same code twice.
+- **Why this package:** `clipper2-ts` is a TypeScript port of Angus Johnson's Clipper2 with zero runtime dependencies, BSL-1.0, ESM with types, and about 320k downloads a week (npm, week to 2026-12-04).
+- **Why 2.0.1:** it is the last plain (non-prerelease) release, published 2025-12-21. `3.0.0` was published 2026-12-02, four days ago, and is a major bump, so it was not adopted mid-sprint. The `2.0.1-N` builds are prereleases.
+- Rejected alternatives: `polygon-clipping` 0.15.7 and `polyclip-ts` (booleans only, no offsetting); `jsts` 2.12 (a JTS port, so the same algorithm family as GEOS, which makes Shapely agreement less independent, and 3.7 MB); `clipper2-js` 1.2.4 (unmaintained since Jan 2024); `clipper-lib` 6.4.2 (Clipper 1, unmaintained).
+- Usage goes only through `clip.ts`. Precision is 6 decimals (1 µm) on coordinates shifted to a local origin. The mitre limit is 10, matching the Shapely reference.
+- **Pin request to UI (owner of `package.json`):** `"clipper2-ts": "2.0.1"` in `dependencies`, exact with no caret.
+
+## G-5 Evidence (2026-12-06)
+
+The reference (`reference/shapely/compare.py`, Shapely 2.0.6 / GEOS 3.11.4 / pyproj 3.7.0 / PROJ 9.4.1) reads only the WGS84 fixtures.
+
+| Plot | Measure | TypeScript | Shapely/pyproj | \|Δ\| m² |
+|---|---|---|---|---|
+| irregular-01 (concave, 9 corners, CCW) | grid area | 1957.602263 | 1957.602263 | 8.1e-9 |
+| | ellipsoidal area | 1957.781161 | 1957.781130 | 3.1e-5 |
+| | 3 m mitred inset (clipper2-ts vs GEOS buffer) | 1436.006821 | 1436.006851 | 3.0e-5 |
+| irregular-02 (flag lot, 8 corners, CW, 0.40 m edge, 179.9° corner) | grid area | 1000.773126 | 1000.773126 | 2.1e-8 |
+| | ellipsoidal area | 1000.864716 | 1000.864729 | 1.4e-5 |
+| | 3 m mitred inset | 570.409071 | 570.409105 | 3.4e-5 |
+
+Both fixtures are **synthetic shapes, not real sites**. The real showcase site comes from map with its own provenance.
+
+## G-6 Plot tolerance bounds (contract v1 "Plot bounds")
+
+`offsetPlotEdges(ringUtm, toleranceM, +1 | -1)` in `offset.ts` builds the expanded (+1) and contracted (−1) plot.
+
+- **Method:** each edge line moves outward or inward by the tolerance, and each corner becomes the intersection of its two neighbouring lines. Vertex count and order are kept, so edge `i` is still edge `i` and `RoadFrontage.plotEdgeIndices` holds at every bound. Either winding works, and the result's winding matches the input's.
+- **Corners move d / sin(α/2)** for interior angle α. That isn't capped, because a mitre limit would add corners and break edge indices.
+- **Collapse:** if an edge flips or shrinks under 1 mm, or the moved ring fails the same simplicity checks as `validatePlot`, the result is `OFFSET_COLLAPSED` (the contract's `"offset-collapsed"`) and rules evaluates that bound as Unknown. Nothing is dropped, merged or simplified. Shapely's buffer does reshape in these cases (it drops a corner or returns a MultiPolygon), and the tests assert that we collapse in exactly the cases where Shapely reshapes.
+- **Evidence (2026-12-06):** Shapely `buffer(±d, join_style="mitre", mitre_limit=1000)` at d = 0.5 m and 2 m.
+
+| Plot | +0.5 m | −0.5 m | +2 m | −2 m |
+|---|---|---|---|---|
+| irregular-01 | \|Δ\| 1.2e-8 m² | 4.4e-9 | 1.4e-9 | 1.4e-8 |
+| irregular-02 | 2.1e-8 | 2.1e-8 | 1.3e-8 | collapsed: edge 3 (0.40 m) vanishes; Shapely drops a corner |
+| neck-01 (1.6 m neck) | 1.7e-8 | 1.4e-8 | 1.1e-8 | collapsed: edges 2 and 9 cross; Shapely returns 2 parts |
+
+The tests also check that every offset edge stays parallel to its source edge at exactly the tolerance (within 1e-6 m).
+
+**Contract kind mapping** (internal code → contract v1 `GeometryError.kind`):
+- `NOT_A_POLYGON`, `MULTIPOLYGON_UNSUPPORTED`, `HOLES_UNSUPPORTED`, `BAD_POSITION` → `unsupported-shape`
+- `RING_NOT_CLOSED` → `not-closed`
+- `DEGENERATE_AREA` → `zero-area`
+- `OFFSET_COLLAPSED` → `offset-collapsed`
+- every other code maps to its kebab-case name

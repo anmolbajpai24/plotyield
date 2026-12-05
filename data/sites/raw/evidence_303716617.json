@@ -1,0 +1,234 @@
+{
+ "osm": "way/303716617",
+ "area_m2_equirect": 8285,
+ "ring": [
+  [
+   100.5771814,
+   13.7253555
+  ],
+  [
+   100.5767599,
+   13.7260317
+  ],
+  [
+   100.5768192,
+   13.7262659
+  ],
+  [
+   100.5777663,
+   13.7260511
+  ],
+  [
+   100.5776086,
+   13.7250728
+  ]
+ ],
+ "scan_edges": [
+  {
+   "i": 0,
+   "len_m": 87.6,
+   "road": null
+  },
+  {
+   "i": 1,
+   "len_m": 26.7,
+   "road": null
+  },
+  {
+   "i": 2,
+   "len_m": 105.1,
+   "road": null
+  },
+  {
+   "i": 3,
+   "len_m": 109.5,
+   "road": {
+    "dist_m": 5.7,
+    "angle_deg": 0.6,
+    "layer": 1,
+    "name": "สุขุมวิท 53 (ไปดีมาดี)",
+    "row_m": 12.0,
+    "surface_m": 12.0
+   }
+  },
+  {
+   "i": 4,
+   "len_m": 55.8,
+   "road": {
+    "dist_m": 15.0,
+    "angle_deg": 1.7,
+    "layer": 0,
+    "name": "ถนนสุขุมวิท",
+    "row_m": 30.0,
+    "surface_m": 22.0
+   }
+  }
+ ],
+ "zone_at_vertices": [
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๔",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๔",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๔",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๔",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๔",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ]
+ ],
+ "all_vertices_y10": true,
+ "roads": {
+  "ถนนสุขุมวิท": {
+   "segments": [
+    {
+     "layer": 0,
+     "OBJECTID": 642,
+     "ROAD_NAME": "ถนนสุขุมวิท 49 (ซอยกลาง)",
+     "ROAD_TYPE_1": "โครงข่ายฯ",
+     "ROAD_START": "ถนนสุขุมวิท",
+     "ROAD_END": "สุดซอย",
+     "ROAD_LENGTH": 500.0,
+     "ROAD_WIDTH": 15.0,
+     "SURFACE_WIDTH": 11.5,
+     "ROAD_LANE": 2.0,
+     "DISTRICT_NAME": "วัฒนา",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 626,
+     "ROAD_NAME": "ถนนสุขุมวิท",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ทางรถไฟสายแม่น้ำ",
+     "ROAD_END": "ซอยสุขุมวิท 52",
+     "ROAD_LENGTH": 7296.0,
+     "ROAD_WIDTH": 31.0,
+     "SURFACE_WIDTH": 22.1,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "คลองเตย",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 628,
+     "ROAD_NAME": "ถนนสุขุมวิท",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ถนนสุขุมวิท 101/1",
+     "ROAD_END": "สุดเขตรับผิดชอบของ กทม.",
+     "ROAD_LENGTH": 1309.0,
+     "ROAD_WIDTH": 30.0,
+     "SURFACE_WIDTH": 22.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "บางนา",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 643,
+     "ROAD_NAME": "ถนนสุขุมวิท 55 (ซอยทองหล่อ)",
+     "ROAD_TYPE_1": "สายรอง",
+     "ROAD_START": "ถนนสุขุมวิท",
+     "ROAD_END": "คลองแสนแสบ",
+     "ROAD_LENGTH": 2286.0,
+     "ROAD_WIDTH": 24.0,
+     "SURFACE_WIDTH": 18.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "วัฒนา",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 627,
+     "ROAD_NAME": "ถนนสุขุมวิท",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ซอยสุขุมวิท 52",
+     "ROAD_END": "ถนนสุขุมวิท 101/1",
+     "ROAD_LENGTH": 2540.0,
+     "ROAD_WIDTH": 30.0,
+     "SURFACE_WIDTH": 22.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "พระโขนง",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 641,
+     "ROAD_NAME": "ถนนสุขุมวิท 40 (บ้านกล้วยใต้)",
+     "ROAD_TYPE_1": "โครงข่ายฯ",
+     "ROAD_START": "ถนนสุขุมวิท",
+     "ROAD_END": "ถนนพระรามที่ 4",
+     "ROAD_LENGTH": 997.0,
+     "ROAD_WIDTH": 13.3,
+     "SURFACE_WIDTH": 5.3,
+     "ROAD_LANE": 2.0,
+     "DISTRICT_NAME": "คลองเตย",
+     "REMARK": null
+    }
+   ],
+   "min_row_m": 13.3,
+   "max_row_m": 31.0
+  },
+  "สุขุมวิท 53 (ไปดีมาดี)": {
+   "segments": [],
+   "min_row_m": null,
+   "max_row_m": null
+  }
+ },
+ "context": {
+  "buildings_250m": 215,
+  "with_height_or_levels": 10,
+  "share": 0.05
+ },
+ "osm_history": {
+  "versions": 11,
+  "first": "2014-09-17T04:25:08Z",
+  "last": "2026-08-23T16:17:23Z",
+  "editors": 8,
+  "tags_now": {
+   "landuse": "construction",
+   "name": "SKV53",
+   "note": "Former site of Bangkok Prep primary campus, planned for mixed-use development called SKV53",
+   "website": "https://www.facebook.com/share/p/1JXhLX5CYF/"
+  }
+ }
+}

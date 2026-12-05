@@ -1,0 +1,6 @@
+{
+ "source": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Planing/MapServer/1",
+ "where": "LUP_ZONE='ย.๑๐'",
+ "features": 13,
+ "fetched_at": "2026-12-05T20:36:08+00:00"
+}

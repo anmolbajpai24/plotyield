@@ -1,0 +1,38 @@
+{
+ "osm": "way/1551100462",
+ "bma_edge_lines": 44,
+ "edges": [
+  {
+   "edge": 0,
+   "len_m": 50.0,
+   "road": "ถนนราชวิถี",
+   "start": {
+    "dist_m": 12.23,
+    "bma_line": {
+     "OBJECTID": 193872,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 2
+    }
+   },
+   "mid": {
+    "dist_m": 10.2,
+    "bma_line": {
+     "OBJECTID": 193872,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 2
+    }
+   },
+   "end": {
+    "dist_m": 8.16,
+    "bma_line": {
+     "OBJECTID": 193872,
+     "UPDATE_YEAR": 2551,
+     "RDE_LEDGE": 1,
+     "RDE_LTYPE": 2
+    }
+   }
+  }
+ ]
+}

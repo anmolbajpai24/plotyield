@@ -1,0 +1,82 @@
+import { create } from 'zustand';
+import type { DatumSet, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance } from '../contracts/engine';
+import { evaluate } from './engineAdapter';
+import { EMPTY_SITE, RULES_DEFAULT_SELECTION, type SiteDraft, type ZoneEvidence } from './site';
+import type { EvaluationView } from './viewModel';
+
+export interface PlotUpdate {
+  plot: Polygon;
+  frame: LocalFrame;
+  tolerance: Tolerance;
+  provenance: InputProvenance;
+}
+
+/**
+ * Inputs and the evaluation live in one store. Every action recomputes the
+ * evaluation inside the same `set`, so no component can render a result built from
+ * stale inputs, and nothing ever needs a reload.
+ *
+ * Action names are a stable interface: gm-map calls them and never writes state
+ * directly. Rename only via the director.
+ */
+export interface FeasibilityState {
+  site: SiteDraft;
+  interpretationSelection: InterpretationSelection;
+  selectedCandidateId: string | null;
+  result: EvaluationView;
+
+  // ---- map-facing actions (stable)
+  setPlot: (update: PlotUpdate) => void;
+  clearPlot: () => void;
+  setRoads: (roads: RoadFrontage[]) => void;
+  updateRoad: (id: string, patch: Partial<Omit<RoadFrontage, 'id'>>) => void;
+  selectCandidate: (candidateId: string | null) => void;
+  setZone: (zone: ZoneEvidence | null) => void;
+
+  // ---- inputs panel actions (stable)
+  setSiteGradeAboveMSL: (m: Measured) => void;
+  setRoadCrownAboveSiteGrade: (roadId: string, m: Measured) => void;
+  setDatums: (datums: DatumSet) => void;
+  /** optionIds empty -> fall back to the rules.json default for that question. */
+  setInterpretation: (questionId: string, optionIds: string[]) => void;
+  resetSite: () => void;
+}
+
+export const useFeasibility = create<FeasibilityState>()((set) => {
+  type Inputs = Pick<FeasibilityState, 'site' | 'interpretationSelection' | 'selectedCandidateId'>;
+  const update = (patch: (s: Inputs) => Partial<Inputs>) =>
+    set((s) => {
+      const next: Inputs = { site: s.site, interpretationSelection: s.interpretationSelection, selectedCandidateId: s.selectedCandidateId, ...patch(s) };
+      return { ...next, result: evaluate(next.site, next.interpretationSelection, s.result.revision + 1) };
+    });
+  const patchSite = (f: (site: SiteDraft) => Partial<SiteDraft>) => update((s) => ({ site: { ...s.site, ...f(s.site) } }));
+
+  return {
+    site: EMPTY_SITE,
+    interpretationSelection: RULES_DEFAULT_SELECTION,
+    selectedCandidateId: null,
+    result: evaluate(EMPTY_SITE, RULES_DEFAULT_SELECTION, 0),
+
+    setPlot: ({ plot, frame, tolerance, provenance }) =>
+      patchSite(() => ({ plot, frame, plotTolerance: tolerance, plotProvenance: provenance })),
+    // Zone evidence belongs to a specific plot, so clearing the plot clears it too.
+    clearPlot: () => patchSite(() => ({ plot: null, frame: null, plotTolerance: null, plotProvenance: null, zone: null })),
+    setRoads: (roads) => patchSite(() => ({ roads })),
+    updateRoad: (id, patch) => patchSite((site) => ({ roads: site.roads.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
+    selectCandidate: (candidateId) => update(() => ({ selectedCandidateId: candidateId })),
+    setZone: (zone) => patchSite(() => ({ zone })),
+
+    setSiteGradeAboveMSL: (m) => patchSite((site) => ({ datums: { ...site.datums, siteGradeAboveMSL: m } })),
+    setRoadCrownAboveSiteGrade: (roadId, m) =>
+      patchSite((site) => ({
+        datums: { ...site.datums, roadCrownAboveSiteGrade: { ...site.datums.roadCrownAboveSiteGrade, [roadId]: m } },
+      })),
+    setDatums: (datums) => patchSite(() => ({ datums })),
+    setInterpretation: (questionId, optionIds) =>
+      update((s) => {
+        const { [questionId]: _dropped, ...rest } = s.interpretationSelection;
+        return { interpretationSelection: optionIds.length > 0 ? { ...rest, [questionId]: [...optionIds] } : rest };
+      }),
+    resetSite: () => update(() => ({ site: EMPTY_SITE, interpretationSelection: RULES_DEFAULT_SELECTION, selectedCandidateId: null })),
+  };
+});

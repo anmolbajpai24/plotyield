@@ -1,0 +1,276 @@
+{
+ "osm": "way/1551100462",
+ "area_m2_equirect": 3507,
+ "ring": [
+  [
+   100.5369586,
+   13.7657138
+  ],
+  [
+   100.5373601,
+   13.7654902
+  ],
+  [
+   100.5376743,
+   13.766091
+  ],
+  [
+   100.5373167,
+   13.7662198
+  ],
+  [
+   100.537289,
+   13.7661844
+  ],
+  [
+   100.5372366,
+   13.7661334
+  ],
+  [
+   100.5371305,
+   13.7661029
+  ],
+  [
+   100.5369609,
+   13.7657356
+  ]
+ ],
+ "scan_edges": [
+  {
+   "i": 0,
+   "len_m": 50.0,
+   "road": {
+    "dist_m": 17.9,
+    "angle_deg": 4.8,
+    "layer": 0,
+    "name": "ถนนราชวิถี",
+    "row_m": 26.0,
+    "surface_m": 20.0
+   }
+  },
+  {
+   "i": 1,
+   "len_m": 74.6,
+   "road": null
+  },
+  {
+   "i": 2,
+   "len_m": 41.2,
+   "road": null
+  },
+  {
+   "i": 3,
+   "len_m": 4.9,
+   "road": null
+  },
+  {
+   "i": 4,
+   "len_m": 8.0,
+   "road": null
+  },
+  {
+   "i": 5,
+   "len_m": 12.0,
+   "road": null
+  },
+  {
+   "i": 6,
+   "len_m": 44.6,
+   "road": null
+  },
+  {
+   "i": 7,
+   "len_m": 2.4,
+   "road": null
+  }
+ ],
+ "zone_at_vertices": [
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๓",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๓",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๓",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๓",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๓",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๓",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๓",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ],
+  [
+   {
+    "LUP_ZONE": "ย.๑๐",
+    "LUP_SUBZON": "ย.๑๐-๓",
+    "LUP_FAR": 8.0,
+    "LUP_OSR": 4.0,
+    "LAW_URL": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view?usp=sharing",
+    "TABLE_URL": "https://drive.google.com/file/d/1dyrwnPD7xkb5HqJSX4K2PHTDN5LTokYp/view?usp=sharing"
+   }
+  ]
+ ],
+ "all_vertices_y10": true,
+ "roads": {
+  "ถนนราชวิถี": {
+   "segments": [
+    {
+     "layer": 0,
+     "OBJECTID": 766,
+     "ROAD_NAME": "ถนนราชวิถี",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "อนุสาวรีย์ชัยสมรภูมิ",
+     "ROAD_END": "ถนนพระรามที่ 6",
+     "ROAD_LENGTH": 1074.0,
+     "ROAD_WIDTH": 26.0,
+     "SURFACE_WIDTH": 20.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "ราชเทวี",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 768,
+     "ROAD_NAME": "ถนนราชวิถี",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ถนนพระรามที่ 6",
+     "ROAD_END": "ทางรถไฟ",
+     "ROAD_LENGTH": 250.0,
+     "ROAD_WIDTH": 26.0,
+     "SURFACE_WIDTH": 20.0,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "ราชเทวี",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 764,
+     "ROAD_NAME": "ถนนราชวิถี",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ถนนราชปรารภ",
+     "ROAD_END": "อนุสาวรีย์ชัยสมรภูมิ",
+     "ROAD_LENGTH": 489.0,
+     "ROAD_WIDTH": 28.6,
+     "SURFACE_WIDTH": 18.9,
+     "ROAD_LANE": 6.0,
+     "DISTRICT_NAME": "ราชเทวี",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 763,
+     "ROAD_NAME": "ถนนราชวิถี",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ทางรถไฟ",
+     "ROAD_END": "ถนนพระรามที่ 5",
+     "ROAD_LENGTH": 794.0,
+     "ROAD_WIDTH": 16.0,
+     "SURFACE_WIDTH": 12.0,
+     "ROAD_LANE": 4.0,
+     "DISTRICT_NAME": "ดุสิต",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 767,
+     "ROAD_NAME": "ถนนราชวิถี",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ถนนอู่ทองใน",
+     "ROAD_END": "ถนนพิชัย",
+     "ROAD_LENGTH": 72.0,
+     "ROAD_WIDTH": 22.0,
+     "SURFACE_WIDTH": 12.0,
+     "ROAD_LANE": 4.0,
+     "DISTRICT_NAME": "ดุสิต",
+     "REMARK": null
+    },
+    {
+     "layer": 0,
+     "OBJECTID": 765,
+     "ROAD_NAME": "ถนนราชวิถี",
+     "ROAD_TYPE_1": "สายหลัก",
+     "ROAD_START": "ถนนพระรามที่ 5",
+     "ROAD_END": "ถนนอู่ทองใน",
+     "ROAD_LENGTH": 348.0,
+     "ROAD_WIDTH": 18.0,
+     "SURFACE_WIDTH": 12.0,
+     "ROAD_LANE": 4.0,
+     "DISTRICT_NAME": "ดุสิต",
+     "REMARK": null
+    }
+   ],
+   "min_row_m": 16.0,
+   "max_row_m": 28.6
+  }
+ },
+ "context": {
+  "buildings_250m": 192,
+  "with_height_or_levels": 1,
+  "share": 0.01
+ },
+ "osm_history": {
+  "versions": 1,
+  "first": "2026-08-20T15:49:51Z",
+  "last": "2026-08-20T15:49:51Z",
+  "editors": 1,
+  "tags_now": {
+   "landuse": "construction"
+  }
+ }
+}

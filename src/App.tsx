@@ -1,0 +1,45 @@
+import { useFeasibility } from './state/store';
+import { InputsPanel } from './ui/InputsPanel';
+import { Checklist } from './ui/Checklist';
+import { Disclosures } from './ui/Disclosures';
+import { MapView } from './map';
+
+export function App() {
+  const result = useFeasibility((s) => s.result);
+  const emptyMessage =
+    result.engine === 'pending'
+      ? `No rule results yet: the rules engine is not connected (contract ${result.contractVersion}).`
+      : 'No rules apply to the current inputs.';
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div>
+          <h1>Bangkok Y.10 Condo Feasibility</h1>
+          <p className="muted">Zoning envelope and rule checklist for a condominium on a Y.10 plot.</p>
+        </div>
+        <dl className="meta">
+          <div><dt>Rules contract</dt><dd data-testid="contract-version">{result.contractVersion}</dd></div>
+          <div><dt>Engine</dt><dd data-testid="engine-state">{result.engine}</dd></div>
+          <div><dt>Recalculation</dt><dd data-testid="revision">#{result.revision}</dd></div>
+        </dl>
+      </header>
+      <main className="layout">
+        <InputsPanel />
+        <div className="stage">
+          <section className="panel viewport" aria-label="Map and 3D view">
+            <MapView />
+          </section>
+          {result.inputErrors.length > 0 && (
+            <section className="panel notice" aria-label="Input problems" data-testid="input-errors">
+              <h2>Before results can be computed</h2>
+              <ul>{result.inputErrors.map((e) => <li key={e}>{e}</li>)}</ul>
+            </section>
+          )}
+          <Disclosures items={result.disclosures} />
+          <Checklist rows={result.checklist} emptyMessage={emptyMessage} />
+        </div>
+      </main>
+    </div>
+  );
+}

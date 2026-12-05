@@ -1,0 +1,4 @@
+# Independent geometry reference. Exact pins; verified 2026-12-06 on CPython 3.12.4 (Windows).
+shapely==2.0.6
+pyproj==3.7.0
+numpy==2.5.5

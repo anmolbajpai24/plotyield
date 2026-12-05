@@ -1,0 +1,174 @@
+import { contractVersion, type GeometryError, type InterpretationSelection, type LegalProvenance, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
+import { defaultSelection, engine, rules } from '../engine';
+import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
+import { formatInputSource, formatMeasured, formatTolerance, toChecklistRow } from './format';
+import type { SiteDraft } from './site';
+import type { EvaluationView, InputDisclosure } from './viewModel';
+
+/**
+ * The single place the UI calls the engine (contract EngineApi, src/engine/index.ts).
+ *
+ * - Plot geometry is checked by geometry's validatePlot; any error is shown and the plot
+ *   is not evaluated (never repaired).
+ * - With a complete, valid site, engine.envelope() runs on every change.
+ * - Until a design exists (Phase 1), each rule is listed as Unknown with its legal sources,
+ *   so the checklist never shows an invented result. Designs will go through engine.evaluate().
+ */
+
+/** The user's overrides on top of rules.json defaults. The UI never invents a default. */
+export function effectiveSelection(user: InterpretationSelection): InterpretationSelection {
+  return { ...defaultSelection(), ...user };
+}
+
+/** Local grid metres -> GeoJSON polygon in lng/lat, so geometry can validate it. */
+function plotGeometryErrors(site: SiteDraft): GeomError[] {
+  if (!site.plot || !site.frame) return [];
+  const [ox, oy] = site.frame.originUtm;
+  const ring = site.plot.outer.map(([x, y]) => [...fromUtm([ox + x, oy + y])]);
+  if (ring.length > 0) ring.push([...ring[0]!]);
+  const r = validatePlot({ type: 'Polygon', coordinates: [ring] });
+  return r.ok ? [] : r.errors;
+}
+
+function legalSources(ruleId: string): LegalProvenance[] {
+  const r = rules.rules.find((x) => x.id === ruleId);
+  if (!r) return [];
+  const out = Object.values(r.params).map((p) => p.provenance);
+  for (const q of rules.interpretations) if (r.interpretations.includes(q.id)) out.push(q.source);
+  return out;
+}
+
+/** Every rule, Unknown, with the reason it cannot be decided yet and its sources disclosed. */
+function catalogue(reason: string): RuleResult[] {
+  return rules.rules.map((r) => ({
+    ruleId: r.id,
+    title: r.title,
+    status: 'Unknown',
+    summary: reason,
+    cases: [],
+    missingInputs: [],
+    sources: legalSources(r.id),
+    inputsDisclosed: [],
+    caps: [],
+  }));
+}
+
+function runEngine(site: SiteInput | null, selection: InterpretationSelection, blockers: string[]): { results: RuleResult[]; errors: string[] } {
+  if (!site) return { results: catalogue(`Not evaluated: ${blockers[0] ?? 'site incomplete'}`), errors: [] };
+  const env = engine.envelope(site, selection);
+  const rejected = (env as { error?: GeometryError }).error;
+  if (rejected) return { results: catalogue('Not evaluated: the plot geometry was rejected.'), errors: [rejected.message] };
+  return { results: catalogue('No design to check yet. Envelope and concept designs arrive in Phase 1.'), errors: [] };
+}
+
+const notChecked = <T,>(): Overlay<T> => ({ state: 'unknown', provenance: { source: 'assumed', note: 'not checked' } });
+
+/** A complete contract SiteInput, or null while the draft is incomplete. Never fills gaps with guesses. */
+export function toSiteInput(d: SiteDraft): SiteInput | null {
+  if (!d.frame || !d.plot || !d.plotTolerance || !d.plotProvenance || !d.zone || d.zone.code === null) return null;
+  return {
+    contractVersion,
+    frame: d.frame,
+    plot: d.plot,
+    plotTolerance: d.plotTolerance,
+    plotProvenance: d.plotProvenance,
+    zone: { code: d.zone.code, wholePlotInZone: d.zone.wholePlotInZone, provenance: d.zone.provenance },
+    roads: d.roads,
+    datums: d.datums,
+    overlays: { aviationHeightLimit: notChecked(), specialControlArea: notChecked(), transitStationDistance: notChecked() },
+  };
+}
+
+function validateDraft(site: SiteDraft): string[] {
+  const errors: string[] = [];
+  if (!site.plot) errors.push('No plot yet: draw or enter a plot boundary.');
+  else if (site.plot.outer.length < 3) errors.push(`Plot has ${site.plot.outer.length} vertices; a boundary needs at least 3.`);
+  if (site.plot && !site.plotTolerance) errors.push('Plot boundary has no tolerance; state one before results can be trusted.');
+  if (site.plot && !site.zone) errors.push('Zone not checked yet: the plot has not been tested against the BMA Y.10 layer.');
+  if (site.zone && site.zone.code === null) errors.push('This plot is outside zone Y.10. This tool only evaluates Y.10 plots.');
+  if (site.roads.length === 0) errors.push('No fronting road selected.');
+  for (const r of site.roads) {
+    if (site.plot && r.plotEdgeIndices.some((i) => i < 0 || i >= site.plot!.outer.length)) {
+      errors.push(`Road ${r.name ?? r.id} refers to a plot edge that does not exist.`);
+    }
+  }
+  return errors;
+}
+
+function zoneValue(z: NonNullable<SiteDraft['zone']>): string {
+  if (z.code === null) return 'Outside Y.10';
+  const whole = z.wholePlotInZone === null ? 'whole-plot containment not checked' : z.wholePlotInZone ? 'whole plot in zone' : 'plot only partly in zone';
+  return `${z.code}${z.subzone ? ` (${z.subzone})` : ''}, ${whole}`;
+}
+
+function disclose(site: SiteDraft, selection: InterpretationSelection): InputDisclosure[] {
+  const out: InputDisclosure[] = [];
+  if (site.plot) {
+    out.push({
+      id: 'plot',
+      label: 'Plot boundary',
+      value: `${site.plot.outer.length} vertices`,
+      source: site.plotProvenance ? formatInputSource(site.plotProvenance) : 'not stated',
+      tolerance: site.plotTolerance ? formatTolerance(site.plotTolerance) : 'not stated',
+    });
+  }
+  if (site.zone) {
+    out.push({ id: 'zone', label: 'Zone', value: zoneValue(site.zone), source: formatInputSource(site.zone.provenance), tolerance: 'n/a' });
+  }
+  for (const r of site.roads) {
+    const name = r.name ?? r.id;
+    out.push({
+      id: `road:${r.id}`,
+      label: `Road width, ${name} (${r.widthDefinition})`,
+      value: formatMeasured(r.width),
+      source: formatInputSource(r.width.provenance),
+      tolerance: formatTolerance(r.width.tolerance),
+    });
+    out.push({
+      id: `road:${r.id}:continuity`,
+      label: `Narrowest width to the road network, ${name}`,
+      value: r.continuity.value === null ? 'not established' : formatMeasured(r.continuity),
+      source: formatInputSource(r.continuity.provenance),
+      tolerance: formatTolerance(r.continuity.tolerance),
+    });
+    const crown = site.datums.roadCrownAboveSiteGrade[r.id];
+    if (crown) {
+      out.push({
+        id: `datum:roadCrown:${r.id}`,
+        label: `Road crown above site grade, ${name}`,
+        value: formatMeasured(crown),
+        source: formatInputSource(crown.provenance),
+        tolerance: formatTolerance(crown.tolerance),
+      });
+    }
+  }
+  const msl = site.datums.siteGradeAboveMSL;
+  out.push({
+    id: 'datum:siteGradeAboveMSL',
+    label: 'Site grade above mean sea level',
+    value: formatMeasured(msl),
+    source: formatInputSource(msl.provenance),
+    tolerance: formatTolerance(msl.tolerance),
+  });
+  for (const [q, options] of Object.entries(selection)) {
+    const question = rules.interpretations.find((x) => x.id === q);
+    const labels = options.map((o) => question?.options.find((x) => x.id === o)?.label ?? o);
+    out.push({ id: `interp:${q}`, label: question?.question ?? q, value: labels.join(' + '), source: 'User choice (overrides rules default)', tolerance: 'n/a' });
+  }
+  return out;
+}
+
+export function evaluate(site: SiteDraft, userSelection: InterpretationSelection, revision: number): EvaluationView {
+  const geomErrors = plotGeometryErrors(site).map((e) => `Plot rejected: ${e.message}`);
+  const inputErrors = [...geomErrors, ...validateDraft(site)];
+  const siteInput = geomErrors.length > 0 ? null : toSiteInput(site);
+  const { results, errors } = runEngine(siteInput, effectiveSelection(userSelection), inputErrors);
+  return {
+    contractVersion: `v${contractVersion} (draft)`,
+    engine: 'connected',
+    revision,
+    inputErrors: [...inputErrors, ...errors],
+    disclosures: disclose(site, userSelection),
+    checklist: results.map(toChecklistRow),
+  };
+}

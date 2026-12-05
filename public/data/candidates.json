@@ -1,0 +1,473 @@
+{
+ "generatedAt": "2026-12-05T21:01:21+00:00",
+ "candidates": [
+  {
+   "id": "A-skv53",
+   "label": "A · Sukhumvit / Soi 53 (SKV53)",
+   "score": 18,
+   "subzone": "ย.๑๐-๔",
+   "osm": "way/303716617",
+   "osmVersion": 11,
+   "ring": [
+    [
+     100.5771814,
+     13.7253555
+    ],
+    [
+     100.5767599,
+     13.7260317
+    ],
+    [
+     100.5768192,
+     13.7262659
+    ],
+    [
+     100.5777663,
+     13.7260511
+    ],
+    [
+     100.5776086,
+     13.7250728
+    ]
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 3,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "OSM road-facing edges lie 1.5–4.5 m from the BMA basemap kerb line (layer 4); BMA footpath 4.4 m"
+   },
+   "roads": [
+    {
+     "id": "A-sukhumvit",
+     "name": "ถนนสุขุมวิท (Sukhumvit Rd)",
+     "plotEdgeIndices": [
+      4
+     ],
+     "width": {
+      "value": 30,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 626/627 ROAD_WIDTH",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1",
+       "note": "segments 626 (31 m) and 627 (30 m) meet near the site; lower value used"
+      }
+     },
+     "widthDefinition": "right-of-way",
+     "carriagewayWidth": {
+      "value": 22.0,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 626/627 SURFACE_WIDTH",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      }
+     },
+     "publicStatus": "public",
+     "continuity": {
+      "value": 30,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      },
+      "reachesRoadName": "ถนนสุขุมวิท",
+      "evidence": "Arterial; BMA segments 626 (ROW 31 m) and 627 (ROW 30 m), lower used"
+     },
+     "edgeProvenance": {
+      "source": "osm",
+      "licence": "ODbL 1.0, © OpenStreetMap contributors",
+      "note": "OSM edge 4, 15.0 m from BMA centreline (≈ half ROW)"
+     }
+    },
+    {
+     "id": "A-soi53",
+     "name": "สุขุมวิท 53 (Soi 53)",
+     "plotEdgeIndices": [
+      3
+     ],
+     "width": {
+      "value": 12,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 1 OBJECTID 7161 ROAD_WIDTH",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      }
+     },
+     "widthDefinition": "right-of-way",
+     "carriagewayWidth": {
+      "value": 12.0,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 1 OBJECTID 7161 SURFACE_WIDTH",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      }
+     },
+     "publicStatus": "public",
+     "continuity": {
+      "value": 12,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      },
+      "reachesRoadName": "ถนนสุขุมวิท",
+      "evidence": "BMA segment 7161 runs from Sukhumvit to the soi end with one ROW of 12 m"
+     },
+     "edgeProvenance": {
+      "source": "osm",
+      "licence": "ODbL 1.0, © OpenStreetMap contributors",
+      "note": "OSM edge 3, 5.7 m from BMA centreline"
+     }
+    }
+   ],
+   "notes": [
+    "Real named site, planned by a third party for a mixed-use project (OSM note). Hypothetical study only.",
+    "Ownership and title-deed boundary unknown."
+   ],
+   "provenance": {
+    "source": "osm",
+    "ref": "https://www.openstreetmap.org/way/303716617 (v11)",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors",
+    "capturedAt": "2026-12-05T21:01:21+00:00",
+    "note": "OSM-traced outline, not a title-deed or cadastral parcel"
+   }
+  },
+  {
+   "id": "B-phahon",
+   "label": "B · Phahonyothin surface car park",
+   "score": 16,
+   "subzone": "ย.๑๐-๑",
+   "osm": "way/1251549807",
+   "osmVersion": 4,
+   "ring": [
+    [
+     100.5511683,
+     13.7974108
+    ],
+    [
+     100.5511401,
+     13.7973232
+    ],
+    [
+     100.5510969,
+     13.7971934
+    ],
+    [
+     100.5507597,
+     13.7961802
+    ],
+    [
+     100.5507405,
+     13.7961203
+    ],
+    [
+     100.5507343,
+     13.7961011
+    ],
+    [
+     100.5507445,
+     13.796099
+    ],
+    [
+     100.5511566,
+     13.7961509
+    ],
+    [
+     100.5514412,
+     13.7961289
+    ],
+    [
+     100.5514491,
+     13.7966737
+    ],
+    [
+     100.5514454,
+     13.7967875
+    ],
+    [
+     100.5514362,
+     13.7974164
+    ],
+    [
+     100.5513476,
+     13.7974633
+    ],
+    [
+     100.5513378,
+     13.7974305
+    ],
+    [
+     100.5513276,
+     13.7973966
+    ],
+    [
+     100.5513172,
+     13.7973619
+    ]
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 3,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "OSM road-facing edges lie 1.8–4.8 m from the BMA basemap kerb line (layer 4); BMA footpath 3.0 m"
+   },
+   "roads": [
+    {
+     "id": "B-phahonyothin",
+     "name": "ถนนพหลโยธิน (Phahonyothin Rd)",
+     "plotEdgeIndices": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "width": {
+      "value": 24,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 741 (or 739) ROAD_WIDTH",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1",
+       "note": "BMA segments 741 (24 m) and 739 (32 m) overlap here; conservative 24 m used"
+      }
+     },
+     "widthDefinition": "right-of-way",
+     "carriagewayWidth": {
+      "value": 18.0,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 741 (or 739) SURFACE_WIDTH",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      }
+     },
+     "publicStatus": "public",
+     "continuity": {
+      "value": 24,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      },
+      "reachesRoadName": "ถนนพหลโยธิน",
+      "evidence": "Arterial; BMA ROW ≥ 24 m on every listed segment"
+     },
+     "edgeProvenance": {
+      "source": "osm",
+      "licence": "ODbL 1.0, © OpenStreetMap contributors",
+      "note": "OSM edges 0–4, 15–19 m from BMA centreline"
+     }
+    }
+   ],
+   "notes": [
+    "Most irregular outline (16 vertices).",
+    "Ownership and title-deed boundary unknown; currently a fee car park."
+   ],
+   "provenance": {
+    "source": "osm",
+    "ref": "https://www.openstreetmap.org/way/1251549807 (v4)",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors",
+    "capturedAt": "2026-12-05T21:01:21+00:00",
+    "note": "OSM-traced outline, not a title-deed or cadastral parcel"
+   }
+  },
+  {
+   "id": "C-ratchawithi",
+   "label": "C · Ratchawithi construction plot",
+   "score": 10,
+   "subzone": "ย.๑๐-๓",
+   "osm": "way/1551100462",
+   "osmVersion": 1,
+   "ring": [
+    [
+     100.5369586,
+     13.7657138
+    ],
+    [
+     100.5373601,
+     13.7654902
+    ],
+    [
+     100.5376743,
+     13.766091
+    ],
+    [
+     100.5373167,
+     13.7662198
+    ],
+    [
+     100.537289,
+     13.7661844
+    ],
+    [
+     100.5372366,
+     13.7661334
+    ],
+    [
+     100.5371305,
+     13.7661029
+    ],
+    [
+     100.5369609,
+     13.7657356
+    ]
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 5,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "Single-edit OSM outline; frontage edge lies 8–12 m from the BMA kerb line"
+   },
+   "roads": [
+    {
+     "id": "C-ratchawithi",
+     "name": "ถนนราชวิถี (Ratchawithi Rd)",
+     "plotEdgeIndices": [
+      0
+     ],
+     "width": {
+      "value": 26,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 766 ROAD_WIDTH",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      }
+     },
+     "widthDefinition": "right-of-way",
+     "carriagewayWidth": {
+      "value": 20.0,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 766 SURFACE_WIDTH",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      }
+     },
+     "publicStatus": "public",
+     "continuity": {
+      "value": 26,
+      "unit": "m",
+      "tolerance": {
+       "kind": "absolute",
+       "value": 0.5,
+       "unit": "m",
+       "basis": "rule-default",
+       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+      },
+      "provenance": {
+       "source": "bma-gis",
+       "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer",
+       "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+      },
+      "reachesRoadName": "อนุสาวรีย์ชัยสมรภูมิ",
+      "evidence": "BMA segment 766, Victory Monument to Rama 6 Rd, ROW 26 m"
+     },
+     "edgeProvenance": {
+      "source": "osm",
+      "licence": "ODbL 1.0, © OpenStreetMap contributors",
+      "note": "ABUTMENT NOT CONFIRMED: OSM edge 0 lies 8–12 m from the BMA kerb line"
+     }
+    }
+   ],
+   "notes": [
+    "Frontage unconfirmed; a strip or service road may separate the plot from Ratchawithi.",
+    "Ownership and title-deed boundary unknown."
+   ],
+   "provenance": {
+    "source": "osm",
+    "ref": "https://www.openstreetmap.org/way/1551100462 (v1)",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors",
+    "capturedAt": "2026-12-05T21:01:21+00:00",
+    "note": "OSM-traced outline, not a title-deed or cadastral parcel"
+   }
+  }
+ ]
+}

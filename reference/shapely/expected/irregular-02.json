@@ -1,0 +1,94 @@
+{
+ "id": "irregular-02",
+ "crs": "EPSG:32647",
+ "versions": {
+  "shapely": "2.0.6",
+  "geos": "3.11.4",
+  "pyproj": "3.7.0",
+  "proj": "9.4.1",
+  "python": "3.12.4"
+ },
+ "is_valid": true,
+ "explain_validity": "Valid Geometry",
+ "is_ccw": false,
+ "utm_ring_open": [
+  [
+   669219.0989929212,
+   1518525.2311668284
+  ],
+  [
+   669215.9989127109,
+   1518547.631067969
+  ],
+  [
+   669213.0987016696,
+   1518569.2312743375
+  ],
+  [
+   669213.0485180751,
+   1518569.6314444279
+  ],
+  [
+   669228.4988305895,
+   1518586.9308276
+  ],
+  [
+   669240.8988556359,
+   1518585.4313981775
+  ],
+  [
+   669232.6992951799,
+   1518564.1309297935
+  ],
+  [
+   669230.2987337402,
+   1518523.5314418136
+  ]
+ ],
+ "grid_area_m2": 1000.77312594897,
+ "grid_perimeter_m": 155.3180662511169,
+ "geodesic_area_m2": 1000.8647292836249,
+ "geodesic_perimeter_m": 155.3251729120914,
+ "vertex_count": 8,
+ "tolerance_bounds": [
+  {
+   "tolerance_m": 0.5,
+   "bound": 1,
+   "geom_type": "Polygon",
+   "parts": 1,
+   "area_m2": 1079.4206610959784,
+   "vertex_count": 8
+  },
+  {
+   "tolerance_m": 0.5,
+   "bound": -1,
+   "geom_type": "Polygon",
+   "parts": 1,
+   "area_m2": 924.1025948515139,
+   "vertex_count": 8
+  },
+  {
+   "tolerance_m": 2.0,
+   "bound": 1,
+   "geom_type": "Polygon",
+   "parts": 1,
+   "area_m2": 1327.2252908537505,
+   "vertex_count": 8
+  },
+  {
+   "tolerance_m": 2.0,
+   "bound": -1,
+   "geom_type": "Polygon",
+   "parts": 1,
+   "area_m2": 705.9541733386351,
+   "vertex_count": 7
+  }
+ ],
+ "inset": {
+  "distance_m": 3.0,
+  "join": "mitre",
+  "mitre_limit": 10.0,
+  "area_m2": 570.4091054964751,
+  "parts": 1
+ }
+}
