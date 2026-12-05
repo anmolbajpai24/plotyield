@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T21:01:21+00:00",
+ "generatedAt": "2026-12-05T21:13:15+00:00",
  "candidates": [
   {
    "id": "A-skv53",
@@ -45,20 +45,20 @@
       4
      ],
      "width": {
-      "value": 30,
+      "value": 30.5,
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
        "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 626/627 ROAD_WIDTH",
        "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1",
-       "note": "segments 626 (31 m) and 627 (30 m) meet near the site; lower value used"
+       "note": "segments 626 (31 m) and 627 (30 m) meet near the site; midpoint 30.5 m, ±1.0 m rule default spans both"
       }
      },
      "widthDefinition": "right-of-way",
@@ -67,10 +67,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -84,10 +84,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -114,10 +114,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -131,10 +131,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -148,10 +148,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -168,6 +168,11 @@
      }
     }
    ],
+   "onSite": {
+    "hideBma2008": true,
+    "checkedAt": "2026-12-06",
+    "statement": "BMA 2008 buildings on the plot are hidden: the 5 OSM buildings here (ways 1510812532–1510812536) were deleted on 2026-08-23 in the same edit that tagged the site landuse=construction. OSM evidence only; not checked against imagery."
+   },
    "notes": [
     "Real named site, planned by a third party for a mixed-use project (OSM note). Hypothetical study only.",
     "Ownership and title-deed boundary unknown."
@@ -176,13 +181,13 @@
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/303716617 (v11)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-05T21:01:21+00:00",
+    "capturedAt": "2026-12-05T21:13:15+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   },
   {
    "id": "B-phahon",
-   "label": "B · Phahonyothin surface car park",
+   "label": "B · Phahonyothin car park + sports hall",
    "score": 16,
    "subzone": "ย.๑๐-๑",
    "osm": "way/1251549807",
@@ -272,20 +277,20 @@
       4
      ],
      "width": {
-      "value": 24,
+      "value": 28,
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 4,
        "unit": "m",
-       "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "basis": "source-stated",
+       "note": "BMA ROAD_BMA layer 0 OBJECTID 741 ROW 24 m and OBJECTID 739 ROW 32 m overlap at this frontage"
       },
       "provenance": {
        "source": "bma-gis",
        "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 741 (or 739) ROAD_WIDTH",
        "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1",
-       "note": "BMA segments 741 (24 m) and 739 (32 m) overlap here; conservative 24 m used"
+       "note": "BMA segments 741 (24 m) and 739 (32 m) overlap here; encoded 28 ± 4 m so rules test 24, 28 and 32"
       }
      },
      "widthDefinition": "right-of-way",
@@ -294,10 +299,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -311,10 +316,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -331,6 +336,11 @@
      }
     }
    ],
+   "onSite": {
+    "hideBma2008": false,
+    "checkedAt": "2026-12-06",
+    "statement": "Existing buildings on the plot per current OSM, incl. M Jatujak Sport Arena (way 1251549796) and ways 1251689900–1251689902; shown as existing. A feasibility design assumes demolition; unverified."
+   },
    "notes": [
     "Most irregular outline (16 vertices).",
     "Ownership and title-deed boundary unknown; currently a fee car park."
@@ -339,7 +349,7 @@
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/1251549807 (v4)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-05T21:01:21+00:00",
+    "capturedAt": "2026-12-05T21:13:15+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   },
@@ -403,10 +413,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -420,10 +430,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -437,10 +447,10 @@
       "unit": "m",
       "tolerance": {
        "kind": "absolute",
-       "value": 0.5,
+       "value": 1.0,
        "unit": "m",
        "basis": "rule-default",
-       "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"
+       "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
       },
       "provenance": {
        "source": "bma-gis",
@@ -457,6 +467,11 @@
      }
     }
    ],
+   "onSite": {
+    "hideBma2008": true,
+    "checkedAt": "2026-12-06",
+    "statement": "BMA 2008 buildings on the plot are hidden: none are present in current OSM (absence in OSM is weak evidence); current state unverified."
+   },
    "notes": [
     "Frontage unconfirmed; a strip or service road may separate the plot from Ratchawithi.",
     "Ownership and title-deed boundary unknown."
@@ -465,7 +480,7 @@
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/1551100462 (v1)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-05T21:01:21+00:00",
+    "capturedAt": "2026-12-05T21:13:15+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   }

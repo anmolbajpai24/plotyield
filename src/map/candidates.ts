@@ -13,6 +13,8 @@ export interface Candidate {
   provenance: InputProvenance;
   roads: RoadFrontage[];
   notes: string[];
+  /** Evidence about structures standing on the plot today, and whether 2008 BMA buildings there are hidden. */
+  onSite: { hideBma2008: boolean; checkedAt: string; statement: string };
 }
 
 export async function loadCandidates(signal?: AbortSignal): Promise<Candidate[]> {

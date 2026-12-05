@@ -1,0 +1,6 @@
+{
+ "at": "2026-12-05T21:20:04.023Z",
+ "frontage": "Roads: ถนนสุขุมวิท on edge 1: ROW 30.5 ±1 m (rule-default); สุขุมวิท 53 (ไปดีมาดี) on edge 2: ROW 12 ±1 m (rule-default)",
+ "zone": "Zone: Y.10 (ย.๑๐-๔), whole plot inside",
+ "probe": "store revision #9 · vertices 6 · area 8336.2 m² (grid) · zone Y.10 ย.๑๐-๔ whole=true · roads ถนนสุขุมวิท ROW 30.5; สุขุมวิท 53 (ไปดีมาดี) ROW 12\ninput errors: none"
+}

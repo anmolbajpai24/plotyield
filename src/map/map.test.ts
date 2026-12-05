@@ -64,3 +64,20 @@ describe('bmaClient is read-only', () => {
     await expect(bmaQuery('applyEdits' as never, {})).rejects.toThrow(/not allowed/);
   });
 });
+
+describe('candidate evidence encodings (aligned with gm-rules, contract v1 8c67f3b1)', () => {
+  const byId = (id: string) => candidates.find((c) => c.id === id)!;
+  it('B Phahonyothin width is 28 ± 4 m source-stated so rules test 24, 28 and 32', () => {
+    const w = byId('B-phahon').roads[0]!.width;
+    expect(w.value).toBe(28);
+    expect(w.tolerance).toMatchObject({ kind: 'absolute', value: 4, basis: 'source-stated' });
+    expect(w.tolerance.note).toMatch(/741.*24 m.*739.*32 m/);
+  });
+  it('other BMA widths use the rules.json ±1.0 m rule-default', () => {
+    for (const c of candidates) for (const r of c.roads) if (r.id !== 'B-phahonyothin') expect(r.width.tolerance).toMatchObject({ value: 1, basis: 'rule-default' });
+  });
+  it('2008 buildings are hidden on site only with stated evidence; B keeps its existing buildings', () => {
+    expect(byId('B-phahon').onSite.hideBma2008).toBe(false);
+    for (const c of candidates) expect(c.onSite.statement.length).toBeGreaterThan(20);
+  });
+});

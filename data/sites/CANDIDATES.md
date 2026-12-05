@@ -13,7 +13,7 @@ Rejected along the way: OSM way/1200328161 (Sukhumvit), because one vertex retur
 
 ## Scorecard (0–3 per criterion; 3 = strong evidence)
 
-| | A. SKV53, Sukhumvit / Soi 53 | B. Phahonyothin surface car park | C. Ratchawithi construction plot |
+| | A. SKV53, Sukhumvit / Soi 53 | B. Phahonyothin car park + sports hall | C. Ratchawithi construction plot |
 |---|---|---|---|
 | OSM outline | [way/303716617](https://www.openstreetmap.org/way/303716617), 5 vertices, ≈8,285 m², 11 versions by 8 editors, 2014–2026 | [way/1251549807](https://www.openstreetmap.org/way/1251549807), **16 vertices (irregular)**, ≈7,441 m², 4 versions, 2024–2025 | [way/1551100462](https://www.openstreetmap.org/way/1551100462), 8 vertices, ≈3,507 m², 1 version, 2026-08-20 |
 | Zoning evidence | 3: all vertices in `ย.๑๐-๔`, FAR 8, OSR 4 (BMA layer 1) | 3: all vertices in `ย.๑๐-๑`, FAR 8, OSR 4 | 3: all vertices in `ย.๑๐-๓`, FAR 8, OSR 4 |
@@ -35,6 +35,15 @@ Notes:
 - Road-edge lines (tolerance check): https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 (UPDATE_YEAR 2551)
 - Outlines and context: OpenStreetMap via Overpass, © OpenStreetMap contributors, ODbL
 - Raw evidence: `data/sites/raw/evidence_*.json`, `offset_*.json`, `candidates_scan.json`, `bma_lup_y10.geojson`
+
+## Updates 2026-12-06 ~03:30 IST (contract v1 8c67f3b1)
+- **Road width encoding (gm-rules):** BMA widths carry the rules.json default of ±1.0 m (`rule-default`; BMA states no accuracy and records whole metres; user review pending).
+  - A Sukhumvit is now 30.5 ± 1.0 m, which spans segments 626 (31 m) and 627 (30 m).
+  - B Phahonyothin is **28 ± 4 m `source-stated`**, so the rules test 24, 28 and 32 m (segments 741 and 739). Any outcome that differs across them is Conditional.
+- **On-site structures (live OSM API, 2026-12-06):**
+  - A: the 5 OSM buildings inside the plot (ways 1510812532–36) were **deleted 2026-08-23**, in the edit that tagged the site `landuse=construction`. The BMA 2008 buildings on site are hidden on that evidence (OSM only, not checked against imagery).
+  - **B: 4 buildings still stand per OSM, including M Jatujak Sport Arena (way 1251549796).** B is not a vacant car park; it's relabelled "car park + sports hall". Its buildings are shown as existing, and any design assumes demolition (unverified). This weakens B's "quick fit" in practice.
+  - C: no OSM buildings on site. The 2008 buildings are hidden with "absence in OSM is weak evidence; current state unverified".
 
 ## In-app evidence (2026-12-06, harness `src/map/harness.html`, script `scripts/data/map_evidence.mjs`)
 - `evidence/01-bangkok-y10-overlay.png`: OpenFreeMap Liberty basemap; 13 Y.10 polygons queried live from BMA.

@@ -144,3 +144,48 @@ export async function checkZone(ringLngLat: [number, number][], signal?: AbortSi
   }
   return { code: null, wholePlotInZone: false, touched, provenance: { ...provenance, note: `Plot is in ${touched.join(', ') || 'no mapped zone'}` } };
 }
+
+interface EsriPolylines {
+  features: { attributes: Record<string, unknown>; geometry?: { paths?: [number, number][][] } }[];
+}
+
+/** BMA ROAD_BMA segments (all three layers) within ~`padM` of the plot's bounding box. Read-only. */
+export async function fetchRoadsNear(ringLngLat: [number, number][], padM = 40, signal?: AbortSignal) {
+  const lons = ringLngLat.map((p) => p[0]);
+  const lats = ringLngLat.map((p) => p[1]);
+  const dLat = padM / 110574;
+  const dLon = padM / (111320 * Math.cos((((Math.min(...lats) + Math.max(...lats)) / 2) * Math.PI) / 180));
+  const envelope = [Math.min(...lons) - dLon, Math.min(...lats) - dLat, Math.max(...lons) + dLon, Math.max(...lats) + dLat].join(',');
+  const layers = [['roadsPWD', 0], ['roadsDistrict', 1], ['roadsOther', 2]] as const;
+  const results = await Promise.all(
+    layers.map(([layer]) =>
+      bmaQuery<EsriPolylines>(
+        layer,
+        {
+          geometry: envelope,
+          geometryType: 'esriGeometryEnvelope',
+          inSR: 4326,
+          outSR: 4326,
+          spatialRel: 'esriSpatialRelIntersects',
+          outFields: 'OBJECTID,ROAD_NAME,ROAD_WIDTH,SURFACE_WIDTH,ROAD_START,ROAD_END',
+          returnGeometry: true,
+        },
+        signal,
+      ),
+    ),
+  );
+  return results.flatMap((r, i) =>
+    r.features
+      .filter((f) => f.geometry?.paths?.length)
+      .map((f) => ({
+        layer: layers[i]![1],
+        objectId: Number(f.attributes.OBJECTID),
+        name: String(f.attributes.ROAD_NAME ?? 'unnamed road'),
+        rowM: typeof f.attributes.ROAD_WIDTH === 'number' && f.attributes.ROAD_WIDTH > 0 ? f.attributes.ROAD_WIDTH : null,
+        surfaceM: typeof f.attributes.SURFACE_WIDTH === 'number' && f.attributes.SURFACE_WIDTH > 0 ? f.attributes.SURFACE_WIDTH : null,
+        start: (f.attributes.ROAD_START as string | null) ?? null,
+        end: (f.attributes.ROAD_END as string | null) ?? null,
+        paths: f.geometry!.paths!,
+      })),
+  );
+}

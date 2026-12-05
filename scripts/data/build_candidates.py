@@ -15,8 +15,9 @@ OUT = ROOT / "public" / "data" / "candidates.json"
 ROAD_REF = "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer"
 ODBL = "ODbL 1.0, © OpenStreetMap contributors"
 BMA_ATTR = "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
-WIDTH_TOL = {"kind": "absolute", "value": 0.5, "unit": "m", "basis": "rule-default",
-             "note": "BMA register gives no accuracy; ±0.5 m is a map placeholder pending gm-rules"}
+# rules.json toleranceDefaults["roads.*.width"] (gm-rules, contract v1 8c67f3b1; user review pending).
+WIDTH_TOL = {"kind": "absolute", "value": 1.0, "unit": "m", "basis": "rule-default",
+             "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"}
 
 
 def measured(v, tol=WIDTH_TOL, ref=None, note=None):
@@ -26,10 +27,10 @@ def measured(v, tol=WIDTH_TOL, ref=None, note=None):
     return {"value": v, "unit": "m", "tolerance": tol, "provenance": p}
 
 
-def road(rid, name, edges, row, surf, seg_ref, cont_value, reaches, cont_evidence, edge_note, row_note=None):
+def road(rid, name, edges, row, surf, seg_ref, cont_value, reaches, cont_evidence, edge_note, row_note=None, row_tol=WIDTH_TOL):
     return {
         "id": rid, "name": name, "plotEdgeIndices": edges,
-        "width": measured(row, ref=f"{ROAD_REF} {seg_ref} ROAD_WIDTH", note=row_note),
+        "width": measured(row, tol=row_tol, ref=f"{ROAD_REF} {seg_ref} ROAD_WIDTH", note=row_note),
         "widthDefinition": "right-of-way",
         "carriagewayWidth": measured(surf, ref=f"{ROAD_REF} {seg_ref} SURFACE_WIDTH") if surf else None,
         "publicStatus": "public",
@@ -52,29 +53,35 @@ def main():
             "tolerance": {"kind": "absolute", "value": 3, "unit": "m", "basis": "capture-method",
                           "note": "OSM road-facing edges lie 1.5–4.5 m from the BMA basemap kerb line (layer 4); BMA footpath 4.4 m"},
             "roads": [
-                road("A-sukhumvit", "ถนนสุขุมวิท (Sukhumvit Rd)", [4], 30, 22.0, "layer 0 OBJECTID 626/627", 30,
+                road("A-sukhumvit", "ถนนสุขุมวิท (Sukhumvit Rd)", [4], 30.5, 22.0, "layer 0 OBJECTID 626/627", 30,
                      "ถนนสุขุมวิท", "Arterial; BMA segments 626 (ROW 31 m) and 627 (ROW 30 m), lower used",
                      "OSM edge 4, 15.0 m from BMA centreline (≈ half ROW)",
-                     "segments 626 (31 m) and 627 (30 m) meet near the site; lower value used"),
+                     "segments 626 (31 m) and 627 (30 m) meet near the site; midpoint 30.5 m, ±1.0 m rule default spans both"),
                 road("A-soi53", "สุขุมวิท 53 (Soi 53)", [3], 12, 12.0, "layer 1 OBJECTID 7161", 12,
                      "ถนนสุขุมวิท", "BMA segment 7161 runs from Sukhumvit to the soi end with one ROW of 12 m",
                      "OSM edge 3, 5.7 m from BMA centreline"),
             ],
+            "onSite": {"hideBma2008": True, "checkedAt": "2026-12-06",
+                       "statement": "BMA 2008 buildings on the plot are hidden: the 5 OSM buildings here (ways 1510812532–1510812536) were deleted on 2026-08-23 in the same edit that tagged the site landuse=construction. OSM evidence only; not checked against imagery."},
             "notes": ["Real named site, planned by a third party for a mixed-use project (OSM note). Hypothetical study only.",
                       "Ownership and title-deed boundary unknown."],
         },
         {
-            "id": "B-phahon", "label": "B · Phahonyothin surface car park", "score": 16, "subzone": "ย.๑๐-๑",
+            "id": "B-phahon", "label": "B · Phahonyothin car park + sports hall", "score": 16, "subzone": "ย.๑๐-๑",
             "osm": "way/1251549807", "osmVersion": B["osm_history"]["versions"], "ring": B["ring"],
             "tolerance": {"kind": "absolute", "value": 3, "unit": "m", "basis": "capture-method",
                           "note": "OSM road-facing edges lie 1.8–4.8 m from the BMA basemap kerb line (layer 4); BMA footpath 3.0 m"},
             "roads": [
-                road("B-phahonyothin", "ถนนพหลโยธิน (Phahonyothin Rd)", [0, 1, 2, 3, 4], 24, 18.0,
+                road("B-phahonyothin", "ถนนพหลโยธิน (Phahonyothin Rd)", [0, 1, 2, 3, 4], 28, 18.0,
                      "layer 0 OBJECTID 741 (or 739)", 24, "ถนนพหลโยธิน",
                      "Arterial; BMA ROW ≥ 24 m on every listed segment",
                      "OSM edges 0–4, 15–19 m from BMA centreline",
-                     "BMA segments 741 (24 m) and 739 (32 m) overlap here; conservative 24 m used"),
+                     "BMA segments 741 (24 m) and 739 (32 m) overlap here; encoded 28 ± 4 m so rules test 24, 28 and 32",
+                     {"kind": "absolute", "value": 4, "unit": "m", "basis": "source-stated",
+                      "note": "BMA ROAD_BMA layer 0 OBJECTID 741 ROW 24 m and OBJECTID 739 ROW 32 m overlap at this frontage"}),
             ],
+            "onSite": {"hideBma2008": False, "checkedAt": "2026-12-06",
+                       "statement": "Existing buildings on the plot per current OSM, incl. M Jatujak Sport Arena (way 1251549796) and ways 1251689900–1251689902; shown as existing. A feasibility design assumes demolition; unverified."},
             "notes": ["Most irregular outline (16 vertices).", "Ownership and title-deed boundary unknown; currently a fee car park."],
         },
         {
@@ -87,6 +94,8 @@ def main():
                      "อนุสาวรีย์ชัยสมรภูมิ", "BMA segment 766, Victory Monument to Rama 6 Rd, ROW 26 m",
                      "ABUTMENT NOT CONFIRMED: OSM edge 0 lies 8–12 m from the BMA kerb line"),
             ],
+            "onSite": {"hideBma2008": True, "checkedAt": "2026-12-06",
+                       "statement": "BMA 2008 buildings on the plot are hidden: none are present in current OSM (absence in OSM is weak evidence); current state unverified."},
             "notes": ["Frontage unconfirmed; a strip or service road may separate the plot from Ratchawithi.",
                       "Ownership and title-deed boundary unknown."],
         },

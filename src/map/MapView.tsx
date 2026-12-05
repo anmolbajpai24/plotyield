@@ -6,7 +6,8 @@ import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { InputProvenance, RoadFrontage, Tolerance } from '../contracts/engine';
 import { fromUtm, type GeomError } from '../engine/geom';
 import { useFeasibility } from '../state/store';
-import { BMA_ZONING_ATTRIBUTION, checkZone, fetchY10Zones, type ZoneCheck } from './bmaClient';
+import { BMA_ZONING_ATTRIBUTION, checkZone, fetchRoadsNear, fetchY10Zones, type ZoneCheck } from './bmaClient';
+import { detectFrontage } from './frontage';
 import { loadCandidates, type Candidate } from './candidates';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
 import './map.css';
@@ -66,13 +67,14 @@ export function MapView({ className }: MapViewProps) {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [overlay, setOverlay] = useState<'loading' | 'ok' | string>('loading');
-  const [context, setContext] = useState<{ count: number; withStoreys: number; hiddenOnSite: number } | null>(null);
+  const [frontage, setFrontage] = useState<'idle' | 'detecting' | 'ok' | 'none' | string>('idle');
+  const [context, setContext] = useState<{ count: number; withStoreys: number; hiddenOnSite: number; onSite: string } | null>(null);
 
   const selectedCandidateId = useFeasibility((s) => s.selectedCandidateId);
   const site = useFeasibility((s) => s.site);
 
   /* ------------------------------------------------------------------ apply a plot */
-  const applyRing = (ring: LngLatPair[], provenance: InputProvenance, origin: PlotOrigin, roads: RoadFrontage[] | 'keep-if-same-edges') => {
+  const applyRing = (ring: LngLatPair[], provenance: InputProvenance, origin: PlotOrigin, roads: RoadFrontage[] | 'keep-if-same-edges' | 'detect') => {
     const st = useFeasibility.getState();
     const conv = toPlotUpdate(ring, origin.tolerance, provenance);
     zoneAbort.current?.abort();
@@ -86,20 +88,35 @@ export function MapView({ className }: MapViewProps) {
     setErrors([]);
     st.setPlot(conv.update);
     st.setZone(null); // previous zone evidence is stale for the new outline
+    let detect = roads === 'detect';
     if (roads === 'keep-if-same-edges') {
-      if (conv.ring.length !== origin.vertexCount && st.site.roads.length > 0) {
-        st.setRoads([]);
-        setNotice('Vertex count changed, so road frontage was cleared: edge numbers no longer match the evidence.');
+      if (conv.ring.length !== origin.vertexCount) {
+        detect = true;
+        setNotice('Vertex count changed: curated road evidence no longer matches the edges, so frontage is re-detected from BMA.');
       }
-    } else {
+    } else if (roads !== 'detect') {
       st.setRoads(roads);
     }
+    if (detect) st.setRoads([]); // stale until detection returns
     origin.vertexCount = conv.ring.length;
     originRef.current = origin;
 
     const ctl = new AbortController();
     zoneAbort.current = ctl;
     setZoneState({ status: 'checking' });
+    if (detect) {
+      setFrontage('detecting');
+      fetchRoadsNear(conv.ring, 40, ctl.signal)
+        .then((roadsNear) => {
+          if (ctl.signal.aborted) return;
+          const found = detectFrontage(conv.ring, roadsNear);
+          useFeasibility.getState().setRoads(found);
+          setFrontage(found.length ? 'ok' : 'none');
+        })
+        .catch((e: unknown) => !ctl.signal.aborted && setFrontage(`Road check failed: ${e instanceof Error ? e.message : String(e)}`));
+    } else {
+      setFrontage('ok');
+    }
     checkZone(conv.ring, ctl.signal)
       .then((check) => {
         if (ctl.signal.aborted) return;
@@ -121,7 +138,7 @@ export function MapView({ className }: MapViewProps) {
     if (origin?.candidate) {
       applyRing(ring, { ...drawnProvenance(`Edited from OSM ${origin.candidate.osm}`), source: 'map-drawn' }, origin, 'keep-if-same-edges');
     } else {
-      applyRing(ring, drawnProvenance(), origin ?? { candidate: null, tolerance: DRAWN_TOLERANCE, vertexCount: ring.length - 1 }, 'keep-if-same-edges');
+      applyRing(ring, drawnProvenance(), origin ?? { candidate: null, tolerance: DRAWN_TOLERANCE, vertexCount: ring.length - 1 }, 'detect');
     }
   };
 
@@ -212,8 +229,8 @@ export function MapView({ className }: MapViewProps) {
           const ring = featureRing(draw.getSnapshotFeature(id));
           useFeasibility.getState().selectCandidate(null);
           originRef.current = { candidate: null, tolerance: DRAWN_TOLERANCE, vertexCount: ring ? ring.length - 1 : 0 };
-          if (ring) applyRing(ring, drawnProvenance(), originRef.current, []);
-          setNotice('Plot drawn. Road frontage is not detected for hand-drawn plots yet (Phase 1).');
+          setNotice('Plot drawn. Fronting roads are detected from the BMA road register; check them below.');
+          if (ring) applyRing(ring, drawnProvenance(), originRef.current, 'detect');
           draw.setMode('select');
           draw.selectFeature(id);
           setModeState('edit');
@@ -304,7 +321,8 @@ export function MapView({ className }: MapViewProps) {
         .then((fc) => {
           // 2008 survey: buildings standing on the candidate plot itself are pre-existing structures
           // (e.g. the demolished school at A). Hide them and disclose the count.
-          const ring = candidates.find((c) => c.id === selectedCandidateId)?.ring ?? [];
+          const cand = candidates.find((c) => c.id === selectedCandidateId);
+          const ring = cand?.onSite.hideBma2008 ? cand.ring : [];
           const keep = fc.features.filter((f) => {
             const c = f.geometry ? ringCentroid(f.geometry) : null;
             return !(c && ring.length > 2 && insideRing(c, ring));
@@ -314,7 +332,7 @@ export function MapView({ className }: MapViewProps) {
           src.setData(fc);
           // Avoid double-drawing: inside the BMA context the OSM-derived basemap extrusions are hidden.
           if (map.getLayer(BASEMAP_3D_LAYER)) map.setLayoutProperty(BASEMAP_3D_LAYER, 'visibility', 'none');
-          setContext({ count: fc.features.length, withStoreys: fc.features.filter((f) => f.properties?.storeys).length, hiddenOnSite });
+          setContext({ count: fc.features.length, withStoreys: fc.features.filter((f) => f.properties?.storeys).length, hiddenOnSite, onSite: cand?.onSite.statement ?? '' });
         })
         .catch(() => !ctl.signal.aborted && setContext(null));
     };
@@ -351,6 +369,7 @@ export function MapView({ className }: MapViewProps) {
     st.selectCandidate(null);
     setErrors([]);
     setZoneState({ status: 'none' });
+    setFrontage('idle');
     setNotice(null);
     setModeState('idle');
   };
@@ -407,11 +426,24 @@ export function MapView({ className }: MapViewProps) {
             {site.plotProvenance.ref ? ` · ${site.plotProvenance.ref}` : ''} · ±{site.plotTolerance.value} m ({site.plotTolerance.basis}). Not surveyed.
           </div>
         )}
+        {site.plot && (
+          <div data-testid="map-frontage">
+            {frontage === 'detecting' ? 'Roads: detecting from BMA road register…'
+              : frontage === 'none' ? 'Roads: no BMA-registered road found along any plot edge. Rules needing a fronting road stay Unknown.'
+              : frontage !== 'ok' && frontage !== 'idle' ? frontage
+              : site.roads.length === 0 ? 'Roads: none'
+              : 'Roads: ' + site.roads.map((r) =>
+                  `${r.name ?? r.id} on edge ${r.plotEdgeIndices.map((i) => i + 1).join(', ')}: ROW ${r.width.value ?? '?'} ±${r.width.tolerance.value} m (${r.width.tolerance.basis})` +
+                  (/ABUTMENT UNCERTAIN/.test(r.edgeProvenance.note ?? '') ? ', abutment uncertain' : '') +
+                  (r.continuity.value == null ? ', continuity not established' : '')).join('; ')}
+          </div>
+        )}
         {context && (
           <div data-testid="map-context-source">
             Context: {context.count} buildings, {BMA_BUILDINGS_ATTR}. Heights are estimates (storeys × {STOREY_HEIGHT_M} m ±{STOREY_HEIGHT_TOL_M} m per storey), not measured;{' '}
             {context.count - context.withStoreys} without a storey count are drawn as 1-storey stubs.
-            {context.hiddenOnSite > 0 && ` ${context.hiddenOnSite} buildings recorded on the plot in 2008 are hidden (assumed cleared for redevelopment).`}
+            {context.hiddenOnSite > 0 && ` ${context.hiddenOnSite} buildings recorded on the plot in 2008 are hidden.`}
+            {context.onSite && ` On site: ${context.onSite}`}
             {' '}Towers built after 2008 are missing from this layer.
           </div>
         )}
