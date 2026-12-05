@@ -92,3 +92,13 @@ tbody th { font-weight: 500; }
 .legend__meaning { font-size: 12px; color: var(--muted); }
 .row__label { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--unk-ink); }
 .hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.chip[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.group + .group { margin-top: 16px; }
+.group h3 { font-size: 14px; margin: 0 0 8px; }
+.row__statement { margin: 6px 0 0; font-size: 13px; }
+.cases { margin-top: 8px; font-size: 12px; }
+.cases summary { cursor: pointer; color: var(--accent); }
+.cases table { margin-top: 6px; }
+.manual summary { cursor: pointer; font-weight: 600; padding: 10px 0 4px; border-top: 1px solid var(--line); }

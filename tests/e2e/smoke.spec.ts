@@ -21,6 +21,7 @@ test('plot, road, datum and interpretation changes recalculate without a reload'
     last = await rev();
   };
 
+  await page.getByTestId('manual-plot').locator('summary').click();
   await page.getByTestId('plot-input').fill('0, 0\n40, 0\n44, 30\n2, 27');
   await expectRecalc();
   await expect(page.getByTestId('disclosure-plot')).toContainText('4 vertices');
@@ -57,4 +58,15 @@ test('switching building type recalculates live and flags the partial check', as
   await expect(page.locator('.row .badge--pass')).toHaveCount(0);
   await page.getByTestId('building-type').selectOption('condominium');
   await expect(page.getByTestId('type-notice')).toHaveCount(0);
+});
+
+test('checklist groups rules by category and filters by status', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('group-zoning')).toBeVisible();
+  const unknownCount = await page.locator('.checklist .row--unknown').count();
+  expect(unknownCount).toBeGreaterThan(0);
+  await page.getByTestId('filter-Pass').click();
+  await expect(page.locator('.checklist .row')).toHaveCount(0);
+  await page.getByTestId('filter-Unknown').click();
+  await expect(page.locator('.checklist .row')).toHaveCount(unknownCount);
 });

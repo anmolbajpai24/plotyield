@@ -35,7 +35,10 @@ describe('toChecklistRow', () => {
     const row = toChecklistRow(result('Conditional'));
     expect(row.required).toBe('<= 7.00');
     expect(row.actual).toBe('6.10');
-    expect(row.governing).toBe('I-gfa-balcony=excluded · all:-');
+    expect(row.governing).toBe('gfa-balcony=excluded · all inputs contracted');
+    expect(row.cases).toEqual([
+      { interpretation: 'gfa-balcony=excluded', inputCase: 'all inputs contracted', status: 'Pass', measured: '6.10', limit: '<= 7.00', reason: 'ok' },
+    ]);
     expect(row.tolerances).toEqual(['plot boundary: 1,250.0 m² ±0.50 m (capture method) · Drawn on map']);
     expect(row.sources).toEqual(['Bangkok Comprehensive Plan, clause not located [secondary]']);
     expect(row.caps).toHaveLength(1);

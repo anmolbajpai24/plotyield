@@ -196,6 +196,6 @@ export function evaluate(site: SiteDraft, userSelection: InterpretationSelection
     revision,
     inputErrors: [...inputErrors, ...errors],
     disclosures: disclose(site, userSelection),
-    checklist: results.map(toChecklistRow),
+    checklist: results.map((r) => toChecklistRow(r, rules.rules.find((d) => d.id === r.ruleId))),
   };
 }

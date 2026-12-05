@@ -9,6 +9,9 @@ const STATUSES: Status[] = ['Pass', 'Fail', 'Conditional', 'Unknown'];
 const row = (status: Status): ChecklistRow => ({
   ruleId: `R-${status}`,
   title: `${status} rule`,
+  category: 'intensity',
+  statement: null,
+  cases: [],
   status,
   displayLabel: null,
   summary: 's',
@@ -48,5 +51,24 @@ describe('status styling', () => {
       expect(within(li).getByText('plot boundary: ±0.50 m (capture method)')).toBeTruthy();
       expect(within(li).getByText('Instrument X, clause 9 [secondary]')).toBeTruthy();
     }
+  });
+});
+
+describe('checklist grouping and cases', () => {
+  it('groups by category and lists every checked case with its own status', () => {
+    const r: ChecklistRow = {
+      ...row('Conditional'),
+      category: 'setback',
+      cases: [
+        { interpretation: 'default', inputCase: 'nominal', status: 'Pass', measured: '6.00 m', limit: '>= 6.00 m', reason: 'ok' },
+        { interpretation: 'default', inputCase: 'plot contracted', status: 'Fail', measured: '5.50 m', limit: '>= 6.00 m', reason: 'short' },
+      ],
+    };
+    render(<Checklist rows={[r]} emptyMessage="" />);
+    expect(screen.getByTestId('group-setback')).toBeTruthy();
+    const cases = screen.getByTestId('cases-R-Conditional');
+    expect(within(cases).getByText('plot contracted')).toBeTruthy();
+    expect(cases.querySelectorAll('.badge--pass')).toHaveLength(1);
+    expect(screen.getByTestId('rule-R-Conditional').querySelector('.row__head .badge--pass')).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import type { CaseResult, InputProvenance, LegalProvenance, Measured, RuleResult, Tolerance, Unit } from '../contracts/engine';
+import type { CaseResult, RuleDef, InputProvenance, LegalProvenance, Measured, RuleResult, Tolerance, Unit } from '../contracts/engine';
 import type { ChecklistRow } from './viewModel';
 
 const UNIT_LABEL: Record<Unit, string> = { m: 'm', m2: 'm²', ratio: '', percent: '%', count: '', deg: '°' };
@@ -52,18 +52,42 @@ function governingCase(r: RuleResult): CaseResult | undefined {
   return r.cases.find((c) => c.interpretationKey === r.governing!.interpretationKey && c.inputCase === r.governing!.inputCase);
 }
 
+/** "I-gfa-balcony=excluded|I-road-width=right-of-way" → readable; empty key → "default". */
+export function formatInterpretationKey(key: string): string {
+  return key ? key.split(/[|;,&]/).map((p) => p.replace(/^I-/, '')).join(' · ') : 'default';
+}
+
+/** "nominal" / "plot:+" / "all:-" → words. */
+export function formatInputCase(id: string): string {
+  if (id === 'nominal') return 'nominal';
+  const m = /^(.*):([+-])$/.exec(id);
+  if (!m) return id;
+  const which = m[1] === 'all' ? 'all inputs' : m[1];
+  return `${which} ${m[2] === '+' ? 'expanded' : 'contracted'}`;
+}
+
 /** Contract RuleResult → checklist row. Status is passed through untouched. */
-export function toChecklistRow(r: RuleResult): ChecklistRow {
+export function toChecklistRow(r: RuleResult, def?: Pick<RuleDef, 'category' | 'statement'>): ChecklistRow {
   const g = governingCase(r);
   return {
     ruleId: r.ruleId,
     title: r.title,
+    category: def?.category ?? 'other',
+    statement: def?.statement ?? null,
+    cases: r.cases.map((c) => ({
+      interpretation: formatInterpretationKey(c.interpretationKey),
+      inputCase: formatInputCase(c.inputCase),
+      status: c.status,
+      measured: c.measured ? formatNumber(c.measured.value, c.measured.unit) : '—',
+      limit: c.limit ? `${c.limit.comparator} ${formatNumber(c.limit.value, c.limit.unit)}` : '—',
+      reason: c.reason,
+    })),
     status: r.status,
     displayLabel: r.displayLabel ?? null,
     summary: r.summary,
     required: g?.limit ? `${g.limit.comparator} ${formatNumber(g.limit.value, g.limit.unit)}` : '—',
     actual: g?.measured ? formatNumber(g.measured.value, g.measured.unit) : '—',
-    governing: r.governing ? `${r.governing.interpretationKey} · ${r.governing.inputCase}` : null,
+    governing: r.governing ? `${formatInterpretationKey(r.governing.interpretationKey)} · ${formatInputCase(r.governing.inputCase)}` : null,
     tolerances: r.inputsDisclosed.map(
       (i) => `${i.input}: ${i.value === null ? 'not known' : formatNumber(i.value, i.unit)} ${formatTolerance(i.tolerance)} · ${formatInputSource(i.provenance)}`,
     ),

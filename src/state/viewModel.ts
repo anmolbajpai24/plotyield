@@ -7,10 +7,25 @@ import type { Status } from '../contracts/engine';
 
 export type { Status };
 
-/** One checklist row, derived from a contract RuleResult. */
+/** One evaluated (interpretation x input bound) case behind a rule's status. */
+export interface CaseRow {
+  interpretation: string;
+  inputCase: string;
+  status: Status;
+  measured: string;
+  limit: string;
+  reason: string;
+}
+
+/** One checklist row, derived from a contract RuleResult (+ its RuleDef when known). */
 export interface ChecklistRow {
   ruleId: string;
   title: string;
+  /** RuleDef.category, e.g. "setback". "other" if the rule is not in rules.json. */
+  category: string;
+  /** Plain-language statement of the rule. */
+  statement: string | null;
+  cases: CaseRow[];
   status: Status;
   /** Contract displayLabel (e.g. parking "Unverified: layout not established"). Styling still follows status. */
   displayLabel: string | null;

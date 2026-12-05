@@ -92,6 +92,8 @@ export function InputsPanel() {
 
       <BuildingTypeField />
 
+      <details className="manual" data-testid="manual-plot">
+        <summary>Enter the plot by coordinates instead of drawing it</summary>
       <fieldset>
         <legend>Plot boundary</legend>
         <label className="field">
@@ -122,6 +124,7 @@ export function InputsPanel() {
         </label>
         {plotError && <p className="field__error" role="alert">{plotError}</p>}
       </fieldset>
+      </details>
 
       <fieldset>
         <legend>Fronting road</legend>
