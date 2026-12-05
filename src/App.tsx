@@ -4,6 +4,7 @@ import { Checklist } from './ui/Checklist';
 import { Disclosures } from './ui/Disclosures';
 import { EnvelopePanel } from './ui/EnvelopePanel';
 import { AreasPanel } from './ui/AreasPanel';
+import { DesignComparison } from './ui/DesignComparison';
 import { MapView } from './map';
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
@@ -11,6 +12,7 @@ import { buildingTypeLabel } from './ui/BuildingTypeField';
 export function App() {
   const result = useFeasibility((s) => s.result);
   const buildingType = useFeasibility((s) => s.site.buildingType);
+  const selectedDesign = result.designs.find((d) => d.id === result.selectedDesignId) ?? null;
   const emptyMessage =
     result.engine === 'pending'
       ? `No rule results yet: the rules engine is not connected (contract ${result.contractVersion}).`
@@ -52,8 +54,13 @@ export function App() {
           )}
           <EnvelopePanel />
           <Disclosures items={result.disclosures} />
-          <Checklist rows={result.checklist} emptyMessage={emptyMessage} />
-          <AreasPanel values={[]} designLabel={null} />
+          <DesignComparison />
+          <Checklist
+            rows={result.checklist}
+            emptyMessage={emptyMessage}
+            title={selectedDesign ? `Rule checklist: ${selectedDesign.label}` : 'Rule checklist'}
+          />
+          <AreasPanel values={selectedDesign?.evaluation.areas ?? []} designLabel={selectedDesign?.label ?? null} />
         </div>
       </main>
     </div>

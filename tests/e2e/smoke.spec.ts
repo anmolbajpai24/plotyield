@@ -104,3 +104,9 @@ test('legal area measures are listed separately with definitions', async ({ page
   await expect(page.getByTestId('areas-panel')).toBeVisible();
   await expect(page.locator('[data-testid^="area-"]:not([data-testid="areas-panel"]):not([data-testid="areas-empty"])')).toHaveCount(8);
 });
+
+test('concept design comparison shows its placeholder before designs exist', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('designs-empty')).toBeVisible();
+  await expect(page.getByTestId('checklist-title')).toHaveText('Rule checklist');
+});

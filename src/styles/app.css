@@ -135,3 +135,10 @@ fieldset { min-width: 0; }
 .areas__def { font-size: 12px; font-weight: 400; margin-top: 2px; }
 .areas__def summary { cursor: pointer; color: var(--accent); }
 .areas__def p { margin: 4px 0; }
+.designs__scroll { overflow-x: auto; }
+.designs__table th[scope='col'] { vertical-align: bottom; min-width: 180px; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); }
+.designs__table th[scope='col'] > * + * { margin-top: 6px; }
+.designs__name { font-weight: 600; }
+.designs__col--selected { background: #f0f5fb; }
+.designs__divider th { background: var(--bg); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

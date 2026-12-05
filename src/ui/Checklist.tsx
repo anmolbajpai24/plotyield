@@ -86,7 +86,7 @@ function Row({ r }: { r: ChecklistRow }) {
   );
 }
 
-export function Checklist({ rows, emptyMessage }: { rows: ChecklistRow[]; emptyMessage: string }) {
+export function Checklist({ rows, emptyMessage, title = 'Rule checklist' }: { rows: ChecklistRow[]; emptyMessage: string; title?: string }) {
   const [filter, setFilter] = useState<Status | 'All'>('All');
   const c = counts(rows);
   const groups = useMemo(() => {
@@ -99,7 +99,7 @@ export function Checklist({ rows, emptyMessage }: { rows: ChecklistRow[]; emptyM
   return (
     <section className="panel checklist" aria-label="Rule checklist">
       <header className="panel__head">
-        <h2>Rule checklist</h2>
+        <h2 data-testid="checklist-title">{title}</h2>
         <p className="muted" data-testid="checklist-summary">
           {c.Pass} pass · {c.Fail} fail · {c.Conditional} conditional · {c.Unknown} unknown
         </p>

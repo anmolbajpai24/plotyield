@@ -1,8 +1,9 @@
-import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type LegalProvenance, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
+import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type DesignEvaluation, type DesignInput, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type LegalProvenance, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
 import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
 import { formatInputSource, formatMeasured, formatTolerance, toChecklistRow } from './format';
 import { withGeometry } from './envelopeGeometry';
+import { countStatuses, designMetrics, type DesignView } from './designsView';
 import { envelopeConstraints, type EnvelopeLayers, type EnvelopeView } from './envelopeView';
 import type { SiteDraft } from './site';
 import type { EvaluationView, InputDisclosure } from './viewModel';
@@ -193,13 +194,35 @@ export function evaluate(
   userSelection: InterpretationSelection,
   revision: number,
   layers: EnvelopeLayers = {},
+  designs: DesignInput[] = [],
+  selectedDesignId: string | null = null,
 ): EvaluationView {
   const geomErrors = plotGeometryErrors(site).map((e) => `Plot rejected: ${e.message}`);
   const inputErrors = [...geomErrors, ...validateDraft(site)];
   const siteInput = geomErrors.length > 0 ? null : toSiteInput(site);
   const selection = effectiveSelection(userSelection);
   const { results, errors, spec } = runEngine(siteInput, site.buildingType, selection, inputErrors);
-  const checklist = results.map((r) => toChecklistRow(r, rules.rules.find((d) => d.id === r.ruleId)));
+  const toRows = (rs: RuleResult[]) => rs.map((r) => toChecklistRow(r, rules.rules.find((d) => d.id === r.ruleId)));
+  const catalogueRows = toRows(results);
+  const designViews: DesignView[] = [];
+  const designErrors: string[] = [];
+  if (siteInput && spec) {
+    for (const d of designs) {
+      const ev = engine.evaluate(siteInput, d, selection);
+      const failure = (ev as Partial<GeometryFailure>).errors;
+      if (failure) {
+        designErrors.push(`Design ${d.label}: ${failure.map((e) => e.message).join('; ')}`);
+        continue;
+      }
+      const e = ev as DesignEvaluation;
+      const rows = toRows(e.results);
+      designViews.push({ id: d.id, label: d.label, overall: e.overall, counts: countStatuses(rows), metrics: designMetrics(d, e), checklist: rows, evaluation: e, design: d });
+    }
+  }
+  const selected = designViews.find((d) => d.id === selectedDesignId) ?? designViews[0] ?? null;
+  // The checklist shows the selected design; without one, the rule catalogue. Envelope statuses
+  // come from the same rows, so they never depend on display toggles.
+  const checklist = selected ? selected.checklist : catalogueRows;
   const base: EnvelopeView | null = spec && {
     status: spec.status,
     constraints: envelopeConstraints(spec, site.roads, checklist, layers),
@@ -216,9 +239,11 @@ export function evaluate(
     contractVersion: `v${contractVersion}`,
     engine: 'connected',
     revision,
-    inputErrors: [...inputErrors, ...errors],
+    inputErrors: [...inputErrors, ...errors, ...designErrors],
     disclosures: disclose(site, userSelection),
     checklist,
     envelope,
+    designs: designViews,
+    selectedDesignId: selected?.id ?? null,
   };
 }

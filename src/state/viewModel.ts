@@ -5,6 +5,7 @@
  */
 import type { Status } from '../contracts/engine';
 import type { EnvelopeView } from './envelopeView';
+import type { DesignView } from './designsView';
 
 export type { Status };
 
@@ -67,4 +68,8 @@ export interface EvaluationView {
   checklist: ChecklistRow[];
   /** Allowed-envelope constraints and slices; null until the site is complete and valid. */
   envelope: EnvelopeView | null;
+  /** Evaluated concept designs (empty until designs exist or the site is incomplete). */
+  designs: DesignView[];
+  /** Design whose results fill the checklist and area panel; null = rule catalogue. */
+  selectedDesignId: string | null;
 }
