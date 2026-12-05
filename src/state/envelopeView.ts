@@ -115,7 +115,12 @@ export function envelopeConstraints(
   const planesByRule = new Map<string, typeof spec.roadHeightPlanes>();
   for (const p of spec.roadHeightPlanes) planesByRule.set(p.ruleId, [...(planesByRule.get(p.ruleId) ?? []), p]);
   for (const [ruleId, planes] of planesByRule) {
-    const parts = planes.map((p) => `${formatNumber(p.ratio, 'ratio')} × distance from the far side of ${roads.find((r) => r.id === p.roadId)?.name ?? p.roadId}`);
+    const parts = planes.map((p) => {
+      const name = roads.find((r) => r.id === p.roadId)?.name ?? p.roadId;
+      // v2: a plane from a road whose public status is unknown applies only if the road is public.
+      const conditional = (p as { conditionalOnPublic?: boolean }).conditionalOnPublic ? ` (applies only if ${name} is a public road)` : '';
+      return `${formatNumber(p.ratio, 'ratio')} × distance from the far side of ${name}${conditional}`;
+    });
     push(`heightPlane:${ruleId}`, 'heightPlane', ruleId, `Height ≤ ${parts.join('; ')} (measured from road crown)`);
   }
   for (const c of spec.heightCaps) {

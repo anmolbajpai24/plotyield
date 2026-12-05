@@ -105,3 +105,24 @@ describe('envelope geometry wiring', () => {
     expect(s().result.checklist.map((r) => r.status)).toEqual(statuses);
   });
 });
+
+describe('envelope labels', () => {
+  it('labels a height plane that applies only if the road is public', async () => {
+    const { envelopeConstraints } = await import('./envelopeView');
+    const items = envelopeConstraints(
+      {
+        edgeSetbacks: [],
+        openingDistance_m: null,
+        roadHeightPlanes: [{ roadId: 'r1', ratio: 2, datum: 'roadCrown', ruleId: 'R11', conditionalOnPublic: true } as never],
+        heightCaps: [],
+        fireRing: null,
+        status: 'Conditional',
+        notes: [],
+      },
+      [road],
+      [],
+      {},
+    );
+    expect(items[0]!.detail).toMatch(/applies only if Soi Test is a public road/);
+  });
+});
