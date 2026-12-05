@@ -1,5 +1,5 @@
 {
-  "contractVersion": 1,
+  "contractVersion": 2,
   "zone": "Y.10",
   "evaluatedBuildingTypes": [
     "condominium"
@@ -427,6 +427,74 @@
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
         "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+      }
+    },
+    {
+      "id": "I-height-plane-road",
+      "question": "Road height plane (R11): which road's plane limits a given point?",
+      "ruleIds": [
+        "R11",
+        "R26"
+      ],
+      "options": [
+        {
+          "id": "nearest-to-building",
+          "label": "Road nearest the building",
+          "rationale": "Literal text: MR55 cl. 44 and bylaw cl. 49 measure to the far side of 'the public road nearest to that building' (ถนนสาธารณะที่อยู่ใกล้อาคารนั้นที่สุด)."
+        },
+        {
+          "id": "nearest-to-point",
+          "label": "Road nearest each point",
+          "rationale": "Practice reading: each point is limited by the road nearest to it; stricter for a building between two roads."
+        }
+      ],
+      "defaultApplicable": [
+        "nearest-to-building",
+        "nearest-to-point"
+      ],
+      "source": {
+        "instrument": "Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544)",
+        "clause": "cl. 49; MR55 cl. 44",
+        "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
+        "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
+        "verification": "secondary",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+      }
+    },
+    {
+      "id": "I-wider-road-relaxation",
+      "question": "Do MR55 cl. 45–46 (two unequal roads ≤ 60 m apart, or a corner) let the wider road govern the height plane in Bangkok?",
+      "ruleIds": [
+        "R11",
+        "R26"
+      ],
+      "options": [
+        {
+          "id": "not-applied",
+          "label": "Not applied",
+          "rationale": "Bangkok bylaw cl. 49 has no wider-road relaxation (only the ≥ 80 m road case); whether MR55 cl. 45–46 operate alongside it is unsettled."
+        },
+        {
+          "id": "applies",
+          "label": "Applies",
+          "rationale": "MR55 cl. 45 (building width along the wider road ≤ 60 m, roads ≤ 60 m apart) and cl. 46 (corner; length along the narrower road ≤ 60 m) are national ministerial rules."
+        }
+      ],
+      "defaultApplicable": [
+        "not-applied",
+        "applies"
+      ],
+      "source": {
+        "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act B.E. 2522, as amended by Nos. 58, 61, 66, 68",
+        "clause": "cl. 45, 46; bylaw cl. 49",
+        "edition": "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)",
+        "url": "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf",
+        "verification": "secondary",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
       }
     },
     {
@@ -1152,11 +1220,27 @@
             "verifiedOn": "2026-12-06",
             "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
+        },
+        "widerRoadMaxSpan_m": {
+          "value": 60,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act B.E. 2522, as amended by Nos. 58, 61, 66, 68",
+            "clause": "cl. 45, 46",
+            "edition": "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
         }
       },
       "interpretations": [
         "I-road-width",
-        "I-height-plane-datum"
+        "I-height-plane-datum",
+        "I-height-plane-road",
+        "I-wider-road-relaxation"
       ],
       "inputs": [
         "site.roads[].width",
@@ -1167,7 +1251,8 @@
       "approximateInputs": [
         "plot",
         "roads.*.width",
-        "datums.roadCrown"
+        "datums.roadCrown",
+        "roads.*.public"
       ],
       "datums": [
         "roadCrown",
@@ -1180,6 +1265,7 @@
         "condominium"
       ],
       "notes": [
+        "Roads with publicStatus 'unknown' are tested both as not public and as public at their most restrictive plausible position (abutting, width 0 if unknown, crown at site grade if unknown); the result is then capped to Conditional.",
         "MR55 cl. 44 para 3 (MR68): 'other structures that are buildings' on the roof are not counted in height; lift overruns and stair towers are part of the building and are counted."
       ]
     },
@@ -1378,7 +1464,7 @@
         "bcaFloorArea"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
@@ -1489,7 +1575,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ],
@@ -1677,7 +1763,7 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
@@ -1716,7 +1802,7 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium",
         "rental-apartment",
@@ -1755,7 +1841,7 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium",
         "rental-apartment",
@@ -2338,6 +2424,8 @@
       },
       "interpretations": [
         "I-height-plane-datum",
+        "I-height-plane-road",
+        "I-wider-road-relaxation",
         "I-basement-under-fire-route"
       ],
       "inputs": [
@@ -2357,7 +2445,7 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]

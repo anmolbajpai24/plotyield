@@ -100,6 +100,14 @@ const interpretations = [
     [{ id: "roadCrown", label: "Road level", rationale: "Bangkok bylaw cl. 5(7): building height measured from road level to the highest part." },
      { id: "siteGrade", label: "Site ground level", rationale: "MR55 cl. 44 para 2 allows 'ระดับถนนหรือระดับพื้นดินที่ก่อสร้าง' (road or ground level)." }],
     ["roadCrown", "siteGrade"], bylaw("cl. 5(7); MR55 cl. 44 para 2")),
+  Q("I-height-plane-road", "Road height plane (R11): which road's plane limits a given point?", ["R11", "R26"],
+    [{ id: "nearest-to-building", label: "Road nearest the building", rationale: "Literal text: MR55 cl. 44 and bylaw cl. 49 measure to the far side of 'the public road nearest to that building' (ถนนสาธารณะที่อยู่ใกล้อาคารนั้นที่สุด)." },
+     { id: "nearest-to-point", label: "Road nearest each point", rationale: "Practice reading: each point is limited by the road nearest to it; stricter for a building between two roads." }],
+    ["nearest-to-building", "nearest-to-point"], bylaw("cl. 49; MR55 cl. 44")),
+  Q("I-wider-road-relaxation", "Do MR55 cl. 45–46 (two unequal roads ≤ 60 m apart, or a corner) let the wider road govern the height plane in Bangkok?", ["R11", "R26"],
+    [{ id: "not-applied", label: "Not applied", rationale: "Bangkok bylaw cl. 49 has no wider-road relaxation (only the ≥ 80 m road case); whether MR55 cl. 45–46 operate alongside it is unsettled." },
+     { id: "applies", label: "Applies", rationale: "MR55 cl. 45 (building width along the wider road ≤ 60 m, roads ≤ 60 m apart) and cl. 46 (corner; length along the narrower road ≤ 60 m) are national ministerial rules." }],
+    ["not-applied", "applies"], mr55("cl. 45, 46; bylaw cl. 49")),
   Q("I-basement-under-fire-route", "May a basement extend under the high-rise fire-access road?", ["R14", "R17", "R26"],
     [{ id: "not-allowed", label: "Not allowed", rationale: "Project default (CLAUDE.md showcase gate). MR33 cl. 3 requires the 6 m road be uncovered; cl. 4 keeps the building outline incl. below-ground ≥ 6 m from boundaries — silent on basement under the road." },
      { id: "allowed", label: "Allowed (slab rated for fire appliance)", rationale: "Engineering solution sometimes accepted; not relied upon." }],
@@ -177,8 +185,8 @@ const rules = [
     { inputs: ["design.plates", "design.basements", "site.roads"], approximateInputs: ["plot"], datums: ["siteGrade"] }),
   R("R11", "Road height plane", "height",
     "Height at any point ≤ 2 × horizontal distance from that point, perpendicular, to the opposite line of the nearest public road. Height is to the highest part of the building. Two unequal roads within 60 m, or a corner: use the wider road (MR55 cl. 45–46). Within 100 m of a road ≥ 80 m wide with ≥ 12 m access: use the widest road (bylaw cl. 49 para 2).", "for each fronting public road",
-    { ratio: p(2, "ratio", bylaw("cl. 49; MR55 cl. 44")) },
-    { inputs: ["site.roads[].width", "site.datums.roadCrownAboveSiteGrade", "design.plates", "design.top"], approximateInputs: ["plot", "roads.*.width", "datums.roadCrown"], datums: ["roadCrown", "siteGrade"], notes: ["MR55 cl. 44 para 3 (MR68): 'other structures that are buildings' on the roof are not counted in height; lift overruns and stair towers are part of the building and are counted."] }),
+    { ratio: p(2, "ratio", bylaw("cl. 49; MR55 cl. 44")), widerRoadMaxSpan_m: p(60, "m", mr55("cl. 45, 46")) },
+    { inputs: ["site.roads[].width", "site.datums.roadCrownAboveSiteGrade", "design.plates", "design.top"], approximateInputs: ["plot", "roads.*.width", "datums.roadCrown", "roads.*.public"], datums: ["roadCrown", "siteGrade"], notes: ["Roads with publicStatus 'unknown' are tested both as not public and as public at their most restrictive plausible position (abutting, width 0 if unknown, crown at site grade if unknown); the result is then capped to Conditional.", "MR55 cl. 44 para 3 (MR68): 'other structures that are buildings' on the roof are not counted in height; lift overruns and stair towers are part of the building and are counted."] }),
   R("R12", "Building classification", "high-rise",
     "High-rise: ≥ 23 m from site ground to roof deck floor (gable: top of top-storey wall). Large: floor area > 2,000 m², or ≥ 15 m high with > 1,000 m². Extra-large: ≥ 10,000 m² in one building. Pass = classification identical in every case; Conditional = it flips across tolerance bounds.", "always (classification)",
     { highRise_m: p(23, "m", mr33("cl. 1 'อาคารสูง'")), large_m2: p(2000, "m2", bylaw("cl. 5(101)")), largeHeight_m: p(15, "m", bylaw("cl. 5(101)")), largeAtHeight_m2: p(1000, "m2", bylaw("cl. 5(101)")), extraLarge_m2: p(10000, "m2", mr33("cl. 1 'อาคารขนาดใหญ่พิเศษ'; bylaw cl. 5(102)")) },
@@ -253,9 +261,9 @@ const toleranceDefaults = [
 ];
 
 // Rules with an evaluator in src/engine/rules/evaluators.ts.
-for (const r of rules) if (["R4", "R6", "R7", "R8", "R9", "R10", "R11", "R12"].includes(r.id)) r.impl = "implemented";
+for (const r of rules) if (["R4", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R17", "R18", "R19", "R26"].includes(r.id)) r.impl = "implemented";
 
-const file = { contractVersion: 1, zone: "Y.10", evaluatedBuildingTypes: CONDO, toleranceDefaults, areaMeasures, interpretations, rules };
+const file = { contractVersion: 2, zone: "Y.10", evaluatedBuildingTypes: CONDO, toleranceDefaults, areaMeasures, interpretations, rules };
 writeFileSync(process.argv[2], JSON.stringify(file, null, 2) + "\n");
 const v = {};
 for (const r of rules) for (const x of Object.values(r.params)) v[x.provenance.verification] = (v[x.provenance.verification] ?? 0) + 1;

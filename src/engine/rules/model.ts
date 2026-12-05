@@ -13,6 +13,7 @@ import type {
   Polygon,
   SiteInput,
 } from "../../contracts/engine";
+import { EndType, JoinType, inflatePathsD, type PathsD } from "clipper2-ts";
 import { difference, frameFor, gridArea, intersection, MAX_VERTICES, MIN_AREA_M2, offsetPlotEdges, ringProblems, union, type XY } from "../geom";
 
 export type Ring = XY[];
@@ -218,7 +219,11 @@ export const edge = (r: readonly P[], i: number): [P, P] => [r[i]!, r[(i + 1) % 
 
 /** Expand wildcard approximate inputs ("roads.*.width") to one id per site road. */
 export function expandApproximateInputs(list: readonly string[], site: SiteInput): string[] {
-  return list.flatMap((k) => (k.startsWith("roads.*.") ? site.roads.map((r) => k.replace("*", r.id)) : [k]));
+  return list.flatMap((k) =>
+    k === "roads.*.public"
+      ? site.roads.filter((r) => r.publicStatus === "unknown").map((r) => `roads.${r.id}.public`)
+      : k.startsWith("roads.*.") ? site.roads.map((r) => k.replace("*", r.id)) : [k],
+  );
 }
 
 const absTol = (m: { value: number | null; tolerance: { kind: string; value: number } }) =>
@@ -232,10 +237,61 @@ export function roadWidthAt(rd: SiteInput["roads"][number], ic: InputCase, readi
   return m.value + k * absTol(m);
 }
 
+/**
+ * Distance from the plot edge line to the road's FAR line, lower bound for the case: the v2
+ * offset (contracted by its tolerance; centreline-referenced offsets lose half the width) plus
+ * the width. Absent offset = abutting.
+ */
+export function farLineOffset(rd: SiteInput["roads"][number], W: number): number {
+  const o = rd.offsetFromPlotEdge;
+  if (!o || o.value === null) return W;
+  const lo = Math.max(0, o.value - absTol(o));
+  return rd.offsetReference === "centreline" ? Math.max(0, lo - W / 2) + W : lo + W;
+}
+
+/**
+ * Assumed crown bound for a road of UNKNOWN public status whose crown is unknown: rules.json
+ * toleranceDefaults entry "datums.roadCrown.unknownStatusRoad" (nominal 0 = site grade, +/- its
+ * value). Absent entry -> no assumption (the crown reading is Unknown).
+ */
+export const UNKNOWN_ROAD_CROWN_DEFAULT = "datums.roadCrown.unknownStatusRoad";
+export function assumedCrownTol(rf: { toleranceDefaults: { input: string; tolerance: { value: number } }[] }): number | null {
+  return rf.toleranceDefaults.find((d) => d.input === UNKNOWN_ROAD_CROWN_DEFAULT)?.tolerance.value ?? null;
+}
+
 /** Road crown above site grade at an input case; null = unknown. */
-export function crownAt(site: SiteInput, roadId: string, ic: InputCase): number | null {
+export function crownAt(site: SiteInput, roadId: string, ic: InputCase, assumedTol: number | null = null): number | null {
   const m = site.datums.roadCrownAboveSiteGrade[roadId];
+  const rd = site.roads.find((r) => r.id === roadId);
+  if ((!m || m.value === null) && rd?.publicStatus === "unknown" && assumedTol !== null)
+    return (ic.perturbations["datums.roadCrown"] ?? 0) * assumedTol;
   if (!m || m.value === null) return null;
   const k = ic.perturbations["datums.roadCrown"] ?? 0;
   return m.value + k * absTol(m);
 }
+
+/* --------------------------------------------- outward offsets and opening */
+
+
+/**
+ * Offset of a ring set by d metres (positive outward) with ROUND joins (Euclidean distance,
+ * the project's setback convention). Rules-only helper; uses the same pinned clipper2-ts build
+ * as geometry, shifted to a local origin for precision.
+ */
+export function offsetRound(rings: readonly Ring[], d: number): Ring[] {
+  if (rings.length === 0) return [];
+  const o = rings[0]![0]!;
+  const paths: PathsD = rings.map((r) => r.map(([x, y]) => ({ x: x - o[0], y: y - o[1] })));
+  const out = inflatePathsD(paths, d, JoinType.Round, EndType.Polygon, 2, 6, 0.01);
+  return out.map((p) => p.map((q) => [q.x + o[0], q.y + o[1]] as XY));
+}
+
+/** Holes of a clipper region, as filled rings. */
+export function holesOf(rings: readonly Ring[]): Ring[] {
+  const sa = (r: Ring) => r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]!; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+  if (rings.length === 0) return [];
+  const outerSign = Math.sign(sa(rings.reduce((a, r) => (Math.abs(sa(r)) > Math.abs(sa(a)) ? r : a))));
+  return rings.filter((r) => Math.sign(sa(r)) !== outerSign).map((r) => [...r].reverse());
+}
+
+export { difference, frameFor, intersection, union };

@@ -1,5 +1,5 @@
 {
- "contractVersion": 1,
+ "contractVersion": 2,
  "buildingType": "condominium",
  "frame": {
   "crs": "EPSG:32647-local",

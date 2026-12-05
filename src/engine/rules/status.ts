@@ -8,7 +8,7 @@ import type {
   RulesFile,
   Status,
 } from "../../contracts/engine";
-import { BUILDING_TYPES } from "../../contracts/engine";
+import { BUILDING_TYPES, contractVersion } from "../../contracts/engine";
 
 const severity: Record<Status, number> = { Fail: 3, Unknown: 2, Conditional: 1, Pass: 0 };
 
@@ -138,7 +138,7 @@ export function overallStatus(statuses: readonly Status[]): Status {
 /** Structural checks on rules.json; returns problems (empty = ok). */
 export function validateRulesFile(f: RulesFile): string[] {
   const problems: string[] = [];
-  if (f.contractVersion !== 1) problems.push(`contractVersion ${String(f.contractVersion)} != 1`);
+  if (f.contractVersion !== contractVersion) problems.push(`contractVersion ${String(f.contractVersion)} != ${contractVersion}`);
   const verif = new Set(["confirmed", "secondary", "unverified"]);
   const checkProv = (where: string, pr: LegalProvenance | null | undefined, nullable = false) => {
     if (pr == null) {

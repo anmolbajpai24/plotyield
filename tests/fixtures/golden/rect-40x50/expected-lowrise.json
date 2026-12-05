@@ -1,6 +1,6 @@
 {
  "fixture": "golden-lowrise on rect-40x50",
- "rulesJsonSha256AtAuthoring": "323f029ff3bb71b4b5a454127998cc6644a74d4d778941589fd0a726bb0dc2d2",
+ "rulesJsonSha256AtAuthoring": "53c22c64e0ad68b3a56f50cf2cf48266640c5cbb9c8c359a4629055ce53670dd",
  "statusPolicy": "Statuses expected once each rule's evaluator is implemented (RuleDef.impl != skeleton). Not-applicable rules: Pass when applicability is a design fact; Conditional when it rests on a non-confirmed legal threshold. Updates expected if ASA texts are later accepted as confirmed (Conditional -> Pass for R3, R8-R14, R25).",
  "overall": "Unknown",
  "inputCases": [
@@ -220,8 +220,8 @@
    "why": "Single building on the plot."
   },
   "R17": {
-   "status": "Pass",
-   "why": "No basement."
+   "status": "Conditional",
+   "why": "No basement; capped by its secondary sources (not-applicable cap policy still open)."
   },
   "R18": {
    "status": "Conditional",

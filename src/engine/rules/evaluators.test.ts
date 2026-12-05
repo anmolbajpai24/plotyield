@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DesignInput, FloorPlate, Polygon, SiteInput } from "../../contracts/engine";
-import { defaultSelection, engine } from "../index";
+import { defaultSelection, engine, rules } from "../index";
+import { assumedCrownTol } from "./model";
 import siteJson from "../../../tests/fixtures/golden/rect-40x50/site.json";
 import designJson from "../../../tests/fixtures/golden/rect-40x50/design-lowrise.json";
 
@@ -71,7 +72,7 @@ describe("envelope spec", () => {
     if ("errors" in env) throw new Error("rejected");
     expect(env.edgeSetbacks).toHaveLength(4 * 3);
     expect(env.edgeSetbacks.every((e) => e.distance_m === 6 && e.ruleId === "R10")).toBe(true);
-    expect(env.roadHeightPlanes).toEqual([{ roadId: "r1", ratio: 2, datum: "roadCrown", ruleId: "R11" }]);
+    expect(env.roadHeightPlanes).toEqual([{ roadId: "r1", ratio: 2, datum: "roadCrown", ruleId: "R11", widthUsed_m: 19, nearLineOffset_m: 0, lowerBy_m: 0.3 }]);
     expect(env.fireRing).toEqual({ width_m: 6, basementBelowAllowed: false, ruleId: "R14" });
     expect(env.status).toBe("Conditional"); // BCA sources secondary
   });
@@ -83,5 +84,45 @@ describe("envelope spec", () => {
     const s2: SiteInput = { ...site, roads: site.roads.map((r) => ({ ...r, edgeProvenance: { ...r.edgeProvenance, note: "ABUTMENT UNCERTAIN: 6 m gap to kerb" } })) };
     const e2 = engine.envelope(s2, defaultSelection());
     expect("errors" in e2 ? null : e2.status).toBe("Unknown");
+  });
+});
+
+describe("road of unknown public status (bounding cases)", () => {
+  // The lane's crown is unknown; without the approved rules.json crown bound the road-crown
+  // reading cannot be evaluated and R11 / the envelope are Unknown.
+  const withBound = assumedCrownTol(rules) !== null;
+  const expected = withBound ? "Conditional" : "Unknown";
+  const lane = (note = "ABUTMENT UNCERTAIN: service lane ~4.4 m outside the rear edge"): SiteInput["roads"][number] => ({
+    id: "r2", plotEdgeIndices: [2], width: { value: null, unit: "m", tolerance: { kind: "absolute", value: 1, unit: "m", basis: "rule-default" }, provenance: { source: "osm" } },
+    widthDefinition: "unknown", publicStatus: "unknown",
+    continuity: { value: null, unit: "m", tolerance: { kind: "absolute", value: 1, unit: "m", basis: "rule-default" }, provenance: { source: "osm" } },
+    edgeProvenance: { source: "osm", note },
+  });
+
+  it("a lane that would govern if public makes R11 Conditional (fails only in the public case), never Unknown", () => {
+    const s: SiteInput = { ...site, roads: [...site.roads, lane()] };
+    const r11 = rule(run(s, base), "R11");
+    expect(r11.status).toBe(expected);
+    if (withBound) expect(r11.governing?.inputCase).toMatch(/roads\.r2\.public:\+|nominal|all:\+/);
+  });
+
+  it("a lane far from the building that complies either way is still capped to Conditional", () => {
+    const low: DesignInput = { ...base, plates: base.plates.filter((p) => p.level <= 1), top: { value_m: 6.4, datum: "siteGrade" } };
+    const s: SiteInput = { ...site, roads: [...site.roads, lane()] };
+    const r11 = rule(run(s, low), "R11");
+    expect(r11.status).toBe(expected);
+    if (withBound) expect(r11.caps.join(" ")).toContain("r2");
+  });
+
+  it("the envelope includes the lane's plane and stays Conditional", () => {
+    const env = engine.envelope({ ...site, roads: [...site.roads, lane()] }, defaultSelection());
+    if ("errors" in env) throw new Error("rejected");
+    expect(env.roadHeightPlanes.map((p) => p.roadId)).toEqual(["r1", "r2"]);
+    expect(env.status).toBe(expected);
+  });
+
+  it("with a known lane crown the case pair applies regardless of the default", () => {
+    const s: SiteInput = { ...site, roads: [...site.roads, lane()], datums: { ...site.datums, roadCrownAboveSiteGrade: { ...site.datums.roadCrownAboveSiteGrade, r2: { value: 0.2, unit: "m", tolerance: { kind: "absolute", value: 0.1, unit: "m", basis: "user-declared" }, provenance: { source: "user-entered" } } } } };
+    expect(rule(run(s, base), "R11").status).toBe("Conditional");
   });
 });

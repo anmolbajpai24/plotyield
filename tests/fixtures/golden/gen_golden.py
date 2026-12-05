@@ -12,7 +12,7 @@ def meas(v, t, src="user-entered", note=SYN, unit="m"):
 R = lambda x0, y0, x1, y1: {"outer": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]}
 
 site = {
-  "contractVersion": 1,
+  "contractVersion": 2,
   "buildingType": "condominium",
   "frame": {"crs": "EPSG:32647-local", "origin": {"lat": 13.731, "lon": 100.565}, "originUtm": [669219.099, 1518525.231]},
   "plot": R(0, 0, 40, 50),
@@ -47,7 +47,7 @@ for L in range(7):
 plates.append({"id": "L7-roof", "level": 7, "polygon": R(17, 22, 23, 30), "bottom": {"value_m": 22.4, "datum": "siteGrade"},
                "floorToFloor_m": 3.0, "use": "roof-structure"})
 design = {
-  "contractVersion": 1, "id": "golden-lowrise", "label": "Golden 7-storey slab (synthetic)",
+  "contractVersion": 2, "id": "golden-lowrise", "label": "Golden 7-storey slab (synthetic)",
   "plates": plates, "basements": [], "parking": None, "fireRoute": None,
   "permeableGround": [R(0, 44, 40, 50), R(0, 8, 4, 44), R(36, 8, 40, 44)],
   "units": {"count": 112, "minUnitArea_m2": 50},
@@ -95,7 +95,7 @@ S = {"Pass": [], "Conditional": [], "Unknown": [], "Fail": []}
 expected_status = {
   "R1": "Pass", "R2": "Conditional", "R3": "Conditional", "R4": "Pass", "R5": "Pass", "R6": "Pass", "R7": "Pass",
   "R8": "Conditional", "R9": "Conditional", "R10": "Conditional", "R11": "Conditional", "R12": "Conditional",
-  "R13": "Conditional", "R14": "Conditional", "R15": "Unknown", "R16": "Pass", "R17": "Pass", "R18": "Conditional",
+  "R13": "Conditional", "R14": "Conditional", "R15": "Unknown", "R16": "Pass", "R17": "Conditional", "R18": "Conditional",
   "R19": "Conditional", "R20": "Unknown", "R21": "Unknown", "R22": "Unknown", "R23": "Unknown", "R24": "Conditional",
   "R25": "Conditional", "R26": "Conditional",
 }
@@ -116,7 +116,7 @@ why = {
   "R14": "Not applicable (not high-rise), applicability rests on a secondary source.",
   "R15": "General plan road-width clauses not yet reviewed (param null).",
   "R16": "Single building on the plot.",
-  "R17": "No basement.",
+  "R17": "No basement; capped by its secondary sources (not-applicable cap policy still open).",
   "R18": "Overlay absent is assumed for the synthetic site; source unverified.",
   "R19": "Overlay absent is assumed for the synthetic site; source unverified.",
   "R20": "68 spaces required; no physical layout -> Unknown ('Unverified: layout not established' after Mon 12:00). Gross area never counts.",

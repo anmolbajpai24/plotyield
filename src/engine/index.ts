@@ -18,7 +18,7 @@ import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL } from "../contracts/engi
 import type { BuildingType } from "../contracts/engine";
 import rulesJson from "./rules/rules.json";
 import { aggregateRule, interpretationKeys, overallStatus, standardInputCases, validateRulesFile } from "./rules/status";
-import { EVALUATORS } from "./rules/evaluators";
+import { EVALUATORS, R26_COMPONENTS } from "./rules/evaluators";
 import { buildEnvelope } from "./rules/envelope";
 import { expandApproximateInputs, areaOf, bcaFloorArea, footprintRings, openSpace, permeable, planGFA, plotAt, plotErrors } from "./rules/model";
 import type { AreaMeasureValue, GeometryFailure, InputCase, RuleDef } from "../contracts/engine";
@@ -84,8 +84,8 @@ function implementedResult(r: RuleDef, site: SiteInput, design: DesignInput, sel
   const keys = interpretationKeys(r, rules.interpretations, selection);
   const cases = standardInputCases(expandApproximateInputs(r.approximateInputs, site));
   const out = EVALUATORS[r.id]!({ site, design, rule: r, rulesFile: rules, keys, cases });
-  const disclosed = r.approximateInputs.includes("plot") ? [plotDisclosure(site)] : [];
-  const assumed = disclosed.filter((d) => d.provenance.source === "assumed").map((d) => d.input);
+  const disclosed = [...(r.approximateInputs.includes("plot") ? [plotDisclosure(site)] : []), ...(out.disclosed ?? [])];
+  const assumed = [...disclosed.filter((d) => d.provenance.source === "assumed").map((d) => d.input), ...(out.unverified ?? [])];
   const agg = aggregateRule(r, keys, cases, out.cases, narrowedQuestionSources(r, selection), assumed);
   return {
     ruleId: r.id,
@@ -163,6 +163,20 @@ export const engine: EngineApi = {
           ? implementedResult(r, site, design, selection)
           : skeletonResult(r.id),
     );
+    // R26: composite of its component rules (no own legal value, no own source cap).
+    const i26 = results.findIndex((x) => x.ruleId === "R26");
+    const r26 = rules.rules.find((x) => x.id === "R26")!;
+    if (i26 >= 0 && r26.buildingTypes.includes(t) && r26.impl !== "skeleton") {
+      const comps = results.filter((x) => (R26_COMPONENTS as readonly string[]).includes(x.ruleId));
+      const st = overallStatus(comps.map((x) => x.status));
+      results[i26] = {
+        ...results[i26]!,
+        status: st,
+        summary: `Worst of ${R26_COMPONENTS.join(", ")}: ${comps.filter((x) => x.status === st).map((x) => x.ruleId).join(", ")} ${st}`,
+        sources: comps.flatMap((x) => x.sources),
+        caps: [],
+      };
+    }
     const inputCases = standardInputCases(["plot"]);
     return {
       contractVersion,

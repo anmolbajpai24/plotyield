@@ -1,5 +1,7 @@
 /**
- * Bangkok Y.10 Condo Feasibility — shared engine contract, version 1 (DRAFT, not frozen).
+ * Bangkok Y.10 Condo Feasibility — shared engine contract, version 2 (DRAFT, not frozen).
+ * v2 (additive over v1 8c67f3b1): fire/ambulance bays, traffic features and vehicle entrances,
+ * non-abutting road offset, height-plane placement fields, unit mix. See src/contracts/V2-DRAFT.md.
  *
  * Owner: rules (gm-rules). Reviewers: director, ui, geometry, map.
  * Freeze rule (CLAUDE.md): all five agents "ack v1" the same SHA-256 of this file.
@@ -25,7 +27,7 @@
  *     re-wound or reshaped.
  */
 
-export const contractVersion = 1 as const;
+export const contractVersion = 2 as const;
 export type ContractVersion = typeof contractVersion;
 
 /* ============================================================== statuses */
@@ -229,6 +231,19 @@ export interface RoadFrontage {
   continuity: Measured & { reachesRoadName?: string; evidence?: string };
   /** Edge geometry source (where the road edge line came from). */
   edgeProvenance: InputProvenance;
+  /**
+   * v2. Gap between the plot edge(s) and this road's near boundary line, in metres. Absent = 0
+   * (abutting). Lets a road beyond a strip of other land be tested as the "nearest public road"
+   * for the height plane (MR55 cl. 44 / bylaw cl. 49) without being frontage for R3/R9/R13.
+   */
+  offsetFromPlotEdge?: Measured;
+  /**
+   * v2. What offsetFromPlotEdge is measured to. Absent = "near-boundary". Use "centreline" when
+   * the road's width is unknown: rules then bound the near line as offset - width/2 and the far
+   * line as offset + width/2 over the width bounds they test (width 0 if unknown), so the
+   * height-plane distance is never overstated.
+   */
+  offsetReference?: "near-boundary" | "centreline";
 }
 
 export interface Overlay<T> {
@@ -258,6 +273,16 @@ export interface SiteInput {
   };
   roads: RoadFrontage[];
   datums: DatumSet;
+  /** v2. Road features near the plot. Absent or state "unknown" -> R23 distance checks Unknown. */
+  /** v2. Points are in this site's LocalFrame (EPSG:32647-local metres). */
+  trafficFeatures?: {
+    state: "present" | "absent" | "unknown";
+    /** Start of the curve of a public junction (bylaw cl. 89: entrance >= 20 m away). */
+    junctionCurveStarts: { id: string; at: Vec2; tolerance: Tolerance; provenance: InputProvenance }[];
+    /** Foot of a bridge ramp (bylaw cl. 91: entrance >= 50 m away, not on the ramp). */
+    bridgeRampFeet: { id: string; at: Vec2; tolerance: Tolerance; provenance: InputProvenance }[];
+    provenance: InputProvenance;
+  };
   overlays: {
     aviationHeightLimit: Overlay<Height>; // datum MSL
     specialControlArea: Overlay<{ name: string; maxHeight?: Height }>;
@@ -464,10 +489,26 @@ export interface DesignInput {
   fireRoute: Polygon[] | null;
   /** Planted / water-permeable ground at grade. null = not modelled -> dependent rules Unknown. */
   permeableGround: Polygon[] | null;
-  units: { count: number | null; minUnitArea_m2: number | null };
+  units: {
+    count: number | null;
+    minUnitArea_m2: number | null;
+    /** v2. Unit sizes; lets "only units >= 60 m2" be counted. Absent -> that reading uses count (stricter). */
+    mix?: { area_m2: number; count: number }[];
+  };
   /** Highest point incl. roof structures, datum siteGrade. */
   top: Height;
   farBonusClaims: { kind: string; ratio: number; evidence: string | null }[];
+  /**
+   * v2. MR33 cl. 29/1. Absent or null -> the bay part of R14 is Unknown.
+   * applianceBays: open standing areas >= 3 x 10 m, not under any link bridge.
+   * ambulanceBay: >= 2.40 x 7 m, clear height >= 2.85 m, walk to the fire lift / exit <= 60 m.
+   */
+  fireAccess?: {
+    applianceBays: Polygon[];
+    ambulanceBay: { polygon: Polygon; clearHeight_m: number; walkToFireLift_m: number | null } | null;
+  } | null;
+  /** v2. Vehicle entrances on the plot boundary. Absent -> R23 Unknown. */
+  vehicleEntrances?: { id: string; roadId: string; centre: Vec2; width_m: number; twoWay: boolean }[];
 }
 
 /* ============================================================ rule defs */
@@ -583,7 +624,20 @@ export interface EnvelopeSpec {
   /** Openings-side minimum boundary distance (for faces with windows/balconies). */
   openingDistance_m: { value: number; ruleId: string } | null;
   /** Inclined height planes from a road: height <= ratio * horizontal distance from far road edge. */
-  roadHeightPlanes: { roadId: string; ratio: number; datum: "roadCrown"; ruleId: string }[];
+  roadHeightPlanes: {
+    roadId: string;
+    ratio: number;
+    datum: "roadCrown";
+    ruleId: string;
+    /** v2. Road width to use (the case bound; 0 for a road of unknown width). */
+    widthUsed_m?: number;
+    /** v2. Lower the plane by this much (site-grade reading of I-height-plane-datum, crown above grade). */
+    lowerBy_m?: number;
+    /** v2. Gap from the plot edge to the road's near line; far line = edge + nearLineOffset_m + widthUsed_m. */
+    nearLineOffset_m?: number;
+    /** v2. Road tested in a case pair because its public status is unknown. */
+    conditionalOnPublic?: boolean;
+  }[];
   /** Absolute caps, each in its own datum (never pre-converted). */
   heightCaps: { height: Height; ruleId: string }[];
   /** Fire-access ring width and whether basement may extend below it. */

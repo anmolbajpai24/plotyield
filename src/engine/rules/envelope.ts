@@ -8,7 +8,7 @@
  * satisfies the low-rise distances. evaluate() still checks each design against its own class.
  */
 import type { EnvelopeSpec, InterpretationSelection, RuleDef, RulesFile, SiteInput, Status } from "../../contracts/engine";
-import { plotAt } from "./model";
+import { assumedCrownTol, plotAt } from "./model";
 import { standardInputCases } from "./status";
 
 const num = (r: RuleDef | undefined, k: string): number | null => {
@@ -41,7 +41,7 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
   const hr = num(r10, "highRiseAllParts");
   const nEdges = site.plot.outer.length;
   const roadOfEdge = new Map<number, SiteInput["roads"][number]>();
-  for (const rd of site.roads) for (const e of rd.plotEdgeIndices) roadOfEdge.set(e, rd);
+  for (const rd of site.roads) if (rd.publicStatus === "public") for (const e of rd.plotEdgeIndices) roadOfEdge.set(e, rd);
 
   const edgeSetbacks: EnvelopeSpec["edgeSetbacks"] = [];
   for (const ic of standardInputCases(["plot"])) {
@@ -81,16 +81,45 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
 
   const roadHeightPlanes: EnvelopeSpec["roadHeightPlanes"] = [];
   const ratio = num(r11, "ratio");
+  const dsel = selection["I-height-plane-datum"] ?? rf.interpretations.find((q) => q.id === "I-height-plane-datum")?.defaultApplicable ?? [];
+  /** v2 placement: worst width bound, contracted gap, and the site-grade reading's lowering. */
+  const placement = (rd: SiteInput["roads"][number]) => {
+    const w = rd.width.value === null ? 0 : Math.max(0, rd.width.value - (rd.width.tolerance.kind === "absolute" ? rd.width.tolerance.value : rd.width.value * rd.width.tolerance.value));
+    const o = rd.offsetFromPlotEdge;
+    const gap = !o || o.value === null ? 0 : Math.max(0, o.value - (o.tolerance.kind === "absolute" ? o.tolerance.value : Math.abs(o.value) * o.tolerance.value) - (rd.offsetReference === "centreline" ? w / 2 : 0));
+    // Strictest over the applicable datum readings and the crown's low bound (plane applies at
+    // z - crown + lowerBy_m): site-grade reading -> lowerBy = crown; road-crown reading at its
+    // lowest bound -> lowerBy = tolerance. A null crown on an unknown-status road uses the
+    // rules.json assumed bound around site grade (crown 0 for geometry); otherwise no lowerBy.
+    const c = site.datums.roadCrownAboveSiteGrade[rd.id];
+    const known = c && c.value !== null;
+    const assumed = !known && rd.publicStatus === "unknown" ? assumedCrownTol(rf) : null;
+    if (!known && assumed === null) return { widthUsed_m: w, nearLineOffset_m: gap };
+    const crown = known ? c!.value! : 0;
+    const ct = known ? (c!.tolerance.kind === "absolute" ? c!.tolerance.value : Math.abs(crown) * c!.tolerance.value) : assumed!;
+    const lowerBy = Math.max(dsel.includes("siteGrade") ? crown : -Infinity, dsel.includes("roadCrown") ? ct : -Infinity);
+    return { widthUsed_m: w, nearLineOffset_m: gap, lowerBy_m: Number.isFinite(lowerBy) ? lowerBy : 0 };
+  };
   for (const rd of site.roads) {
     if (ratio === null || rd.publicStatus !== "public") continue;
-    roadHeightPlanes.push({ roadId: rd.id, ratio, datum: "roadCrown", ruleId: "R11" });
+    roadHeightPlanes.push({ roadId: rd.id, ratio, datum: "roadCrown", ruleId: "R11", ...placement(rd) });
     const c = site.datums.roadCrownAboveSiteGrade[rd.id];
     if (!c || c.value === null) {
       worst.push("Unknown");
       notes.push(`Road ${rd.id}: road crown level relative to site grade unknown; the plane cannot be placed.`);
     }
   }
-  const dsel = selection["I-height-plane-datum"] ?? rf.interpretations.find((q) => q.id === "I-height-plane-datum")?.defaultApplicable ?? [];
+  for (const rd of site.roads.filter((r) => r.publicStatus === "unknown" && r.plotEdgeIndices.length > 0)) {
+    if (ratio !== null) roadHeightPlanes.push({ roadId: rd.id, ratio, datum: "roadCrown", ruleId: "R11", ...placement(rd), conditionalOnPublic: true });
+    const cr = site.datums.roadCrownAboveSiteGrade[rd.id];
+    if ((!cr || cr.value === null) && assumedCrownTol(rf) === null) {
+      worst.push("Unknown");
+      notes.push(`Road ${rd.id}: public status and crown level unknown, and no assumed crown bound is approved; the plane cannot be placed.`);
+    }
+    notes.push(
+      `Road ${rd.id}: public status unverified. Its plane is included at the most restrictive plausible position: abutting its edge(s), width ${rd.width.value ?? "0 (unknown)"} m, crown ${site.datums.roadCrownAboveSiteGrade[rd.id]?.value ?? "at site grade (unknown)"}. R11 is checked with and without it and capped to Conditional.`,
+    );
+  }
   if (dsel.includes("siteGrade"))
     notes.push(
       "I-height-plane-datum includes the site-grade reading: where the road crown is above site grade, lower each plane by that offset (plus its tolerance). evaluate() checks R11 under both readings.",
