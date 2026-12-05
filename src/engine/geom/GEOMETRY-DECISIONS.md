@@ -173,3 +173,27 @@ Interface agreed with rules on 2026-12-06; no contract change. Every legal value
   - irregular-01, entrance on each of its 9 edges: 42–55 stalls, all valid.
   - neck-01, every edge: valid or empty.
   - Every packed layout is re-validated in tests. Three layouts (rect, irregular-01 edges 4 and 8) were re-checked independently in Shapely (`reference/shapely/parking/check_layouts.py`), with 0 issues.
+
+## G-10 Massing operations (`massing.ts`, `envelopeSectioner`)
+
+The split was agreed on 2026-12-06 (director, rules). Rules' generators in `src/engine/designs` own each concept, its parameters and its meaning. Geometry supplies pure "what fits where" operations.
+
+- **`envelopeSectioner(EnvelopeInput)`** returns `{ complete, unplaced[], capTop_m, at(z) }`.
+  - `at(z)` is the buildable section at height z above site grade, under every placed, enabled constraint, cached by z.
+  - It is the same evaluator as `computeEnvelope`. Each band's area equals `at(band.top_m)` to 1e-6 m² (tested).
+  - `complete: false` says a constraint was NOT PLACED, so a mass fitted to this section may still break it. Rules must not Pass such a design.
+- **`fitRect(region, {depth_m, minLength_m, maxLength_m?, anglesDeg?, near?, stepM?})`** returns the longest rectangle of the given depth inside the region (holes allowed).
+  - Default orientations are the region's four longest edge directions. Depth positions are scanned every 0.5 m, plus the far edge and the `near` point.
+  - Lengths are exact within each scanned band (an x-projection of the blocked area).
+  - Ties go to the centre nearest `near`.
+- **`stackPlates(sectioner, {footprint, storeys[], mode, minPlateArea_m2?, roofExtra_m?, base_m?})`**:
+  - Each storey's plate is tested against the section at its **top + roofExtra_m**, so the whole storey and any roof structure above it are inside (sections only narrow with height). This is conservative: every storey is tested as if it were the last.
+  - `stop` keeps the plate unchanged and stops at the first misfit, giving a prismatic tower.
+  - `clip` intersects each plate with its section, giving a stepped mass. It stops below `minPlateArea_m2`, or if clipping would leave a hole, because the contract's Polygon cannot carry a courtyard.
+- **`placeCore(plates, w, d, near?)`**: a w × d rectangle inside every given plate, nearest the centroid. Pass the smallest plates.
+- **`placeRamp(plot, point, inward, width, length)`**: a straight ramp footprint from a boundary point, with its foot and whether it stays on the plot. The slope and length come from rules' limits, and the validator checks the result.
+- **Existing operations generators also use:**
+  - `setbackZone` / `uniformSetbackZone` (inset footprint; a basement inset to the fire-route width keeps the basement out from under the fire route);
+  - `boundaryBand` (the fire route as simple pieces, for `DesignInput.fireRoute`);
+  - `differencePieces` and `intersectPieces`;
+  - `packParking` (G-9).

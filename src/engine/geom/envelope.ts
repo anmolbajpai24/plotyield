@@ -333,3 +333,41 @@ function compute(input: EnvelopeInput, sliceM: number): EnvelopeResult {
     notes,
   };
 }
+
+/** Cross-sections of the enabled envelope, for massing (GEOMETRY-DECISIONS.md, G-10). */
+export interface EnvelopeSectioner {
+  /** false if any constraint is NOT PLACED: a mass fitted here may still break it. */
+  complete: boolean;
+  unplaced: { key: string; reason: string }[];
+  /** Lowest placed, enabled height cap above siteGrade; null if none. */
+  capTop_m: number | null;
+  /** Buildable cross-section at height z above siteGrade under every placed, enabled constraint. */
+  at(z_m: number): { ok: true; pieces: Ring[] } | { ok: false; error: GeomError };
+}
+
+export function envelopeSectioner(input: EnvelopeInput): EnvelopeSectioner {
+  const all = buildConstraints(input);
+  const isEnabled = (c: Constraint) => !input.enabled || input.enabled.has(c.key);
+  const used = all.filter((c) => !c.unknownReason && isEnabled(c));
+  const ev = new Evaluator(input.ring);
+  const caps = used.map((c) => c.cap).filter((c): c is number => c !== null);
+  const memo = new Map<number, Ring[]>();
+  return {
+    complete: all.every((c) => !c.unknownReason),
+    unplaced: all.filter((c) => c.unknownReason).map((c) => ({ key: c.key, reason: c.unknownReason! })),
+    capTop_m: caps.length ? Math.min(...caps) : null,
+    at(z) {
+      const k = Math.round(z * 1e6);
+      const hit = memo.get(k);
+      if (hit) return { ok: true, pieces: hit };
+      try {
+        const pieces = used.length ? ev.footprint(used, z) : [input.ring.map(([x, y]) => [x, y] as XY)];
+        memo.set(k, pieces);
+        return { ok: true, pieces };
+      } catch (e) {
+        if (e instanceof GeometryFailure) return { ok: false, error: e.error };
+        throw e;
+      }
+    },
+  };
+}

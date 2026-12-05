@@ -54,3 +54,18 @@ export {
   type ValidateParkingInput,
 } from './parking/validate';
 export { packParking, type PackInput, type PackAccess, type PackResult } from './parking/pack';
+export { envelopeSectioner, type EnvelopeSectioner } from './envelope';
+export {
+  fitRect,
+  stackPlates,
+  placeCore,
+  placeRamp,
+  isInside,
+  MASSING_AREA_EPS_M2,
+  type FitRectOptions,
+  type FitRect,
+  type StackOptions,
+  type StackedLevel,
+  type StackResult,
+} from './massing';
+export { freeIntervalsX, freeIntervalsY, type Interval } from './strips';
