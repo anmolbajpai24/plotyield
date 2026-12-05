@@ -88,7 +88,7 @@ All distances come from rules (EnvelopeSpec). None are hard-coded here.
   - If an edge is listed more than once, the largest distance governs.
   - The result may be several pieces, or none.
   - **Construction:** flat-ended strips plus one disc per corner, sized to the larger of its two edges' distances. That is the same set as round-ended strips, but without two out-of-phase arcs at each corner.
-- **Conservative discretisation.** Strips grow by `ARC_TOLERANCE_M` (20 µm) plus 2 µm of grid allowance. Every output vertex is therefore at least `d` from the boundary (tested), and the zone is at most about 0.003 m² smaller than the exact one on these plots. It is never larger than the exact zone.
+- **Conservative discretisation.** Corner discs grow by `ARC_TOLERANCE_M` (0.5 mm, raised from 20 µm for speed; a test keeps it ≤ 1 mm) plus 2 µm of grid allowance; straight strips grow by the 2 µm only. Every output vertex is therefore at least `d` from the boundary (tested). A setback zone is at most about 0.0034 m² smaller than the exact one on these plots and never larger. A boundary band comes out at most about 0.0022 m² larger, which is also the conservative direction because it removes more.
 - **`boundaryBand(ring, w)`**: the band within `w` of the boundary, for example a fire ring, returned as simple pieces that tile it exactly.
   - `per-edge`: one piece per edge, cut along the corner bisectors. Used whenever possible.
   - `split`: otherwise, north-south slab cuts through each inner area.
@@ -105,8 +105,35 @@ All distances come from rules (EnvelopeSpec). None are hard-coded here.
 
 | Plot | Setback zones \|Δ\| m² | Bands \|Δ\| m² | Height planes \|Δ\| m² |
 |---|---|---|---|
-| irregular-01 | 2.9e-3, 2.8e-3 | 9.1e-5 (3 m), 1.2e-4 (6 m), per-edge | ≤ 2.4e-5 (h 20/30/45) |
-| irregular-02 | 2.8e-3, 2.5e-3 | 2.8e-3, 2.3e-3, split (0.40 m edge) | ≤ 2.1e-5 |
-| neck-01 | 1.4e-3 (2 pieces), 2.8e-3 (3 pieces) | 4.8e-5 (per-edge), 1.4e-3 (split, 3 pieces) | ≤ 3.0e-5 (two roads) |
+| irregular-01 | 2.5e-3, 3.4e-3 | 1.1e-3 (3 m), 2.1e-3 (6 m), per-edge | ≤ 2.4e-5 (h 20/30/45) |
+| irregular-02 | 5.0e-4, 2.0e-3 | 4.9e-4, 5.4e-4, split (0.40 m edge) | ≤ 2.1e-5 |
+| neck-01 | 6.7e-4 (2 pieces), 1.4e-3 (3 pieces) | 5.5e-4 (per-edge), 6.8e-4 (split, 3 pieces) | ≤ 3.0e-5 (two roads) |
+
+Measured 2026-12-06 with `ARC_TOLERANCE_M` = 0.5 mm (the zones test logs these lines on every run).
 
 The reference is Shapely `LineString.buffer(d, quad_segs=1024)` unions, and a flat-capped buffer of the far road line. Scenario parameters are in `tests/fixtures/plots/zone-scenarios.json`; they are test values, not rule values.
+
+## G-8 3D envelope (`envelope.ts`, contract v2 EnvelopeSpec)
+
+`computeEnvelope(input)` stacks horizontal bands and reports, for each constraint, what it removes. It does geometry only: rules assigns every status.
+
+- **Inputs come resolved for one input case.** Rules (or ui) passes the case's plot ring, the EnvelopeSpec, and each road's width and its crown height above site grade (`null` = unknown). `edgeSetbacks` rows are filtered by `inputCase` (default `nominal`).
+- **Constraints.** Each constraint is keyed `${kind}:${ruleId}`, with kind ∈ `setback | heightPlane | heightCap | fireRing` (the key format was agreed with ui and map).
+  - Spec rows sharing a ruleId and kind form one constraint, for example one rule's planes from two roads.
+  - `openingDistance_m` becomes a uniform setback on every edge.
+  - `fireRing` becomes a uniform `width_m` band on every edge, removed from the buildable footprint at every height. Whether a basement may go under it is rules' question; geometry only draws the band.
+- **Datums are never assumed.** A plane or cap whose datum offset is unknown is **not placed**: it is left out of every envelope, given an `unknownReason`, and `complete` becomes false. An offset of 0 is never substituted.
+  - Heights are metres above site grade.
+  - An MSL cap needs `siteGradeAboveMSL_m`. A road-crown cap needs that road's crown.
+- **Height planes (v2 fields).** The plane rises at `ratio` from the far road line, taken as a full line. The far line is the plot edge + `nearLineOffset_m` + width, where the width is `widthUsed_m` if rules gives it, otherwise `site.roads` width (unknown → not placed).
+  - The datum mode `stricter` (the default) starts the plane at min(crown, site grade). `roadCrown` and `siteGrade` each pin one reading.
+  - In `stricter` mode, `lowerBy_m` lowers the plane below the crown, so offset = crown − lowerBy_m. This needs a known crown.
+  - A `conditionalOnPublic` plane is drawn (the stricter reading) and flagged, so the UI labels it "if public". If its crown is unknown, it is placed at the site-grade reading with a note, as rules ruled. That reading is stricter whenever the crown is above grade.
+- **Bands.** A break falls every `sliceM` (default 3 m) and exactly at each placed cap. Each band's footprint is the cross-section at the band's **top**. Planes only tighten with height, so the stack never exceeds the true envelope.
+- **Prism and volumes.** The prism top is the height where the placed non-cap constraints leave nothing. If they never close within `MAX_HEIGHT_M` (500 m), the highest placed cap is used instead; if there is no cap either, volumes are null. Using the lowest cap would make every cap remove nothing.
+  - `volumeRemovedAlone_m3`: prism minus the envelope with only this constraint.
+  - `volumeRemovedUnique_m3`: envelope(all placed but this) − envelope(all placed). This is what switching it off would gain.
+  - `removedBands`: what the constraint alone removes, banded, with identical adjacent cuts merged.
+  - Removals ignore `enabled`, which affects only the drawn `bands`.
+- **Speed.** Zones are cached by their per-edge distance vector. The envelope tests take about 30 ms once warm. Timing is reported only with `PERF=1`, never asserted.
+- **Evidence.** The scenario `env-01` matches the band areas against Shapely (`reference/shapely/compare.py`, `envelope` section). Tests also cover the safeguards: an unknown crown is not placed; `stricter` ≤ either reading; enabled vs removals; v2 `widthUsed_m` precedence, `nearLineOffset_m`, `lowerBy_m` and `conditionalOnPublic`.

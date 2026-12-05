@@ -76,3 +76,34 @@ describe('envelope safeguards', () => {
     expect(off.removals.map((x) => x.volumeRemovedAlone_m3)).toEqual(all.removals.map((x) => x.volumeRemovedAlone_m3));
   });
 });
+
+describe('contract v2 plane fields', () => {
+  const plane = (extra: object) => ({ ...base, spec: { ...scn.spec, roadHeightPlanes: [{ ...scn.spec.roadHeightPlanes[0], ...extra }] } });
+  const vol = (i: EnvelopeInput) => { const r = computeEnvelope(i); return r.ok ? r.envelopeVolume_m3! : NaN; };
+
+  it('widthUsed_m + nearLineOffset_m replace the site width: far line = edge + offset + width', () => {
+    // site width 10; v2 width 6 + offset 4 must equal site width 10.
+    expect(vol(plane({ widthUsed_m: 6, nearLineOffset_m: 4 }))).toBeCloseTo(vol(base), 6);
+    expect(vol(plane({ widthUsed_m: 4 }))).toBeLessThan(vol(base)); // narrower road = stricter plane
+  });
+
+  it('lowerBy_m is relative to the crown plane: z − crown + lowerBy', () => {
+    // crown 0.3: lowerBy 0.3 = site-grade reading (offset 0) = today's stricter result.
+    expect(vol(plane({ lowerBy_m: 0.3 }))).toBeCloseTo(vol(base), 6);
+    expect(vol(plane({ lowerBy_m: 2.3 }))).toBeLessThan(vol(base)); // lowered 2 m more = stricter
+  });
+
+  it('crown unknown: NOT PLACED, unless conditionalOnPublic (rules: site-grade reading, with a note)', () => {
+    const roads = [{ ...scn.roads[0], crownAboveSiteGrade_m: null }];
+    const a = computeEnvelope({ ...plane({ lowerBy_m: 0.3 }), roads });
+    const b = computeEnvelope({ ...plane({ conditionalOnPublic: true }), roads });
+    expect(a.ok && a.removals.find((x) => x.key === 'heightPlane:R11')!.unknownReason).toMatch(/crown/);
+    expect(b.ok).toBe(true);
+    if (!b.ok) return;
+    const rb = b.removals.find((x) => x.key === 'heightPlane:R11')!;
+    expect(rb.unknownReason).toBeUndefined();
+    expect(rb.conditionalOnPublic).toBe(true);
+    expect(rb.notes?.[0]).toMatch(/site-grade reading/);
+  });
+});
+

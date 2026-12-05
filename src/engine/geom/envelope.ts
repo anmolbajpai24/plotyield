@@ -75,6 +75,10 @@ export interface EnvelopeRemoval {
   /** What this constraint alone removes, banded like `bands` (bands with identical cut merged). */
   removedBands: { base_m: number; top_m: number; pieces: Ring[] }[];
   unknownReason?: string;
+  /** v2: at least one plane is for a road of unknown public status; drawn (stricter), label "if public". */
+  conditionalOnPublic?: boolean;
+  /** Placement notes, e.g. a reading chosen by rules for an unknown value. */
+  notes?: string[];
 }
 
 export interface EnvelopeResult {
@@ -104,6 +108,8 @@ interface Constraint {
   planes: RoadPlane[];
   cap: number | null;
   unknownReason?: string;
+  conditionalOnPublic?: boolean;
+  notes: string[];
 }
 
 function buildConstraints(input: EnvelopeInput): Constraint[] {
@@ -115,7 +121,7 @@ function buildConstraints(input: EnvelopeInput): Constraint[] {
   const get = (kind: ConstraintKind, ruleId: string) => {
     const key = `${kind}:${ruleId}`;
     let c = map.get(key);
-    if (!c) map.set(key, (c = { key, ruleId, kind, distances: [], planes: [], cap: null }));
+    if (!c) map.set(key, (c = { key, ruleId, kind, distances: [], planes: [], cap: null, notes: [] }));
     return c;
   };
   const unplace = (c: Constraint, why: string) => { c.unknownReason = c.unknownReason ? `${c.unknownReason}; ${why}` : why; };
@@ -131,15 +137,29 @@ function buildConstraints(input: EnvelopeInput): Constraint[] {
   }
   for (const p of spec.roadHeightPlanes) {
     const c = get('heightPlane', p.ruleId);
+    if (p.conditionalOnPublic) c.conditionalOnPublic = true;
     const road = input.roads.find((r) => r.id === p.roadId);
     if (!road) { unplace(c, `road ${p.roadId} not in site.roads`); continue; }
-    if (road.width_m === null) { unplace(c, `road ${p.roadId} width unknown`); continue; }
+    // v2: rules' widthUsed_m (case bound; 0 if unknown) wins over site.roads; far line = edge + nearLineOffset + width.
+    const width = p.widthUsed_m ?? road.width_m;
+    if (width === null) { unplace(c, `road ${p.roadId} width unknown`); continue; }
+    const roadWidthM = (p.nearLineOffset_m ?? 0) + width;
+    // Plane zero above siteGrade: it applies at (z − offset).
     let offset = 0;
-    if (datumMode !== 'siteGrade') {
-      if (road.crownAboveSiteGrade_m === null) { unplace(c, `road ${p.roadId} crown height above site grade unknown`); continue; }
-      offset = datumMode === 'roadCrown' ? road.crownAboveSiteGrade_m : Math.min(road.crownAboveSiteGrade_m, 0);
+    const crown = road.crownAboveSiteGrade_m;
+    if (datumMode === 'stricter' && p.lowerBy_m !== undefined) {
+      // v2: lowerBy_m is relative to the road-crown plane: applies at z − crown + lowerBy_m.
+      if (crown === null) { unplace(c, `road ${p.roadId} crown height above site grade unknown`); continue; }
+      offset = crown - p.lowerBy_m;
+    } else if (datumMode !== 'siteGrade') {
+      if (crown === null) {
+        if (datumMode === 'stricter' && p.conditionalOnPublic) {
+          // Rules' call (v2): an unknown-status road with unknown crown is placed at the site-grade reading.
+          c.notes.push(`road ${p.roadId}: crown unknown, placed at the site-grade reading (rules' ruling for conditional roads); the crown reading could be stricter if the crown is below grade.`);
+        } else { unplace(c, `road ${p.roadId} crown height above site grade unknown`); continue; }
+      } else offset = datumMode === 'roadCrown' ? crown : Math.min(crown, 0);
     }
-    c.planes.push({ edgeIndices: road.edgeIndices, roadWidthM: road.width_m, ratio: p.ratio, heightOffsetM: offset });
+    c.planes.push({ edgeIndices: road.edgeIndices, roadWidthM, ratio: p.ratio, heightOffsetM: offset });
   }
   for (const h of spec.heightCaps) {
     const c = get('heightCap', h.ruleId);
@@ -262,7 +282,11 @@ function compute(input: EnvelopeInput, sliceM: number): EnvelopeResult {
 
   const fullVolume = volumeOf(placed, prismTop);
   const removals: EnvelopeRemoval[] = all.map((c) => {
-    const base = { key: c.key, ruleId: c.ruleId, kind: c.kind, enabled: isEnabled(c) };
+    const base = {
+      key: c.key, ruleId: c.ruleId, kind: c.kind, enabled: isEnabled(c),
+      ...(c.conditionalOnPublic ? { conditionalOnPublic: true } : {}),
+      ...(c.notes.length ? { notes: c.notes } : {}),
+    };
     if (c.unknownReason)
       return { ...base, footprintRemovedAtGrade_m2: null, volumeRemovedAlone_m3: null, volumeRemovedUnique_m3: null, removedBands: [], unknownReason: c.unknownReason };
     const alone = [c];
