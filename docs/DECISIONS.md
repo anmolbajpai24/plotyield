@@ -41,6 +41,7 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
   - geometry: geometry section unchanged from the reviewed 24be619e; geom tests 61/61.
   - map: re-hashed; no change to RoadFrontage, LocalFrame, Polygon or provenance.
   - ui: consumes it cleanly; tsc exit 0, vitest 90/90, Playwright 4/4 locally and against production while signed out.
+- Committed in git as **20b5c67** (blob e289e05). `git show 20b5c67:src/contracts/engine.ts | sha256sum` = 8c67f3b1…, verified by the director. `.gitattributes` eol=lf (3933348) keeps the hash stable on Windows checkouts.
 - Any change from here is v2, following the CLAUDE.md process: rules sends the diff and reason to all owners, increments `contractVersion`, the director logs it, and every owner acks.
 
 ## User decisions, Sun 6 Dec ~02:45 IST
