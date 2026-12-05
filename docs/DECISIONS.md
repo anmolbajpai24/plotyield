@@ -36,12 +36,14 @@ Each entry is a source decision. What a field means legally belongs to rules and
 - **Provisional showcase site: A, Sukhumvit / Soi 53 (SKV53, OSM way/303716617, Y.10 ย.๑๐-๔)**, chosen by the user. Final confirmation waits until Phase 2 has two acceptable designs (CLAUDE.md). B stays the fallback.
 - **Design guidance for A (from rules):** keep the tall mass in the Sukhumvit half, with its nearest road unambiguous by more than the tolerance, and keep the Soi 53 side low.
 - **Interpretation defaults approved by the user:** add `I-height-plane-road` (nearest-to-building / nearest-to-point) and `I-wider-road-relaxation` (applies / not-applied), both with BOTH options applicable by default, so the stricter reading governs. Narrowing to one reading is a disclosed user choice.
+- **Interpretation defaults approved retroactively by the user:** `I-height-plane-datum`, `I-parking-unit-count` and `I-parking-floor-area`, each with ALL options applicable by default.
 - **Contract v2:** the director has authorised rules to draft one additive bump covering R14 (fire-appliance and ambulance bays, MR33 cl.29/1) and R23 (junction and bridge-ramp positions, bylaw cl.89/91). Target: frozen before Phase 2a at 20:00.
 
 ## Rules decisions, Phase 1 (owner: rules; recorded by director)
 
 - **Setback distance convention:** Euclidean distance to the boundary segments, so reflex corners are rounded, not squared. Basis: MR33 cl.4 and bylaw cl.50 and 54 state a distance "ห่างจากแนวเขต … ไม่น้อยกว่า X เมตร" from the boundary line itself. A squared corner has no textual basis, so this is not offered as an interpretation option. Effect: about 7.7 m² per 270° corner at 6 m (rules, f02ec3a; geometry asked).
 - **R11 height plane:** v1 enforces 2 × the distance to the far side of the nearest public road, under both datum readings. The MR55 cl.45–46 wider-road relaxation is not yet applied. That is stricter than the law and so conservative, but it matters for site A's Soi 53 side.
+- **Roads of unknown public status (rules, adopted from a director proposal):** these are evaluated as a case pair, `roads.<id>.public`. In one case the road is not public and ignored. In the other it is public at its most restrictive plausible position: abutting, width 0 if unknown, crown at site grade if unknown. R11 must comply in both cases and is still capped to Conditional with the cap "publicStatus unverified". The envelope includes that road's plane, with a note. This applies to SKV53's OSM service lane (way/607897971) at edge 0. In v1 the lane is placed at the plot edge; v2's `offsetFromPlotEdge` restores the real gap of about 4.4 m. Status is never inferred as private from absence in the BMA register.
 - **R10 openings:** wall openings are assumed present, giving the stricter 2/3 m distances below the high-rise regime.
 
 ## Contract history
