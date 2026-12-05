@@ -1,4 +1,4 @@
-import { contractVersion, type GeometryError, type InterpretationSelection, type LegalProvenance, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
+import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type GeometryFailure, type InterpretationSelection, type LegalProvenance, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
 import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
 import { formatInputSource, formatMeasured, formatTolerance, toChecklistRow } from './format';
@@ -38,27 +38,46 @@ function legalSources(ruleId: string): LegalProvenance[] {
   return out;
 }
 
-/** Every rule, Unknown, with the reason it cannot be decided yet and its sources disclosed. */
-function catalogue(reason: string): RuleResult[] {
-  return rules.rules.map((r) => ({
+/** Types this rule's encoding has been reviewed for (rules.json). */
+const ruleTypes = (r: (typeof rules.rules)[number]): BuildingType[] => r.buildingTypes;
+
+export function isTypeEvaluated(type: BuildingType): boolean {
+  return rules.evaluatedBuildingTypes.includes(type);
+}
+
+/**
+ * Every rule, Unknown, with the reason it cannot be decided yet and its sources disclosed.
+ * A rule not reviewed for the chosen building type says so (contract NOT_EVALUATED_FOR_TYPE_LABEL).
+ */
+function catalogue(reason: string, type: BuildingType): RuleResult[] {
+  return rules.rules.map((r) => {
+    const reviewed = ruleTypes(r).includes(type);
+    return {
     ruleId: r.id,
     title: r.title,
-    status: 'Unknown',
-    summary: reason,
+    status: 'Unknown' as const,
+    ...(reviewed ? {} : { displayLabel: NOT_EVALUATED_FOR_TYPE_LABEL }),
+    summary: reviewed ? reason : `${NOT_EVALUATED_FOR_TYPE_LABEL}: this rule has only been encoded for ${ruleTypes(r).join(', ')}.`,
     cases: [],
     missingInputs: [],
     sources: legalSources(r.id),
     inputsDisclosed: [],
     caps: [],
-  }));
+    };
+  });
 }
 
-function runEngine(site: SiteInput | null, selection: InterpretationSelection, blockers: string[]): { results: RuleResult[]; errors: string[] } {
-  if (!site) return { results: catalogue(`Not evaluated: ${blockers[0] ?? 'site incomplete'}`), errors: [] };
+function runEngine(
+  site: SiteInput | null,
+  type: BuildingType,
+  selection: InterpretationSelection,
+  blockers: string[],
+): { results: RuleResult[]; errors: string[] } {
+  if (!site) return { results: catalogue(`Not evaluated: ${blockers[0] ?? 'site incomplete'}`, type), errors: [] };
   const env = engine.envelope(site, selection);
-  const rejected = (env as { error?: GeometryError }).error;
-  if (rejected) return { results: catalogue('Not evaluated: the plot geometry was rejected.'), errors: [rejected.message] };
-  return { results: catalogue('No design to check yet. Envelope and concept designs arrive in Phase 1.'), errors: [] };
+  const failure = (env as Partial<GeometryFailure>).errors;
+  if (failure) return { results: catalogue('Not evaluated: the plot geometry was rejected.', type), errors: failure.map((e) => e.message) };
+  return { results: catalogue('No design to check yet. Envelope and concept designs arrive in Phase 1.', type), errors: [] };
 }
 
 const notChecked = <T,>(): Overlay<T> => ({ state: 'unknown', provenance: { source: 'assumed', note: 'not checked' } });
@@ -68,6 +87,7 @@ export function toSiteInput(d: SiteDraft): SiteInput | null {
   if (!d.frame || !d.plot || !d.plotTolerance || !d.plotProvenance || !d.zone || d.zone.code === null) return null;
   return {
     contractVersion,
+    buildingType: d.buildingType,
     frame: d.frame,
     plot: d.plot,
     plotTolerance: d.plotTolerance,
@@ -103,6 +123,13 @@ function zoneValue(z: NonNullable<SiteDraft['zone']>): string {
 
 function disclose(site: SiteDraft, selection: InterpretationSelection): InputDisclosure[] {
   const out: InputDisclosure[] = [];
+  out.push({
+    id: 'buildingType',
+    label: 'Building type',
+    value: isTypeEvaluated(site.buildingType) ? site.buildingType : `${site.buildingType} (partial check: not every rule is encoded for this type)`,
+    source: 'User choice',
+    tolerance: 'n/a',
+  });
   if (site.plot) {
     out.push({
       id: 'plot',
@@ -162,7 +189,7 @@ export function evaluate(site: SiteDraft, userSelection: InterpretationSelection
   const geomErrors = plotGeometryErrors(site).map((e) => `Plot rejected: ${e.message}`);
   const inputErrors = [...geomErrors, ...validateDraft(site)];
   const siteInput = geomErrors.length > 0 ? null : toSiteInput(site);
-  const { results, errors } = runEngine(siteInput, effectiveSelection(userSelection), inputErrors);
+  const { results, errors } = runEngine(siteInput, site.buildingType, effectiveSelection(userSelection), inputErrors);
   return {
     contractVersion: `v${contractVersion} (draft)`,
     engine: 'connected',

@@ -47,3 +47,14 @@ test('map mounts in the viewport and exposes its draw controls', async ({ page }
   await expect(page.getByTestId('map-draw')).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __gmMap?: unknown }).__gmMap))).toBe(true);
 });
+
+test('switching building type recalculates live and flags the partial check', async ({ page }) => {
+  await page.goto('/');
+  const before = Number((await page.getByTestId('revision').innerText()).replace('#', ''));
+  await page.getByTestId('building-type').selectOption('hotel');
+  await expect.poll(async () => Number((await page.getByTestId('revision').innerText()).replace('#', ''))).toBeGreaterThan(before);
+  await expect(page.getByTestId('type-notice')).toBeVisible();
+  await expect(page.locator('.row .badge--pass')).toHaveCount(0);
+  await page.getByTestId('building-type').selectOption('condominium');
+  await expect(page.getByTestId('type-notice')).toHaveCount(0);
+});

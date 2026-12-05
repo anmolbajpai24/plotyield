@@ -106,3 +106,22 @@ describe('engine wiring', () => {
     expect(s().result.checklist.every((r) => r.status === 'Unknown' && /Not evaluated/.test(r.summary))).toBe(true);
   });
 });
+
+describe('building type', () => {
+  beforeEach(() => s().resetSite());
+
+  it('recalculates live and labels rules not encoded for the type, never as Pass', () => {
+    const before = s().result.revision;
+    s().setBuildingType('hotel');
+    expect(s().result.revision).toBe(before + 1);
+    expect(disclosure('buildingType')?.value).toMatch(/^hotel \(partial check/);
+    const rows = s().result.checklist;
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.status !== 'Pass')).toBe(true);
+    const unreviewed = rows.filter((r) => r.displayLabel === 'Not evaluated for this type');
+    expect(unreviewed.length).toBeGreaterThan(0);
+    expect(unreviewed.every((r) => r.status === 'Unknown')).toBe(true);
+    s().setBuildingType('condominium');
+    expect(s().result.checklist.some((r) => r.displayLabel === 'Not evaluated for this type')).toBe(false);
+  });
+});

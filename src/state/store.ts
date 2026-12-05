@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { DatumSet, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance } from '../contracts/engine';
+import type { BuildingType, DatumSet, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance } from '../contracts/engine';
 import { evaluate } from './engineAdapter';
 import { EMPTY_SITE, RULES_DEFAULT_SELECTION, type SiteDraft, type ZoneEvidence } from './site';
 import type { EvaluationView } from './viewModel';
@@ -34,6 +34,7 @@ export interface FeasibilityState {
   setZone: (zone: ZoneEvidence | null) => void;
 
   // ---- inputs panel actions (stable)
+  setBuildingType: (type: BuildingType) => void;
   setSiteGradeAboveMSL: (m: Measured) => void;
   setRoadCrownAboveSiteGrade: (roadId: string, m: Measured) => void;
   setDatums: (datums: DatumSet) => void;
@@ -66,6 +67,7 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
     selectCandidate: (candidateId) => update(() => ({ selectedCandidateId: candidateId })),
     setZone: (zone) => patchSite(() => ({ zone })),
 
+    setBuildingType: (buildingType) => patchSite(() => ({ buildingType })),
     setSiteGradeAboveMSL: (m) => patchSite((site) => ({ datums: { ...site.datums, siteGradeAboveMSL: m } })),
     setRoadCrownAboveSiteGrade: (roadId, m) =>
       patchSite((site) => ({

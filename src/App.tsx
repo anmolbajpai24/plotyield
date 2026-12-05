@@ -3,9 +3,12 @@ import { InputsPanel } from './ui/InputsPanel';
 import { Checklist } from './ui/Checklist';
 import { Disclosures } from './ui/Disclosures';
 import { MapView } from './map';
+import { isTypeEvaluated } from './state/engineAdapter';
+import { buildingTypeLabel } from './ui/BuildingTypeField';
 
 export function App() {
   const result = useFeasibility((s) => s.result);
+  const buildingType = useFeasibility((s) => s.site.buildingType);
   const emptyMessage =
     result.engine === 'pending'
       ? `No rule results yet: the rules engine is not connected (contract ${result.contractVersion}).`
@@ -30,6 +33,15 @@ export function App() {
           <section className="panel viewport" aria-label="Map and 3D view">
             <MapView />
           </section>
+          {!isTypeEvaluated(buildingType) && (
+            <section className="panel notice" aria-label="Partial check" data-testid="type-notice">
+              <h2>Partial check for {buildingTypeLabel(buildingType)}</h2>
+              <p>
+                The rule set is written for condominiums. Rules not encoded for this type are marked “Not evaluated for this
+                type” and stay Unknown; they are never shown as passing.
+              </p>
+            </section>
+          )}
           {result.inputErrors.length > 0 && (
             <section className="panel notice" aria-label="Input problems" data-testid="input-errors">
               <h2>Before results can be computed</h2>

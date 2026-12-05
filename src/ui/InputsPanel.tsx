@@ -4,6 +4,7 @@ import type { LocalFrame } from '../contracts/engine';
 import { toUtm } from '../engine/geom';
 import { useFeasibility } from '../state/store';
 import { InterpretationFields } from './InterpretationFields';
+import { BuildingTypeField } from './BuildingTypeField';
 
 /**
  * Manual site entry. The map (gm-map) will supply the plot and roads through the
@@ -88,6 +89,8 @@ export function InputsPanel() {
       <header className="panel__head">
         <h2>Site</h2>
       </header>
+
+      <BuildingTypeField />
 
       <fieldset>
         <legend>Plot boundary</legend>

@@ -1,4 +1,4 @@
-import type { DatumSet, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance, ZoneCode } from '../contracts/engine';
+import type { BuildingType, DatumSet, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance, ZoneCode } from '../contracts/engine';
 
 /**
  * Zone evidence. Mirrors contract SiteInput.zone, except `code` may be null:
@@ -18,6 +18,8 @@ export interface ZoneEvidence {
  * complete draft into SiteInput.
  */
 export interface SiteDraft {
+  /** Proposed building type. A project choice; changing it recalculates everything. */
+  buildingType: BuildingType;
   frame: LocalFrame | null;
   plot: Polygon | null;
   plotTolerance: Tolerance | null;
@@ -35,6 +37,7 @@ export const unknownMeasured = (unit: Measured['unit']): Measured => ({
 });
 
 export const EMPTY_SITE: SiteDraft = {
+  buildingType: 'condominium',
   frame: null,
   plot: null,
   plotTolerance: null,
@@ -50,6 +53,3 @@ export const EMPTY_SITE: SiteDraft = {
  * the UI never invents a default of its own.
  */
 export const RULES_DEFAULT_SELECTION: InterpretationSelection = {};
-
-/** Question id as named in the contract draft's example. */
-export const Q_BASEMENT_UNDER_FIRE_ROUTE = 'I-basement-under-fire-route';
