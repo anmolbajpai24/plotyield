@@ -30,6 +30,14 @@ Each entry is a source decision. What a field means legally belongs to rules and
 - `plotArea` = grid area in EPSG:32647. Ellipsoidal area is disclosed only (rules, contract draft 24be619e).
 - Confirmed from the BMA B.E. 2556 plan, cl. 17 and 53: FAR ≤ 8:1, OSR ≥ 4 %, permeable planting ≥ 50 % of open space, condominium not prohibited in Y.10, cl. 53 bonus for public buildings only. The Building Control Act values (MR55, MR33, MR7) are unverified. Open risk R-2.
 
+## G0 closed, Sun 6 Dec ~03:05 IST
+
+- All G0 acceptance items have evidence: the UI is deployed and opens signed out; the map renders, draws and edits, with BMA tested and three sites scored; geometry agrees with Shapely; contract v1 and the R1–R26 skeleton are done with golden statuses; v1 is frozen with five acks.
+- **Provisional showcase site: A, Sukhumvit / Soi 53 (SKV53, OSM way/303716617, Y.10 ย.๑๐-๔)**, chosen by the user. Final confirmation waits until Phase 2 has two acceptable designs (CLAUDE.md). B stays the fallback.
+- **Design guidance for A (from rules):** keep the tall mass in the Sukhumvit half, with its nearest road unambiguous by more than the tolerance, and keep the Soi 53 side low.
+- **Interpretation defaults approved by the user:** add `I-height-plane-road` (nearest-to-building / nearest-to-point) and `I-wider-road-relaxation` (applies / not-applied), both with BOTH options applicable by default, so the stricter reading governs. Narrowing to one reading is a disclosed user choice.
+- **Contract v2:** the director has authorised rules to draft one additive bump covering R14 (fire-appliance and ambulance bays, MR33 cl.29/1) and R23 (junction and bridge-ramp positions, bylaw cl.89/91). Target: frozen before Phase 2a at 20:00.
+
 ## Rules decisions, Phase 1 (owner: rules; recorded by director)
 
 - **Setback distance convention:** Euclidean distance to the boundary segments, so reflex corners are rounded, not squared. Basis: MR33 cl.4 and bylaw cl.50 and 54 state a distance "ห่างจากแนวเขต … ไม่น้อยกว่า X เมตร" from the boundary line itself. A squared corner has no textual basis, so this is not offered as an interpretation option. Effect: about 7.7 m² per 270° corner at 6 m (rules, f02ec3a; geometry asked).
