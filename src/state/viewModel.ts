@@ -4,6 +4,7 @@
  * mappers, not every component.
  */
 import type { Status } from '../contracts/engine';
+import type { EnvelopeView } from './envelopeView';
 
 export type { Status };
 
@@ -64,4 +65,6 @@ export interface EvaluationView {
   inputErrors: string[];
   disclosures: InputDisclosure[];
   checklist: ChecklistRow[];
+  /** Allowed-envelope constraints and slices; null until the site is complete and valid. */
+  envelope: EnvelopeView | null;
 }

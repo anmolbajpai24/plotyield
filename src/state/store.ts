@@ -3,6 +3,7 @@ import type { BuildingType, DatumSet, InputProvenance, InterpretationSelection, 
 import { evaluate } from './engineAdapter';
 import { EMPTY_SITE, RULES_DEFAULT_SELECTION, type SiteDraft, type ZoneEvidence } from './site';
 import type { EvaluationView } from './viewModel';
+import type { EnvelopeLayers } from './envelopeView';
 
 export interface PlotUpdate {
   plot: Polygon;
@@ -23,6 +24,10 @@ export interface FeasibilityState {
   site: SiteDraft;
   interpretationSelection: InterpretationSelection;
   selectedCandidateId: string | null;
+  /** Envelope constraint id -> shown on the map. Display only; never affects a rule status. */
+  envelopeLayers: EnvelopeLayers;
+  /** Constraint the user is pointing at in the panel; the map may light up its removed space. */
+  highlightedConstraintId: string | null;
   result: EvaluationView;
 
   // ---- map-facing actions (stable)
@@ -41,14 +46,25 @@ export interface FeasibilityState {
   /** optionIds empty -> fall back to the rules.json default for that question. */
   setInterpretation: (questionId: string, optionIds: string[]) => void;
   resetSite: () => void;
+
+  // ---- envelope display (stable)
+  setEnvelopeLayerVisible: (id: string, visible: boolean) => void;
+  showAllEnvelopeLayers: () => void;
+  setHighlightedConstraint: (id: string | null) => void;
 }
 
 export const useFeasibility = create<FeasibilityState>()((set) => {
-  type Inputs = Pick<FeasibilityState, 'site' | 'interpretationSelection' | 'selectedCandidateId'>;
+  type Inputs = Pick<FeasibilityState, 'site' | 'interpretationSelection' | 'selectedCandidateId' | 'envelopeLayers'>;
   const update = (patch: (s: Inputs) => Partial<Inputs>) =>
     set((s) => {
-      const next: Inputs = { site: s.site, interpretationSelection: s.interpretationSelection, selectedCandidateId: s.selectedCandidateId, ...patch(s) };
-      return { ...next, result: evaluate(next.site, next.interpretationSelection, s.result.revision + 1) };
+      const next: Inputs = {
+        site: s.site,
+        interpretationSelection: s.interpretationSelection,
+        selectedCandidateId: s.selectedCandidateId,
+        envelopeLayers: s.envelopeLayers,
+        ...patch(s),
+      };
+      return { ...next, result: evaluate(next.site, next.interpretationSelection, s.result.revision + 1, next.envelopeLayers) };
     });
   const patchSite = (f: (site: SiteDraft) => Partial<SiteDraft>) => update((s) => ({ site: { ...s.site, ...f(s.site) } }));
 
@@ -56,6 +72,8 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
     site: EMPTY_SITE,
     interpretationSelection: RULES_DEFAULT_SELECTION,
     selectedCandidateId: null,
+    envelopeLayers: {},
+    highlightedConstraintId: null,
     result: evaluate(EMPTY_SITE, RULES_DEFAULT_SELECTION, 0),
 
     setPlot: ({ plot, frame, tolerance, provenance }) =>
@@ -79,6 +97,11 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
         const { [questionId]: _dropped, ...rest } = s.interpretationSelection;
         return { interpretationSelection: optionIds.length > 0 ? { ...rest, [questionId]: [...optionIds] } : rest };
       }),
-    resetSite: () => update(() => ({ site: EMPTY_SITE, interpretationSelection: RULES_DEFAULT_SELECTION, selectedCandidateId: null })),
+    setEnvelopeLayerVisible: (id, visible) =>
+      update((s) => ({ envelopeLayers: { ...s.envelopeLayers, [id]: visible } })),
+    showAllEnvelopeLayers: () => update(() => ({ envelopeLayers: {} })),
+    // Pure display state: no recalculation.
+    setHighlightedConstraint: (id) => set({ highlightedConstraintId: id }),
+    resetSite: () => update(() => ({ site: EMPTY_SITE, interpretationSelection: RULES_DEFAULT_SELECTION, selectedCandidateId: null, envelopeLayers: {} })),
   };
 });

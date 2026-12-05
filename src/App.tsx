@@ -2,6 +2,7 @@ import { useFeasibility } from './state/store';
 import { InputsPanel } from './ui/InputsPanel';
 import { Checklist } from './ui/Checklist';
 import { Disclosures } from './ui/Disclosures';
+import { EnvelopePanel } from './ui/EnvelopePanel';
 import { MapView } from './map';
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
@@ -48,6 +49,7 @@ export function App() {
               <ul>{result.inputErrors.map((e) => <li key={e}>{e}</li>)}</ul>
             </section>
           )}
+          <EnvelopePanel />
           <Disclosures items={result.disclosures} />
           <Checklist rows={result.checklist} emptyMessage={emptyMessage} />
         </div>

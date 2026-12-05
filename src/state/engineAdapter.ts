@@ -1,7 +1,8 @@
-import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type GeometryFailure, type InterpretationSelection, type LegalProvenance, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
+import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type LegalProvenance, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
 import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
 import { formatInputSource, formatMeasured, formatTolerance, toChecklistRow } from './format';
+import { envelopeConstraints, type EnvelopeLayers, type EnvelopeView } from './envelopeView';
 import type { SiteDraft } from './site';
 import type { EvaluationView, InputDisclosure } from './viewModel';
 
@@ -72,12 +73,12 @@ function runEngine(
   type: BuildingType,
   selection: InterpretationSelection,
   blockers: string[],
-): { results: RuleResult[]; errors: string[] } {
-  if (!site) return { results: catalogue(`Not evaluated: ${blockers[0] ?? 'site incomplete'}`, type), errors: [] };
+): { results: RuleResult[]; errors: string[]; spec: EnvelopeSpec | null } {
+  if (!site) return { results: catalogue(`Not evaluated: ${blockers[0] ?? 'site incomplete'}`, type), errors: [], spec: null };
   const env = engine.envelope(site, selection);
   const failure = (env as Partial<GeometryFailure>).errors;
-  if (failure) return { results: catalogue('Not evaluated: the plot geometry was rejected.', type), errors: failure.map((e) => e.message) };
-  return { results: catalogue('No design to check yet. Envelope and concept designs arrive in Phase 1.', type), errors: [] };
+  if (failure) return { results: catalogue('Not evaluated: the plot geometry was rejected.', type), errors: failure.map((e) => e.message), spec: null };
+  return { results: catalogue('No design to check yet. Concept designs arrive in Phase 2.', type), errors: [], spec: env as EnvelopeSpec };
 }
 
 const notChecked = <T,>(): Overlay<T> => ({ state: 'unknown', provenance: { source: 'assumed', note: 'not checked' } });
@@ -186,17 +187,32 @@ function disclose(site: SiteDraft, selection: InterpretationSelection): InputDis
   return out;
 }
 
-export function evaluate(site: SiteDraft, userSelection: InterpretationSelection, revision: number): EvaluationView {
+export function evaluate(
+  site: SiteDraft,
+  userSelection: InterpretationSelection,
+  revision: number,
+  layers: EnvelopeLayers = {},
+): EvaluationView {
   const geomErrors = plotGeometryErrors(site).map((e) => `Plot rejected: ${e.message}`);
   const inputErrors = [...geomErrors, ...validateDraft(site)];
   const siteInput = geomErrors.length > 0 ? null : toSiteInput(site);
-  const { results, errors } = runEngine(siteInput, site.buildingType, effectiveSelection(userSelection), inputErrors);
+  const { results, errors, spec } = runEngine(siteInput, site.buildingType, effectiveSelection(userSelection), inputErrors);
+  const checklist = results.map((r) => toChecklistRow(r, rules.rules.find((d) => d.id === r.ruleId)));
+  const envelope: EnvelopeView | null = spec && {
+    status: spec.status,
+    constraints: envelopeConstraints(spec, site.roads, checklist, layers),
+    slices: null,
+    computed: null,
+    top_m: null,
+    notes: spec.notes,
+  };
   return {
     contractVersion: `v${contractVersion} (draft)`,
     engine: 'connected',
     revision,
     inputErrors: [...inputErrors, ...errors],
     disclosures: disclose(site, userSelection),
-    checklist: results.map((r) => toChecklistRow(r, rules.rules.find((d) => d.id === r.ruleId))),
+    checklist,
+    envelope,
   };
 }

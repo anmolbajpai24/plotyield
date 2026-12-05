@@ -91,3 +91,9 @@ test('roads can be added, edited and removed, recalculating live', async ({ page
   await expect(page.getByTestId('road-0-card')).toHaveCount(0);
   await expect(page.getByTestId('input-errors')).toContainText('No fronting road selected');
 });
+
+test('envelope panel waits for a complete site', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('envelope-panel')).toBeVisible();
+  await expect(page.getByTestId('envelope-empty')).toBeVisible();
+});

@@ -1,0 +1,99 @@
+import { formatNumber } from '../state/format';
+import type { EnvelopeConstraint } from '../state/envelopeView';
+import { useFeasibility } from '../state/store';
+import { StatusBadge } from './StatusBadge';
+
+const KIND_LABEL: Record<EnvelopeConstraint['kind'], string> = {
+  setback: 'Setback',
+  heightPlane: 'Road height plane',
+  heightCap: 'Height cap',
+  fireRing: 'Fire-access ring',
+  opening: 'Openings distance',
+};
+
+function Removed({ c }: { c: EnvelopeConstraint }) {
+  if (!c.hasGeometry) return <p className="muted env__removed">Applies to building faces with openings; checked against each design.</p>;
+  const parts = [
+    c.removedFootprint_m2 !== null && `${formatNumber(c.removedFootprint_m2, 'm2')} of footprint at grade`,
+    c.removedAlone_m3 !== null && `${formatNumber(c.removedAlone_m3, 'count')} m³ on its own`,
+    c.removedUnique_m3 !== null && `${formatNumber(c.removedUnique_m3, 'count')} m³ that no other rule removes`,
+  ].filter(Boolean);
+  return (
+    <p className="env__removed" data-testid={`env-removed-${c.id}`}>
+      {parts.length > 0 ? `Removes ${parts.join(' · ')}` : c.removedNote ?? 'Removed space: being computed by the geometry engine.'}
+    </p>
+  );
+}
+
+/**
+ * The constraints that shape the allowed envelope, each with a show/hide toggle and what it
+ * removes. Hiding a constraint only changes the picture: rule statuses never depend on it.
+ */
+export function EnvelopePanel() {
+  const envelope = useFeasibility((s) => s.result.envelope);
+  const setVisible = useFeasibility((s) => s.setEnvelopeLayerVisible);
+  const showAll = useFeasibility((s) => s.showAllEnvelopeLayers);
+  const setHighlighted = useFeasibility((s) => s.setHighlightedConstraint);
+
+  return (
+    <section className="panel envelope" aria-label="Allowed envelope" data-testid="envelope-panel">
+      <header className="panel__head">
+        <h2>Allowed envelope: what each rule removes</h2>
+        {envelope && <StatusBadge status={envelope.status} />}
+      </header>
+      {!envelope ? (
+        <p className="empty" data-testid="envelope-empty">The envelope appears once the plot, zone and fronting road are set.</p>
+      ) : envelope.constraints.length === 0 ? (
+        <p className="empty">No envelope constraints apply yet.</p>
+      ) : (
+        <>
+          <p className="hint">
+            Switch a rule off to see the space without it. This only changes the picture: rule results in the checklist stay the
+            same. Overlapping rules remove some of the same space, so the amounts don't add up to the total.
+          </p>
+          <ul className="env__list">
+            {envelope.constraints.map((c) => (
+              <li
+                key={c.id}
+                className={`env__item${c.visible ? '' : ' env__item--off'}`}
+                data-testid={`env-${c.id}`}
+                onMouseEnter={() => setHighlighted(c.id)}
+                onMouseLeave={() => setHighlighted(null)}
+              >
+                <label className="env__toggle">
+                  <input
+                    type="checkbox"
+                    data-testid={`env-toggle-${c.id}`}
+                    checked={c.visible}
+                    disabled={!c.hasGeometry}
+                    onChange={(e) => setVisible(c.id, e.target.checked)}
+                  />
+                  <span className="env__kind">{KIND_LABEL[c.kind]}</span>
+                </label>
+                <div className="env__body">
+                  <div className="env__head">
+                    <StatusBadge status={c.status} />
+                    <span className="env__label">{c.label}</span>
+                  </div>
+                  <p className="env__detail">{c.detail}</p>
+                  <Removed c={c} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          {envelope.constraints.some((c) => !c.visible) && (
+            <button type="button" className="button" data-testid="env-show-all" onClick={showAll}>
+              Show all rules
+            </button>
+          )}
+          {envelope.notes.length > 0 && (
+            <details className="legend-wrap">
+              <summary>Method notes</summary>
+              <ul className="env__notes">{envelope.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+            </details>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
