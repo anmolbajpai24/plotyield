@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { contractVersion } from '../../src/contracts/engine';
 
 // Runs signed out: Playwright starts every test in a fresh context with no cookies.
 test('app opens signed out and shows the shell', async ({ page }) => {
@@ -6,7 +7,7 @@ test('app opens signed out and shows the shell', async ({ page }) => {
   expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle('Bangkok Y.10 Condo Feasibility');
   await expect(page.getByRole('heading', { name: 'Bangkok Y.10 Condo Feasibility' })).toBeVisible();
-  await expect(page.getByTestId('contract-version')).toContainText('v1');
+  await expect(page.getByTestId('contract-version')).toHaveText(`v${contractVersion}`);
 });
 
 test('plot, road, datum and interpretation changes recalculate without a reload', async ({ page }) => {
@@ -96,4 +97,10 @@ test('envelope panel waits for a complete site', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('envelope-panel')).toBeVisible();
   await expect(page.getByTestId('envelope-empty')).toBeVisible();
+});
+
+test('legal area measures are listed separately with definitions', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('areas-panel')).toBeVisible();
+  await expect(page.locator('[data-testid^="area-"]:not([data-testid="areas-panel"]):not([data-testid="areas-empty"])')).toHaveCount(8);
 });

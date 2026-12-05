@@ -3,6 +3,7 @@ import { InputsPanel } from './ui/InputsPanel';
 import { Checklist } from './ui/Checklist';
 import { Disclosures } from './ui/Disclosures';
 import { EnvelopePanel } from './ui/EnvelopePanel';
+import { AreasPanel } from './ui/AreasPanel';
 import { MapView } from './map';
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
@@ -52,6 +53,7 @@ export function App() {
           <EnvelopePanel />
           <Disclosures items={result.disclosures} />
           <Checklist rows={result.checklist} emptyMessage={emptyMessage} />
+          <AreasPanel values={[]} designLabel={null} />
         </div>
       </main>
     </div>
