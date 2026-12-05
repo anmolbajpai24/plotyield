@@ -98,6 +98,7 @@ export function toSiteInput(d: SiteDraft): SiteInput | null {
     zone: { code: d.zone.code, wholePlotInZone: d.zone.wholePlotInZone, provenance: d.zone.provenance },
     roads: d.roads,
     datums: d.datums,
+    ...(d.trafficFeatures ? { trafficFeatures: d.trafficFeatures } : {}),
     overlays: { aviationHeightLimit: notChecked(), specialControlArea: notChecked(), transitStationDistance: notChecked() },
   };
 }
@@ -172,6 +173,23 @@ function disclose(site: SiteDraft, selection: InterpretationSelection): InputDis
         tolerance: formatTolerance(crown.tolerance),
       });
     }
+  }
+  if (site.trafficFeatures) {
+    const t = site.trafficFeatures;
+    const pts = [...t.junctionCurveStarts, ...t.bridgeRampFeet];
+    const tols = pts.map((p) => p.tolerance.value);
+    const laneMouths = pts.filter((p) => (p.provenance.note ?? '').startsWith('PUBLIC STATUS UNKNOWN:')).length;
+    out.push({
+      id: 'traffic',
+      label: 'Junctions and bridge ramps near the plot',
+      value:
+        t.state === 'present'
+          ? `${t.junctionCurveStarts.length} junction curve starts, ${t.bridgeRampFeet.length} bridge-ramp feet` +
+            (laneMouths ? ` (${laneMouths} at a lane of unknown public status, not a confirmed public junction)` : '')
+          : t.state === 'absent' ? 'None found' : 'Not checked',
+      source: formatInputSource(t.provenance),
+      tolerance: tols.length ? `±${Math.min(...tols)}–${Math.max(...tols)} m per point` : 'n/a',
+    });
   }
   const msl = site.datums.siteGradeAboveMSL;
   out.push({

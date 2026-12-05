@@ -1,4 +1,4 @@
-import type { BuildingType, DatumSet, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance, ZoneCode } from '../contracts/engine';
+import type { BuildingType, SiteInput, DatumSet, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance, ZoneCode } from '../contracts/engine';
 
 /**
  * Zone evidence. Mirrors contract SiteInput.zone, except `code` may be null:
@@ -27,6 +27,8 @@ export interface SiteDraft {
   zone: ZoneEvidence | null;
   roads: RoadFrontage[];
   datums: DatumSet;
+  /** v2: junction curve starts and bridge-ramp feet near the plot (map supplies; plot frame). */
+  trafficFeatures?: SiteInput['trafficFeatures'];
 }
 
 export const unknownMeasured = (unit: Measured['unit']): Measured => ({

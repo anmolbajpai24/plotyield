@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { BuildingType, DatumSet, DesignInput, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance } from '../contracts/engine';
+import type { BuildingType, DatumSet, DesignInput, SiteInput, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance } from '../contracts/engine';
 import { evaluate } from './engineAdapter';
 import { EMPTY_SITE, RULES_DEFAULT_SELECTION, type SiteDraft, type ZoneEvidence } from './site';
 import type { EvaluationView } from './viewModel';
@@ -40,6 +40,8 @@ export interface FeasibilityState {
   updateRoad: (id: string, patch: Partial<Omit<RoadFrontage, 'id'>>) => void;
   selectCandidate: (candidateId: string | null) => void;
   setZone: (zone: ZoneEvidence | null) => void;
+  /** v2. Map calls it right after setPlot, with points already in the new plot frame. */
+  setTrafficFeatures: (t: SiteInput['trafficFeatures']) => void;
 
   // ---- inputs panel actions (stable)
   setBuildingType: (type: BuildingType) => void;
@@ -90,11 +92,12 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
     setPlot: ({ plot, frame, tolerance, provenance }) =>
       patchSite(() => ({ plot, frame, plotTolerance: tolerance, plotProvenance: provenance })),
     // Zone evidence belongs to a specific plot, so clearing the plot clears it too.
-    clearPlot: () => patchSite(() => ({ plot: null, frame: null, plotTolerance: null, plotProvenance: null, zone: null })),
+    clearPlot: () => patchSite(() => ({ plot: null, frame: null, plotTolerance: null, plotProvenance: null, zone: null, trafficFeatures: undefined })),
     setRoads: (roads) => patchSite(() => ({ roads })),
     updateRoad: (id, patch) => patchSite((site) => ({ roads: site.roads.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
     selectCandidate: (candidateId) => update(() => ({ selectedCandidateId: candidateId })),
     setZone: (zone) => patchSite(() => ({ zone })),
+    setTrafficFeatures: (trafficFeatures) => patchSite(() => ({ trafficFeatures })),
 
     setBuildingType: (buildingType) => patchSite(() => ({ buildingType })),
     setSiteGradeAboveMSL: (m) => patchSite((site) => ({ datums: { ...site.datums, siteGradeAboveMSL: m } })),

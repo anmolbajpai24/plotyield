@@ -125,3 +125,26 @@ describe('building type', () => {
     expect(s().result.checklist.some((r) => r.displayLabel === 'Not evaluated for this type')).toBe(false);
   });
 });
+
+describe('traffic features (v2)', () => {
+  beforeEach(() => s().resetSite());
+
+  it('stores what the map sends, recalculates, discloses it, and clears with the plot', () => {
+    s().setPlot(plot);
+    const before = s().result.revision;
+    s().setTrafficFeatures({
+      state: 'present',
+      junctionCurveStarts: [
+        { id: 'j1', at: [10, -12], tolerance: { kind: 'absolute', value: 6, unit: 'm', basis: 'capture-method' }, provenance: { source: 'osm' } },
+        { id: 'j2', at: [50, -12], tolerance: { kind: 'absolute', value: 11, unit: 'm', basis: 'capture-method' }, provenance: { source: 'osm', note: 'PUBLIC STATUS UNKNOWN: service lane mouth' } },
+      ],
+      bridgeRampFeet: [],
+      provenance: { source: 'osm', licence: 'ODbL' },
+    });
+    expect(s().result.revision).toBe(before + 1);
+    expect(disclosure('traffic')).toMatchObject({ tolerance: '±6–11 m per point' });
+    expect(disclosure('traffic')?.value).toMatch(/2 junction curve starts, 0 bridge-ramp feet \(1 at a lane of unknown public status/);
+    s().clearPlot();
+    expect(s().site.trafficFeatures).toBeUndefined();
+  });
+});
