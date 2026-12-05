@@ -58,6 +58,17 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
   - map: re-hashed; no change to RoadFrontage, LocalFrame, Polygon or provenance.
   - ui: consumes it cleanly; tsc exit 0, vitest 90/90, Playwright 4/4 locally and against production while signed out.
 - Committed in git as **20b5c67** (blob e289e05). `git show 20b5c67:src/contracts/engine.ts | sha256sum` = 8c67f3b1…, verified by the director. `.gitattributes` eol=lf (3933348) keeps the hash stable on Windows checkouts.
+- **v2 candidate: `83c012298e3e1985e85b368cf2830cb5546590880c9899310e73a75302c353a5`**, circulated by rules Sun 6 Dec ~03:15 IST. Additive over v1. Design is in `src/contracts/V2-DRAFT.md` (5399e88e…; design approval only, not acked as the contract), plus `offsetReference` ("near-boundary" | "centreline"), which map's objection added.
+  - Acks: rules ✓; director ✓ (reviewed `git diff` against v1, +58/−4, tsc clean); map ✓ (diff checked against the draft); geometry ✓ (diff checked; plane formulas confirmed with rules); ui ✓ (diff checked; consumes the constant; tsc clean).
+- **v2 FROZEN, Sun 6 Dec 2026 ~03:20 IST** at `83c012298e3e1985e85b368cf2830cb5546590880c9899310e73a75302c353a5`, re-verified on disk at freeze. It is not yet committed. Rules commits it next; the director verifies the committed blob hash and records the commit here.
+- **Displayed envelope (director product decision):** the envelope drawn for a site is the space allowed in every applicable interpretation reading and tolerance bound, the same standard as a Pass. It is never the nominal-only space. How each plane is placed legally remains rules' call.
+
+## Git and deploy hygiene (director, after two incidents on Sun 6 Dec)
+
+- **Incident 1:** a UI commit imported geometry and rules exports that were not yet committed, so a clean checkout of HEAD did not build. Resolved by geometry's f1aed68. HEAD a670021 was verified in a clean worktree: tsc 0, vitest 160 passed and 4 skipped.
+- **Incident 2:** `vercel deploy` from the shared working folder shipped everyone's uncommitted work, including the unfrozen v2 draft, to production. ui rolled production back to the v1 deploy 8qdy7nbay.
+- **Rules from now on:** (1) Before pushing, confirm that a clean `git worktree` of the commit passes `tsc -b` and `vitest`; never commit code that depends on another owner's uncommitted files. (2) Deploy only from a clean worktree of pushed HEAD, after tsc, vitest and e2e pass there (ui owns deploys).
+  - Non-blocking documentation notes for a later version: the header still says the freeze rule is "ack v1"; `trafficFeatures` has two doc-comment blocks.
 - Any change from here is v2, following the CLAUDE.md process: rules sends the diff and reason to all owners, increments `contractVersion`, the director logs it, and every owner acks.
 
 ## User decisions, Sun 6 Dec ~02:45 IST

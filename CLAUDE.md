@@ -22,6 +22,10 @@ The five existing Herd agents are director, rules, geometry, map, and ui. Keep e
 
 Rules owns `src/contracts/engine.ts`. Draft contract v1 during Phase 0. UI, map, geometry, and director each review the same draft and send “ack v1” to the director. Freeze v1 only after all five agents agree. Record the freeze and any later version change in `docs/DECISIONS.md`. For a later contract version, rules sends the diff and reason to all four other owners, increments `contractVersion`, director logs the decision, and each owner acknowledges before relying on it. Any change to a `rules.json` interpretation default requires user approval.
 
+## Git and deploy hygiene
+
+All agents share one working tree. Keep it compiling: run `tsc -b` before every hand-off, park unfinished tests as `it.todo`/`it.skip`, and never assert wall-clock timing in the shared suite. Commit only your own paths. Before pushing, check that a clean `git worktree` of the commit passes `tsc -b` and `vitest`; never commit code that depends on another owner's uncommitted files. Production deploys (ui) are made only from a clean worktree of pushed HEAD, after tsc, vitest and e2e pass there; never from the shared working folder.
+
 ## Schedule (IST)
 
 The schedule is anchored to the confirmed clock start, not the stale 18:00 assumption. Setup runs Sunday 1:45–2:30; Phase 0 runs Sunday 2:30–8:30; G0 is Sunday 8:30–11:00. Phase 1 runs Sunday 11:00–20:00, with G1 at 20:00. Phase 2a runs Sunday 20:00–Monday 2:00; sleep is Monday 2:00–7:30 while long-running work continues. Phase 2b and Phase 3 run Monday 7:30–12:00; G2 and the showcase acceptance check are Monday 12:00. Parking must meet its physical validation cutoff by Monday 12:00. Phase 4 polish and deployment run Monday 12:00–14:30. Feature freeze is Monday 14:30. Submission preparation and final verification run 14:30–16:45. The submission-ready buffer is 16:45–17:25; no feature work is scheduled in this final 40 minutes.
