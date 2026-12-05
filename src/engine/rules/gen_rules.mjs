@@ -252,6 +252,9 @@ const toleranceDefaults = [
     rationale: "BMA road layer gives right-of-way in whole metres with no accuracy statement. ±1.0 m covers whole-metre rounding plus edge digitising; it is a conservative project default, not a measured accuracy. Approved by the user 2026-12-06 (relayed by director). Where BMA segments disagree, map should widen the tolerance to cover every published value rather than pick one." },
 ];
 
+// Rules with an evaluator in src/engine/rules/evaluators.ts.
+for (const r of rules) if (["R4", "R6", "R7", "R8", "R9", "R10", "R11", "R12"].includes(r.id)) r.impl = "implemented";
+
 const file = { contractVersion: 1, zone: "Y.10", evaluatedBuildingTypes: CONDO, toleranceDefaults, areaMeasures, interpretations, rules };
 writeFileSync(process.argv[2], JSON.stringify(file, null, 2) + "\n");
 const v = {};

@@ -17,7 +17,11 @@ import type {
 import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL } from "../contracts/engine";
 import type { BuildingType } from "../contracts/engine";
 import rulesJson from "./rules/rules.json";
-import { overallStatus, standardInputCases, validateRulesFile } from "./rules/status";
+import { aggregateRule, interpretationKeys, overallStatus, standardInputCases, validateRulesFile } from "./rules/status";
+import { EVALUATORS } from "./rules/evaluators";
+import { buildEnvelope } from "./rules/envelope";
+import { expandApproximateInputs, areaOf, bcaFloorArea, footprintRings, openSpace, permeable, planGFA, plotAt, plotErrors } from "./rules/model";
+import type { AreaMeasureValue, GeometryFailure, InputCase, RuleDef } from "../contracts/engine";
 
 export * from "../contracts/engine";
 export { aggregateRule, interpretationKeys, overallStatus, standardInputCases, unconfirmedSources, validateRulesFile } from "./rules/status";
@@ -63,6 +67,69 @@ function notEvaluatedForType(ruleId: string, t: BuildingType): RuleResult {
   };
 }
 
+/** Sources of questions whose applicable set excludes an option (those exclusions must be confirmed). */
+function narrowedQuestionSources(r: RuleDef, selection: InterpretationSelection): LegalProvenance[] {
+  return rules.interpretations
+    .filter((q) => r.interpretations.includes(q.id))
+    .filter((q) => (selection[q.id] ?? q.defaultApplicable).length < q.options.length)
+    .map((q) => q.source);
+}
+
+function plotDisclosure(site: SiteInput): RuleResult["inputsDisclosed"][number] {
+  const a = plotAt(site, { id: "nominal", perturbations: {} });
+  return { input: "site.plot (area)", value: a.ok ? Math.round(a.area * 100) / 100 : null, unit: "m2", tolerance: site.plotTolerance, provenance: site.plotProvenance };
+}
+
+function implementedResult(r: RuleDef, site: SiteInput, design: DesignInput, selection: InterpretationSelection): RuleResult {
+  const keys = interpretationKeys(r, rules.interpretations, selection);
+  const cases = standardInputCases(expandApproximateInputs(r.approximateInputs, site));
+  const out = EVALUATORS[r.id]!({ site, design, rule: r, rulesFile: rules, keys, cases });
+  const disclosed = r.approximateInputs.includes("plot") ? [plotDisclosure(site)] : [];
+  const assumed = disclosed.filter((d) => d.provenance.source === "assumed").map((d) => d.input);
+  const agg = aggregateRule(r, keys, cases, out.cases, narrowedQuestionSources(r, selection), assumed);
+  return {
+    ruleId: r.id,
+    title: r.title,
+    status: agg.status,
+    summary: agg.summary,
+    cases: out.cases,
+    ...(agg.governing ? { governing: agg.governing } : {}),
+    missingInputs: out.missingInputs,
+    sources: sourcesOf(r.id),
+    inputsDisclosed: disclosed,
+    caps: agg.caps,
+  };
+}
+
+/** Area ledger for every plot case; planGFA per GFA reading under the selection. */
+function areaLedger(site: SiteInput, design: DesignInput, selection: InterpretationSelection, cases: InputCase[]): AreaMeasureValue[] {
+  const out: AreaMeasureValue[] = [];
+  const foot = footprintRings(design);
+  const footArea = areaOf(foot);
+  const r4 = rules.rules.find((r) => r.id === "R4")!;
+  const gfaKeys = interpretationKeys(r4, rules.interpretations, selection);
+  const exact = { kind: "absolute", value: 0, unit: "m2", basis: "user-declared", note: "Design geometry; exact" } as const;
+  const overBasement = (selection["I-permeable-over-basement"] ?? ["no"]).includes("yes") && !(selection["I-permeable-over-basement"] ?? []).includes("no");
+  for (const ic of cases) {
+    const p = plotAt(site, ic);
+    const v = (id: AreaMeasureValue["id"], value: number | null, key = "default", note?: string): AreaMeasureValue => ({
+      id, value_m2: value === null ? null : Math.round(value * 100) / 100, tolerance: id === "plotArea" ? site.plotTolerance : exact,
+      interpretationKey: key, inputCase: ic.id, status: value === null ? "Unknown" : "Pass", ...(note ? { note } : {}),
+    });
+    if (!p.ok) {
+      out.push(v("plotArea", null, "default", p.reason));
+      continue;
+    }
+    const open = openSpace(p.ring, foot);
+    out.push(v("plotArea", p.area), v("footprint", footArea), v("planOpenSpace", open), v("bcaOpenSpace", open));
+    out.push(v("permeableArea", permeable(design, p.ring, foot, overBasement), "default", overBasement ? "Ground over basements counted" : "Ground over basements not counted"));
+    out.push(v("bcaFloorArea", bcaFloorArea(design)));
+    for (const k of gfaKeys) out.push(v("planGFA", planGFA(design, Object.fromEntries(k === "default" ? [] : k.split(";").map((x) => x.split("=") as [string, string]))), k));
+    out.push(v("saleableArea", null, "default", "Not modelled; never used by a legal rule"));
+  }
+  return out;
+}
+
 function skeletonResult(ruleId: string): RuleResult {
   const r = rules.rules.find((x) => x.id === ruleId)!;
   return {
@@ -80,30 +147,30 @@ function skeletonResult(ruleId: string): RuleResult {
 
 export const engine: EngineApi = {
   contractVersion,
-  envelope(site: SiteInput, _selection: InterpretationSelection): EnvelopeSpec {
-    const typeNote = isEvaluatedBuildingType(site.buildingType)
-      ? []
-      : [`${NOT_EVALUATED_FOR_TYPE_LABEL}: setback, height and fire-route rules are encoded for ${rules.evaluatedBuildingTypes.join(", ")} only.`];
-    return {
-      edgeSetbacks: [],
-      openingDistance_m: null,
-      roadHeightPlanes: [],
-      heightCaps: [],
-      fireRing: null,
-      status: "Unknown",
-      notes: ["Envelope spec not implemented yet (Phase 1).", ...typeNote],
-    };
+  envelope(site: SiteInput, selection: InterpretationSelection): EnvelopeSpec | GeometryFailure {
+    const errors = plotErrors(site.plot);
+    if (errors.length > 0) return { errors };
+    return buildEnvelope(site, selection, rules);
   },
-  evaluate(site: SiteInput, design: DesignInput, selection: InterpretationSelection): DesignEvaluation {
+  evaluate(site: SiteInput, design: DesignInput, selection: InterpretationSelection): DesignEvaluation | GeometryFailure {
+    const errors = plotErrors(site.plot);
+    if (errors.length > 0) return { errors };
     const t = site.buildingType;
-    const results = rules.rules.map((r) => (r.buildingTypes.includes(t) ? skeletonResult(r.id) : notEvaluatedForType(r.id, t)));
+    const results = rules.rules.map((r) =>
+      !r.buildingTypes.includes(t)
+        ? notEvaluatedForType(r.id, t)
+        : r.impl !== "skeleton" && EVALUATORS[r.id]
+          ? implementedResult(r, site, design, selection)
+          : skeletonResult(r.id),
+    );
+    const inputCases = standardInputCases(["plot"]);
     return {
       contractVersion,
       designId: design.id,
       buildingType: { type: t, evaluated: isEvaluatedBuildingType(t) },
       selection,
-      inputCases: standardInputCases(["plot"]),
-      areas: [],
+      inputCases,
+      areas: areaLedger(site, design, selection, inputCases),
       results,
       overall: overallStatus(results.map((x) => x.status)),
     };

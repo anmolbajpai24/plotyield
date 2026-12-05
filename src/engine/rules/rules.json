@@ -724,7 +724,7 @@
         "plotArea"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium",
         "rental-apartment",
@@ -845,7 +845,7 @@
         "planGFA"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium",
         "rental-apartment",
@@ -896,7 +896,7 @@
         "planOpenSpace"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium",
         "rental-apartment",
@@ -955,7 +955,7 @@
         "plotArea"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ],
@@ -1041,7 +1041,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ],
@@ -1127,7 +1127,7 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
@@ -1175,7 +1175,7 @@
       ],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ],
@@ -1275,7 +1275,7 @@
         "bcaFloorArea"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]

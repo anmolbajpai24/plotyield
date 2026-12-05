@@ -1,0 +1,133 @@
+/**
+ * EnvelopeSpec builder (owner: rules). Turns the setback, height-plane, overlay and fire-route
+ * rules into numbers geometry can build the allowed envelope from.
+ *
+ * Class assumption: the envelope is for a HIGH-RISE / EXTRA-LARGE condominium (the tool's
+ * purpose). That regime is stricter than the low-rise one at every edge (MR33 cl. 4: 6 m from
+ * other owners' land and public roads, above and below ground), so a design inside it also
+ * satisfies the low-rise distances. evaluate() still checks each design against its own class.
+ */
+import type { EnvelopeSpec, InterpretationSelection, RuleDef, RulesFile, SiteInput, Status } from "../../contracts/engine";
+import { plotAt } from "./model";
+import { standardInputCases } from "./status";
+
+const num = (r: RuleDef | undefined, k: string): number | null => {
+  const v = r?.params[k]?.value;
+  return typeof v === "number" ? v : null;
+};
+
+export const ABUTMENT_UNCERTAIN_PREFIX = "ABUTMENT UNCERTAIN:";
+
+/** R9 building-line distance from the road line for right-of-way W (bylaw cl. 50 / MR55 cl. 41). */
+export function roadSetbackFromRoadLine(r9: RuleDef, W: number): number | null {
+  const u6 = num(r9, "under6_fromCentreline"), u10 = num(r9, "under10_fromCentreline");
+  const f = num(r9, "from10to20_fractionOfWidth"), o20 = num(r9, "over20_fromRoadLine");
+  if (u6 === null || u10 === null || f === null || o20 === null) return null;
+  if (W < 6) return Math.max(0, u6 - W / 2);
+  if (W < 10) return Math.max(0, u10 - W / 2);
+  if (W <= 20) return f * W;
+  return o20;
+}
+
+export function buildEnvelope(site: SiteInput, selection: InterpretationSelection, rf: RulesFile): EnvelopeSpec {
+  const rule = (id: string) => rf.rules.find((r) => r.id === id);
+  const [r9, r10, r11, r14, r18, r19] = ["R9", "R10", "R11", "R14", "R18", "R19"].map(rule);
+  const notes: string[] = [
+    "Assumes a high-rise / extra-large condominium: every edge keeps MR33 cl. 4's 6 m, above and below ground (basements included).",
+    "Road-line setbacks (R9) are listed only where they exceed 6 m; the fire road (R14) may lie inside the setback zone.",
+  ];
+  const worst: Status[] = [];
+
+  const hr = num(r10, "highRiseAllParts");
+  const nEdges = site.plot.outer.length;
+  const roadOfEdge = new Map<number, SiteInput["roads"][number]>();
+  for (const rd of site.roads) for (const e of rd.plotEdgeIndices) roadOfEdge.set(e, rd);
+
+  const edgeSetbacks: EnvelopeSpec["edgeSetbacks"] = [];
+  for (const ic of standardInputCases(["plot"])) {
+    const p = plotAt(site, ic);
+    if (!p.ok) {
+      worst.push("Unknown");
+      notes.push(`${ic.id}: ${p.reason}`);
+      continue;
+    }
+    for (let e = 0; e < nEdges; e++) {
+      let d = hr ?? 0;
+      let ruleId = "R10";
+      const rd = roadOfEdge.get(e);
+      if (rd && r9) {
+        const W = rd.width.value;
+        if (W === null) {
+          worst.push("Unknown");
+          notes.push(`Road ${rd.id}: width unknown, so its R9 setback is unknown.`);
+        } else {
+          const t = rd.width.tolerance.kind === "absolute" ? rd.width.tolerance.value : W * rd.width.tolerance.value;
+          // Worst setback across the width bounds (non-monotone at the 10 m and 20 m steps).
+          const s = Math.max(...[W - t, W, W + t].map((w) => roadSetbackFromRoadLine(r9, w) ?? Infinity));
+          if (s > d) {
+            d = s;
+            ruleId = "R9";
+          }
+        }
+        if (rd.edgeProvenance.note?.startsWith(ABUTMENT_UNCERTAIN_PREFIX)) {
+          worst.push("Unknown");
+          notes.push(`Road ${rd.id}: abutment uncertain (${rd.edgeProvenance.note}).`);
+        }
+      }
+      if (hr === null) worst.push("Unknown");
+      edgeSetbacks.push({ edgeIndex: e, distance_m: d, ruleId, inputCase: ic.id });
+    }
+  }
+
+  const roadHeightPlanes: EnvelopeSpec["roadHeightPlanes"] = [];
+  const ratio = num(r11, "ratio");
+  for (const rd of site.roads) {
+    if (ratio === null || rd.publicStatus !== "public") continue;
+    roadHeightPlanes.push({ roadId: rd.id, ratio, datum: "roadCrown", ruleId: "R11" });
+    const c = site.datums.roadCrownAboveSiteGrade[rd.id];
+    if (!c || c.value === null) {
+      worst.push("Unknown");
+      notes.push(`Road ${rd.id}: road crown level relative to site grade unknown; the plane cannot be placed.`);
+    }
+  }
+  const dsel = selection["I-height-plane-datum"] ?? rf.interpretations.find((q) => q.id === "I-height-plane-datum")?.defaultApplicable ?? [];
+  if (dsel.includes("siteGrade"))
+    notes.push(
+      "I-height-plane-datum includes the site-grade reading: where the road crown is above site grade, lower each plane by that offset (plus its tolerance). evaluate() checks R11 under both readings.",
+    );
+  notes.push("Planes use each road's own width (stricter than MR55 cl. 45-46, which may let the wider road govern); evaluate() applies the relaxation.");
+
+  const heightCaps: EnvelopeSpec["heightCaps"] = [];
+  const av = site.overlays.aviationHeightLimit;
+  if (av.state === "present" && av.value) heightCaps.push({ height: av.value, ruleId: "R18" });
+  const sc = site.overlays.specialControlArea;
+  if (sc.state === "present" && sc.value?.maxHeight) heightCaps.push({ height: sc.value.maxHeight, ruleId: "R19" });
+  for (const [o, id] of [[av, "R18"], [sc, "R19"]] as const)
+    if (o.state === "unknown") {
+      worst.push("Unknown");
+      notes.push(`${id}: overlay not checked; height cap unknown.`);
+    }
+
+  const fw = num(r14, "roadWidth");
+  const fsel = selection["I-basement-under-fire-route"] ?? ["not-allowed"];
+  const fireRing = fw === null ? null : { width_m: fw, basementBelowAllowed: fsel.length > 0 && fsel.every((o) => o === "allowed"), ruleId: "R14" };
+
+  if (!rf.evaluatedBuildingTypes.includes(site.buildingType)) {
+    worst.push("Unknown");
+    notes.push(`Not evaluated for this type: setback, height and fire-route rules are encoded for ${rf.evaluatedBuildingTypes.join(", ")} only.`);
+  }
+  // Sources: Pass only if every contributing param is confirmed.
+  const unconfirmed = [r9, r10, r11, r14, r18, r19].some((r) => r && Object.values(r.params).some((p) => p.provenance.verification !== "confirmed"));
+  if (unconfirmed) notes.push("Envelope parameters rest on sources not yet confirmed against the Royal Gazette: best status Conditional.");
+  const status: Status = worst.includes("Unknown") ? "Unknown" : unconfirmed ? "Conditional" : "Pass";
+
+  return {
+    edgeSetbacks,
+    openingDistance_m: hr === null ? null : { value: hr, ruleId: "R10" },
+    roadHeightPlanes,
+    heightCaps,
+    fireRing,
+    status,
+    notes,
+  };
+}
