@@ -1,0 +1,28 @@
+{
+ "description": "Envelope slicing scenarios in contract v1 EnvelopeSpec form. Numbers and rule ids are TEST PARAMETERS/labels, not rule values.",
+ "scenarios": [
+  {"id": "env-01", "plot": "irregular-01", "sliceM": 3, "inputCase": "nominal",
+   "roads": [{"id": "r1", "edgeIndices": [0], "width_m": 10, "crownAboveSiteGrade_m": 0.3}],
+   "siteGradeAboveMSL_m": 1.2,
+   "spec": {
+     "edgeSetbacks": [
+      {"edgeIndex": 0, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 1, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 2, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 3, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 4, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 5, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 6, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 7, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 8, "distance_m": 6, "ruleId": "R10", "inputCase": "nominal"},
+      {"edgeIndex": 0, "distance_m": 9, "ruleId": "R9", "inputCase": "nominal"},
+      {"edgeIndex": 0, "distance_m": 7, "ruleId": "R9", "inputCase": "roads.r1.width:-"}
+     ],
+     "openingDistance_m": null,
+     "roadHeightPlanes": [{"roadId": "r1", "ratio": 2, "datum": "roadCrown", "ruleId": "R11"}],
+     "heightCaps": [{"height": {"value_m": 45, "datum": "siteGrade"}, "ruleId": "R18"}],
+     "fireRing": {"width_m": 6, "basementBelowAllowed": false, "ruleId": "R14"},
+     "status": "Unknown", "notes": []
+   }}
+ ]
+}

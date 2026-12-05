@@ -158,13 +158,13 @@ export type RingProblem = Omit<GeomError, 'at'> & { location?: readonly [number,
  * Duplicate-vertex, spike, crossing and touch checks on an open ring in metres.
  * Shared by validatePlot and the tolerance offsets so both use one definition of "simple".
  * Pass coordinates near the origin (e.g. shifted by the first vertex) for precision.
- * Stops at the first failing stage, as validatePlot does.
+ * Stops at the first failing stage, as validatePlot does. `tol` defaults to the 1 mm plot rule;
+ * engine OUTPUT (dense arcs) is checked at the 1 µm coordinate grid instead.
  */
-export function ringProblems(P: readonly (readonly [number, number])[]): RingProblem[] {
+export function ringProblems(P: readonly (readonly [number, number])[], tol: number = TOUCH_TOLERANCE_M): RingProblem[] {
   const errors: RingProblem[] = [];
   const nv = P.length;
   const pt = (i: number) => P[((i % nv) + nv) % nv]!;
-  const tol = TOUCH_TOLERANCE_M;
 
   // Duplicate vertices (consecutive = zero-length edge; non-consecutive = ring touches itself).
   for (let i = 0; i < nv; i++)

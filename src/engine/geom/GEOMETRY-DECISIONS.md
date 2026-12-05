@@ -78,3 +78,35 @@ The tests also check that every offset edge stays parallel to its source edge at
 - `DEGENERATE_AREA` → `zero-area`
 - `OFFSET_COLLAPSED` → `offset-collapsed`
 - every other code maps to its kebab-case name
+
+## G-7 Phase 1 zones (`zones.ts`)
+
+All distances come from rules (EnvelopeSpec). None are hard-coded here.
+
+- **`setbackZone(ring, [{edgeIndex, distanceM}])`** returns the part of the plot at least `d_i` from each edge `i`.
+  - **Distance convention:** Euclidean distance from the edge *segment*, so the corner at a reflex vertex is a quarter-circle. A squared-corner reading would be more restrictive at reflex corners. If rules wants that, it should become an interpretation option and geometry will add it.
+  - If an edge is listed more than once, the largest distance governs.
+  - The result may be several pieces, or none.
+  - **Construction:** flat-ended strips plus one disc per corner, sized to the larger of its two edges' distances. That is the same set as round-ended strips, but without two out-of-phase arcs at each corner.
+- **Conservative discretisation.** Strips grow by `ARC_TOLERANCE_M` (20 µm) plus 2 µm of grid allowance. Every output vertex is therefore at least `d` from the boundary (tested), and the zone is at most about 0.003 m² smaller than the exact one on these plots. It is never larger than the exact zone.
+- **`boundaryBand(ring, w)`**: the band within `w` of the boundary, for example a fire ring, returned as simple pieces that tile it exactly.
+  - `per-edge`: one piece per edge, cut along the corner bisectors. Used whenever possible.
+  - `split`: otherwise, north-south slab cuts through each inner area.
+  - It never fails for a valid plot.
+- **`heightPlaneZone(ring, planes, h)`**: the plot minus, for each fronting edge, the band within `h/ratio − roadWidth` of that edge's line.
+  - The far road edge is the full *line*. That is conservative at the plot's ends.
+  - `h` must already be in the plane's datum (road crown). Converting from site grade is rules' job.
+  - Slice = `intersectPieces(setbackZone, heightPlaneZone(h))`.
+- **Output rules:**
+  - Zones never return holes; a hole would be an error, because the contract's Polygon has no holes.
+  - Clipper's micrometre-grid noise (vertices under 10 µm apart, µm back-steps) is removed from engine output only. It is never removed from a user's plot.
+  - Output is checked as simple at a 1 µm tolerance.
+- **Signed areas:** the raw boolean wrappers in `clip.ts` return holes, clockwise. Use `netArea` on those results. `piecesArea` is only for zone results, which have no holes.
+
+| Plot | Setback zones \|Δ\| m² | Bands \|Δ\| m² | Height planes \|Δ\| m² |
+|---|---|---|---|
+| irregular-01 | 2.9e-3, 2.8e-3 | 9.1e-5 (3 m), 1.2e-4 (6 m), per-edge | ≤ 2.4e-5 (h 20/30/45) |
+| irregular-02 | 2.8e-3, 2.5e-3 | 2.8e-3, 2.3e-3, split (0.40 m edge) | ≤ 2.1e-5 |
+| neck-01 | 1.4e-3 (2 pieces), 2.8e-3 (3 pieces) | 4.8e-5 (per-edge), 1.4e-3 (split, 3 pieces) | ≤ 3.0e-5 (two roads) |
+
+The reference is Shapely `LineString.buffer(d, quad_segs=1024)` unions, and a flat-capped buffer of the far road line. Scenario parameters are in `tests/fixtures/plots/zone-scenarios.json`; they are test values, not rule values.

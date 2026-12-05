@@ -1,0 +1,20 @@
+{
+ "description": "Zone test scenarios. All numbers are TEST PARAMETERS chosen to exercise the geometry (uniform, varied, zero, collapsing). They are not rule values; real values come from rules via EnvelopeSpec.",
+ "scenarios": [
+  {"plot": "irregular-01",
+   "setbacks": {"uniform-6": [6,6,6,6,6,6,6,6,6], "varied": [8,3,6,0,2,6,6,1.5,4]},
+   "bands": [3, 6],
+   "planes": [{"edgeIndices": [0], "roadWidthM": 10, "ratio": 2}],
+   "heights": [20, 30, 45]},
+  {"plot": "irregular-02",
+   "setbacks": {"uniform-3": [3,3,3,3,3,3,3,3], "varied": [2,0,1,1,4,2,3,0]},
+   "bands": [3, 6],
+   "planes": [{"edgeIndices": [4], "roadWidthM": 8, "ratio": 2}],
+   "heights": [16, 24, 40]},
+  {"plot": "neck-01",
+   "setbacks": {"uniform-6": [6,6,6,6,6,6,6,6,6,6,6,6], "varied": [2,2,0,2,2,2,2,2,0,2,2,2]},
+   "bands": [0.5, 6],
+   "planes": [{"edgeIndices": [0], "roadWidthM": 12, "ratio": 2}, {"edgeIndices": [5], "roadWidthM": 6, "ratio": 1.5}],
+   "heights": [30, 50]}
+ ]
+}

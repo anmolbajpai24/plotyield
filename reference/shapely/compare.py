@@ -19,7 +19,8 @@ from pathlib import Path
 import pyproj
 import shapely
 from pyproj import Geod, Transformer
-from shapely.geometry import Polygon, shape
+from shapely.geometry import LineString, Polygon, shape
+from shapely.ops import unary_union
 from shapely.validation import explain_validity
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,6 +97,107 @@ def reference_for_plot(feature: dict) -> dict:
     }
 
 
+QUAD_SEGS = 1024  # arcs: sagitta < 1e-5 m at 8 m radius
+
+
+def pieces(g) -> list:
+    return [] if g.is_empty else list(getattr(g, "geoms", [g]))
+
+
+def reference_for_zones(scn: dict, feature: dict) -> dict:
+    """Setback zones, boundary bands and road height planes, built independently in GEOS.
+
+    Setback: plot minus round-capped buffers of each edge segment (Euclidean distance).
+    Height plane: plot minus the flat-capped buffer, of radius h/ratio, of the far road line
+    (plot edge line moved out by the road width and extended far past the plot).
+    """
+    utm = [to_utm.transform(lng, lat) for lng, lat in ring_coords(feature["geometry"])][:-1]
+    plot = Polygon(utm)
+    n = len(utm)
+    ccw = plot.exterior.is_ccw
+    edges = [(utm[i], utm[(i + 1) % n]) for i in range(n)]
+
+    def zone(dists):
+        strips = [LineString(e).buffer(d, quad_segs=QUAD_SEGS) for e, d in zip(edges, dists) if d > 0]
+        return plot.difference(unary_union(strips)) if strips else plot
+
+    out = {"plot": scn["plot"], "setbacks": {}, "bands": {}, "planes": {}}
+    for name, dists in scn["setbacks"].items():
+        z = zone(dists)
+        out["setbacks"][name] = {"area_m2": z.area, "parts": len(pieces(z))}
+    for w in scn["bands"]:
+        band = plot.difference(zone([w] * n))
+        out["bands"][str(w)] = {"area_m2": band.area}
+    reach = max(Polygon(utm).bounds[2] - Polygon(utm).bounds[0], Polygon(utm).bounds[3] - Polygon(utm).bounds[1]) * 4 + 200
+    for h in scn["heights"]:
+        cuts = []
+        for pl in scn["planes"]:
+            for e in pl["edgeIndices"]:
+                (ax, ay), (bx, by) = edges[e]
+                L = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
+                ux, uy = (bx - ax) / L, (by - ay) / L
+                ox, oy = (uy, -ux) if ccw else (-uy, ux)  # outward normal
+                w = pl["roadWidthM"]
+                far = LineString([(ax + ox * w - ux * reach, ay + oy * w - uy * reach),
+                                  (bx + ox * w + ux * reach, by + oy * w + uy * reach)])
+                cuts.append(far.buffer(h / pl["ratio"], cap_style="flat"))
+        z = plot.difference(unary_union(cuts)) if cuts else plot
+        out["planes"][str(h)] = {"area_m2": z.area, "parts": len(pieces(z))}
+    return out
+
+
+def reference_for_envelope(scn: dict, feature: dict) -> dict:
+    """Full envelope band areas (every constraint placed), built independently in GEOS.
+
+    footprint(z) = plot - union(round strips of each edge at its largest distance)
+                   - far-road-line bands of radius (z - min(crown, 0)) / ratio   [stricter datum]
+                   = empty above the lowest cap.  Evaluated at each band TOP.
+    """
+    utm = [to_utm.transform(lng, lat) for lng, lat in ring_coords(feature["geometry"])][:-1]
+    plot = Polygon(utm)
+    n = len(utm)
+    ccw = plot.exterior.is_ccw
+    edges = [(utm[i], utm[(i + 1) % n]) for i in range(n)]
+    spec = scn["spec"]
+    dist = [0.0] * n
+    for s in spec["edgeSetbacks"]:
+        if s["inputCase"] == scn["inputCase"]:
+            dist[s["edgeIndex"]] = max(dist[s["edgeIndex"]], s["distance_m"])
+    if spec.get("fireRing"):
+        dist = [max(d, spec["fireRing"]["width_m"]) for d in dist]
+    strips = [LineString(e).buffer(d, quad_segs=QUAD_SEGS) for e, d in zip(edges, dist) if d > 0]
+    zone = plot.difference(unary_union(strips)) if strips else plot
+    caps = [c["height"]["value_m"] for c in spec["heightCaps"] if c["height"]["datum"] == "siteGrade"]
+    cap = min(caps) if caps else None
+    roads = {r["id"]: r for r in scn["roads"]}
+    reach = 1000.0
+
+    def footprint(z):
+        if cap is not None and z > cap + 1e-9:
+            return Polygon()
+        cuts = []
+        for p in spec["roadHeightPlanes"]:
+            r = roads[p["roadId"]]
+            off = min(r["crownAboveSiteGrade_m"], 0.0)
+            radius = (z - off) / p["ratio"]
+            if radius <= r["width_m"]:
+                continue
+            for e in r["edgeIndices"]:
+                (ax, ay), (bx, by) = edges[e]
+                L = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
+                ux, uy = (bx - ax) / L, (by - ay) / L
+                ox, oy = (uy, -ux) if ccw else (-uy, ux)
+                w = r["width_m"]
+                far = LineString([(ax + ox * w - ux * reach, ay + oy * w - uy * reach), (bx + ox * w + ux * reach, by + oy * w + uy * reach)])
+                cuts.append(far.buffer(radius, cap_style="flat"))
+        return zone.difference(unary_union(cuts)) if cuts else zone
+
+    tops = [round(scn["sliceM"] * k, 6) for k in range(1, 1000) if scn["sliceM"] * k < (cap or 0) - 1e-9] + ([cap] if cap else [])
+    bands = [{"top_m": t, "area_m2": footprint(t).area} for t in tops]
+    return {"id": scn["id"], "plot": scn["plot"], "zone_area_m2": zone.area, "bands": bands,
+            "volume_m3": sum(b["area_m2"] * (b["top_m"] - (bands[i - 1]["top_m"] if i else 0)) for i, b in enumerate(bands))}
+
+
 def reference_for_invalid(case: dict) -> dict:
     g = case.get("geometry")
     out = {"id": case["id"]}
@@ -126,6 +228,23 @@ def main() -> None:
         for b in ref["tolerance_bounds"]:
             print(f"  bound {b['bound']:+d}x{b['tolerance_m']} m: {b['geom_type']} parts={b['parts']} "
                   f"vertices={b['vertex_count']} area={b['area_m2']:.6f} m2")
+    scenarios = json.loads((FIXTURES / "zone-scenarios.json").read_text())["scenarios"]
+    zones = []
+    for scn in scenarios:
+        feat = json.loads((FIXTURES / "valid" / f"{scn['plot']}.json").read_text())
+        zones.append(reference_for_zones(scn, feat))
+    (OUT / "zone-scenarios.json").write_text(json.dumps({"versions": versions(), "quad_segs": QUAD_SEGS, "results": zones}, indent=1))
+    for z in zones:
+        print(f"zones/{z['plot']}: " + "; ".join(f"setback {k}={v['area_m2']:.4f} ({v['parts']}p)" for k, v in z["setbacks"].items())
+              + " | " + "; ".join(f"band {k}={v['area_m2']:.4f}" for k, v in z["bands"].items())
+              + " | " + "; ".join(f"h{k}={v['area_m2']:.4f} ({v['parts']}p)" for k, v in z["planes"].items()))
+    envs = []
+    for scn in json.loads((FIXTURES / "envelope-scenarios.json").read_text())["scenarios"]:
+        feat = json.loads((FIXTURES / "valid" / f"{scn['plot']}.json").read_text())
+        envs.append(reference_for_envelope(scn, feat))
+    (OUT / "envelope-scenarios.json").write_text(json.dumps({"versions": versions(), "quad_segs": QUAD_SEGS, "results": envs}, indent=1))
+    for e in envs:
+        print(f"envelope/{e['id']}: {len(e['bands'])} bands, top band area {e['bands'][-1]['area_m2']:.4f} m2, volume {e['volume_m3']:.3f} m3")
     inv = json.loads((FIXTURES / "invalid-cases.json").read_text())
     results = [reference_for_invalid(c) for c in inv["cases"]]
     (OUT / "invalid-cases.json").write_text(json.dumps({"versions": versions(), "cases": results}, indent=1))

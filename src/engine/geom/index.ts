@@ -11,7 +11,34 @@ export {
   type ValidationResult,
   type GeomError,
   type GeomErrorCode,
+  ringProblems,
+  type RingProblem,
 } from './validate';
 export { measurePlot, gridArea, centroid, type PlotMeasures, type PlotEdge } from './measure';
 export { offsetPlotEdges, type OffsetResult, type PlotBound } from './offset';
-export { insetUniform, PRECISION_DECIMALS, MITRE_LIMIT, type Ring } from './clip';
+export { insetUniform, difference, intersection, union, netArea, frameFor, PRECISION_DECIMALS, MITRE_LIMIT, type Frame, type Ring } from './clip';
+export {
+  setbackZone,
+  uniformSetbackZone,
+  boundaryBand,
+  heightPlaneZone,
+  intersectPieces,
+  overlapArea,
+  piecesArea,
+  ARC_TOLERANCE_M,
+  OUTPUT_MIN_GAP_M,
+  type EdgeDistance,
+  type RoadPlane,
+  type ZoneResult,
+  differencePieces,
+} from './zones';
+export {
+  computeEnvelope,
+  MAX_HEIGHT_M,
+  type EnvelopeInput,
+  type EnvelopeRoad,
+  type EnvelopeBand,
+  type EnvelopeRemoval,
+  type EnvelopeResult,
+  type ConstraintKind,
+} from './envelope';
