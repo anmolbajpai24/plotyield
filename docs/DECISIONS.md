@@ -30,6 +30,12 @@ Each entry is a source decision. What a field means legally belongs to rules and
 - `plotArea` = grid area in EPSG:32647. Ellipsoidal area is disclosed only (rules, contract draft 24be619e).
 - Confirmed from the BMA B.E. 2556 plan, cl. 17 and 53: FAR ≤ 8:1, OSR ≥ 4 %, permeable planting ≥ 50 % of open space, condominium not prohibited in Y.10, cl. 53 bonus for public buildings only. The Building Control Act values (MR55, MR33, MR7) are unverified. Open risk R-2.
 
+## Rules decisions, Phase 1 (owner: rules; recorded by director)
+
+- **Setback distance convention:** Euclidean distance to the boundary segments, so reflex corners are rounded, not squared. Basis: MR33 cl.4 and bylaw cl.50 and 54 state a distance "ห่างจากแนวเขต … ไม่น้อยกว่า X เมตร" from the boundary line itself. A squared corner has no textual basis, so this is not offered as an interpretation option. Effect: about 7.7 m² per 270° corner at 6 m (rules, f02ec3a; geometry asked).
+- **R11 height plane:** v1 enforces 2 × the distance to the far side of the nearest public road, under both datum readings. The MR55 cl.45–46 wider-road relaxation is not yet applied. That is stricter than the law and so conservative, but it matters for site A's Soi 53 side.
+- **R10 openings:** wall openings are assumed present, giving the stricter 2/3 m distances below the high-rise regime.
+
 ## Contract history
 
 No contract version has been frozen yet. Phase 0 must produce the draft and collect all five acknowledgements before G0 freeze.
