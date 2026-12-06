@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFeasibility } from '../state/store';
-import { loadContext, type ContextData } from './context';
+import { classifyOnPlot, loadContext, type ContextData } from './context';
 import type { ViewKind, ViewerEngine, ViewerStats } from './engine';
 import { buildSceneModel, siteKeyOf } from './sceneModel';
 import { bangkokDate, bangkokToday } from './sun';
@@ -56,6 +56,11 @@ export default function Viewer3D() {
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<ViewerStats | null>(null);
 
+  const shownContext = useMemo(() => {
+    const buildings = classifyOnPlot(context.buildings, model.plot);
+    return buildings === context.buildings ? context : { ...context, buildings };
+  }, [context, model.plot]);
+
   const hostRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<ViewerEngine | null>(null);
@@ -78,7 +83,7 @@ export default function Viewer3D() {
           engineRef.current = engine;
           window.__viewer3d = { stats: () => engine.stats() };
           engine.setModel(model);
-          engine.setContext(context);
+          engine.setContext(shownContext);
           setStats(engine.stats());
         } catch (e) {
           setError(`3D view unavailable: ${e instanceof Error ? e.message : String(e)}. WebGL may be turned off in this browser.`);
@@ -106,13 +111,17 @@ export default function Viewer3D() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate]);
 
+  useEffect(() => {
+    engineRef.current?.setContext(shownContext);
+    if (engineRef.current) setStats(engineRef.current.stats());
+  }, [shownContext]);
+
   // Neighbours and roads follow the site. A hand-drawn plot being dragged reloads once edits settle.
   const plotRing = model.plot;
   const siteKey = model.siteKey;
   useEffect(() => {
     if (!frame || !plotRing) {
       setContext(EMPTY_CONTEXT);
-      engineRef.current?.setContext(EMPTY_CONTEXT);
       setContextState('idle');
       return;
     }
@@ -123,8 +132,6 @@ export default function Viewer3D() {
         .then((c) => {
           if (ctl.signal.aborted) return;
           setContext(c);
-          engineRef.current?.setContext(c);
-          if (engineRef.current) setStats(engineRef.current.stats());
           setContextState('ready');
         })
         .catch(() => undefined);
@@ -133,8 +140,8 @@ export default function Viewer3D() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteKey, candidateId]);
 
-  const estimatedCount = context.buildings.filter((b) => b.estimated).length;
-  const onPlotCount = context.buildings.filter((b) => b.onPlot).length;
+  const estimatedCount = shownContext.buildings.filter((b) => b.estimated).length;
+  const onPlotCount = shownContext.buildings.filter((b) => b.onPlot).length;
   const shown = compare && secondaryId ? [primaryId, secondaryId] : [primaryId];
   const titleOf = (id: string | null) => model.designs.find((d) => d.id === id)?.title ?? '';
 

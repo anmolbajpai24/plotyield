@@ -93,6 +93,18 @@ export function buildingsFromGeoJSON(fc: FC, frame: LocalFrame, plot: readonly X
   return out;
 }
 
+/** Re-marks buildings standing on the plot for the current boundary. Returns the same array when nothing changes. */
+export function classifyOnPlot(buildings: ContextBuilding[], plot: readonly XY[] | null): ContextBuilding[] {
+  let changed = false;
+  const out = buildings.map((b) => {
+    const onPlot = !!plot && plot.length >= 3 && inside(centroid(b.outer), plot);
+    if (onPlot === b.onPlot) return b;
+    changed = true;
+    return { ...b, onPlot };
+  });
+  return changed ? out : buildings;
+}
+
 export function roadsFromGeoJSON(fc: FC, frame: LocalFrame, centre: XY, radius = CONTEXT_RADIUS_M): ContextRoad[] {
   const out: ContextRoad[] = [];
   for (const f of fc.features) {

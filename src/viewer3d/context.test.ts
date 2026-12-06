@@ -1,7 +1,7 @@
 import siteJson from '../../tests/fixtures/golden/site-A/site.json';
 import type { SiteInput } from '../contracts/engine';
 import { fromUtm } from '../engine/geom';
-import { DEFAULT_ROAD_WIDTH_M, STOREY_M, UNKNOWN_HEIGHT_M, buildingsFromGeoJSON, roadsFromGeoJSON, toLocal } from './context';
+import { DEFAULT_ROAD_WIDTH_M, STOREY_M, UNKNOWN_HEIGHT_M, buildingsFromGeoJSON, classifyOnPlot, roadsFromGeoJSON, toLocal } from './context';
 import { centroid, type XY } from './sceneModel';
 
 const site = siteJson as unknown as SiteInput;
@@ -34,6 +34,15 @@ describe('viewer context', () => {
     expect(b[0]!.estimated).toBe(true);
     expect(b[1]!.height_m).toBe(UNKNOWN_HEIGHT_M);
     expect(b.map((x) => x.onPlot)).toEqual([false, false, true]);
+  });
+
+  it('re-marks on-plot buildings when the boundary moves, and keeps the array when nothing changes', () => {
+    const fc = { features: [{ geometry: { type: 'Polygon', coordinates: [square(centre[0] - 5, centre[1] - 5)] }, properties: { storeys: 2 } }] };
+    const b = buildingsFromGeoJSON(fc, frame, plot, 'bma-2008', centre);
+    expect(b[0]!.onPlot).toBe(true);
+    expect(classifyOnPlot(b, plot)).toBe(b);
+    const away = plot.map(([x, y]) => [x + 500, y] as XY);
+    expect(classifyOnPlot(b, away)[0]!.onPlot).toBe(false);
   });
 
   it('uses OSM heights as given and keeps roads near the site at their recorded width', () => {
