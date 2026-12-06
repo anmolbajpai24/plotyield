@@ -22,10 +22,12 @@ export function WorkspaceDetails({
   tab,
   onTab,
   onClose,
+  onLocate = onClose,
 }: {
   tab: DetailTab | null;
   onTab: (tab: DetailTab) => void;
   onClose: () => void;
+  onLocate?: () => void;
 }) {
   const result = useFeasibility((s) => s.result);
   const stale = useFeasibility((s) => s.generation.status !== 'idle' && s.result.designs.length > 0);
@@ -130,7 +132,7 @@ export function WorkspaceDetails({
             )}
             {id === 'rules' && (
               <>
-                <EnvelopePanel onLocate={onClose} />
+                <EnvelopePanel onLocate={onLocate} />
                 <div className={stale ? 'is-stale' : undefined}>
                   <Checklist
                     rows={result.checklist}

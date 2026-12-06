@@ -111,7 +111,7 @@ export function App() {
             <DesignSwitcher openDetail={setDetail} />
           </div>
         </div>
-        <WorkspaceDetails tab={detail} onTab={setDetail} onClose={() => setDetail(null)} />
+        <WorkspaceDetails tab={detail} onTab={setDetail} onClose={() => setDetail(null)} onLocate={() => { setView('map'); setDetail(null); }} />
       </main>
       <footer className="workspace-footer">
         <span>Early-stage feasibility · not a permit approval</span>
