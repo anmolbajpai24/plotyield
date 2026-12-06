@@ -39,7 +39,7 @@ interface DrawingInteractionState {
   touchPitch: boolean;
   touchZoomRotationDisabled: boolean;
   keyboardRotationDisabled: boolean;
-  compass: { button: HTMLButtonElement; disabled: boolean; pointerEvents: string }[];
+  compass: { button: HTMLButtonElement; disabled: boolean }[];
 }
 
 /** What the current plot came from, so edits keep honest provenance. */
@@ -439,6 +439,19 @@ export function MapView({ className }: MapViewProps) {
     document.addEventListener('mouseup', relockDrawingRotations);
     document.addEventListener('pointerup', relockDrawingRotations);
     document.addEventListener('touchend', relockDrawingRotations);
+    // A disabled compass must still absorb its own pointer input. Letting it pass through would
+    // reach the Terra Draw canvas below and add unintended plot corners.
+    const blockDrawingCompassInput = (event: Event) => {
+      if (!drawingCamera.current) return;
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('.maplibregl-ctrl-compass')) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('pointerdown', blockDrawingCompassInput, true);
+    window.addEventListener('mousedown', blockDrawingCompassInput, true);
+    window.addEventListener('touchstart', blockDrawingCompassInput, true);
+    window.addEventListener('click', blockDrawingCompassInput, true);
 
     loadCandidates(ctl.signal)
       .then((cs) => {
@@ -460,6 +473,10 @@ export function MapView({ className }: MapViewProps) {
       document.removeEventListener('mouseup', relockDrawingRotations);
       document.removeEventListener('pointerup', relockDrawingRotations);
       document.removeEventListener('touchend', relockDrawingRotations);
+      window.removeEventListener('pointerdown', blockDrawingCompassInput, true);
+      window.removeEventListener('mousedown', blockDrawingCompassInput, true);
+      window.removeEventListener('touchstart', blockDrawingCompassInput, true);
+      window.removeEventListener('click', blockDrawingCompassInput, true);
       window.clearTimeout(debounce.current);
       drawRef.current?.stop();
       drawRef.current = null;
@@ -619,7 +636,6 @@ export function MapView({ className }: MapViewProps) {
         compass: Array.from(map.getContainer().querySelectorAll<HTMLButtonElement>('.maplibregl-ctrl-compass')).map((button) => ({
           button,
           disabled: button.disabled,
-          pointerEvents: button.style.pointerEvents,
         })),
       };
     }
@@ -629,7 +645,6 @@ export function MapView({ className }: MapViewProps) {
     map.keyboard.disableRotation();
     for (const c of drawingInteractions.current.compass) {
       c.button.disabled = true;
-      c.button.style.pointerEvents = 'none';
     }
   };
   const unlockDrawingRotations = (map: MLMap) => {
@@ -642,7 +657,6 @@ export function MapView({ className }: MapViewProps) {
     if (!state.keyboardRotationDisabled) map.keyboard.enableRotation();
     for (const c of state.compass) {
       c.button.disabled = c.disabled;
-      c.button.style.pointerEvents = c.pointerEvents;
     }
   };
   const enforceDrawingPlanView = () => {

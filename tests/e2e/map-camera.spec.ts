@@ -59,6 +59,12 @@ test('plot drawing flattens north-up, then restores the prior camera on cancel a
   await page.mouse.move(compassBox.x + compassBox.width / 2 + 24, compassBox.y + compassBox.height / 2 + 24, { steps: 5 });
   await page.mouse.up();
   await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect(await page.evaluate(() => {
+    const source = (window as any).__gmMap.getSource('td-point');
+    if (!source) throw new Error('Terra Draw point source missing');
+    return source._data?.type === 'FeatureCollection' ? source._data.features.length : 0;
+  })).toBe(0); // disabled compass input must not pass through as plot corners
 
   // Terra Draw may re-enable MapLibre rotation after canvas pointer-up; drawing locks it again,
   // so even a Ctrl+left-drag cannot rotate the plan view.
