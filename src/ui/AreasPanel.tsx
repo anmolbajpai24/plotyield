@@ -39,7 +39,7 @@ export function AreasPanel({ values, designLabel }: { values: AreaMeasureValue[]
                   <p className="muted">Source: {r.source}</p>
                   {r.includes.length > 0 && <p><strong>Counts:</strong> {r.includes.join('; ')}</p>}
                   {r.excludes.length > 0 && <p><strong>Does not count:</strong> {r.excludes.join('; ')}</p>}
-                  {r.notes.map((n) => <p key={n} className="muted">{n}</p>)}
+                  {r.notes.map((n, i) => <p key={`${i}-${n}`} className="muted">{n}</p>)}
                 </details>
               </th>
               <td className="num">{r.nominal}</td>

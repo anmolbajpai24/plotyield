@@ -29,7 +29,7 @@ export function GenerationStatus() {
           The design search stopped early at its time budget, so a larger design may fit. This result depends on the speed of this machine.
         </p>
       )}
-      {g.notes.length > 0 && <ul className="env__notes" data-testid="generate-notes">{g.notes.map((m) => <li key={m}>{m}</li>)}</ul>}
+      {g.notes.length > 0 && <ul className="env__notes" data-testid="generate-notes">{g.notes.map((m, i) => <li key={`${i}-${m}`}>{m}</li>)}</ul>}
     </div>
   );
 }

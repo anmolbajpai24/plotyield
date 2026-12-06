@@ -74,8 +74,8 @@ function RoadParts({
           <strong>{p.label.replace(`${p.ruleId} · `, '')}</strong>
           {p.conditionalOnPublic && <span className="env__tag"> applies only if this road is public</span>}
           <Removed c={p} />
-          {(p.notes ?? []).map((n) => (
-            <p key={n} className="muted">
+          {(p.notes ?? []).map((n, i) => (
+            <p key={`${i}-${n}`} className="muted">
               {n}
             </p>
           ))}
@@ -206,8 +206,8 @@ export function EnvelopePanel({ onLocate }: { onLocate?: () => void } = {}) {
             <details className="legend-wrap">
               <summary>Method notes</summary>
               <ul className="env__notes">
-                {envelope.notes.map((n) => (
-                  <li key={n}>{n}</li>
+                {envelope.notes.map((n, i) => (
+                  <li key={`${i}-${n}`}>{n}</li>
                 ))}
               </ul>
             </details>
