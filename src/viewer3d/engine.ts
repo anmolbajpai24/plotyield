@@ -558,7 +558,10 @@ export class ViewerEngine {
       this.stepFlight(now);
       this.controls.update();
       this.renderNow();
-      if (!this.wantLoop(now)) { this.loopOn = false; this.renderer.setAnimationLoop(null); }
+      // Stop outside the frame callback: three.js queues the next frame after the callback returns.
+      if (!this.wantLoop(now)) setTimeout(() => {
+        if (this.loopOn && !this.wantLoop(performance.now())) { this.loopOn = false; this.renderer.setAnimationLoop(null); }
+      }, 0);
     });
   }
 
