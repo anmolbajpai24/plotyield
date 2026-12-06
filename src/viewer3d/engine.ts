@@ -264,8 +264,12 @@ export class ViewerEngine {
     this.envelopeGroup.visible = opts.showEnvelope;
     this.contextGroup.visible = opts.showContext;
     this.roadGroup.visible = opts.showContext;
+    if (opts.explore === false) {
+      this.flight = null;
+      this.controls.autoRotate = false;
+    }
     this.applySun();
-    if (viewChanged) this.applyView();
+    if (viewChanged && opts.explore !== false) this.applyView();
     this.loadImagery();
     this.updateLoop();
     this.requestRender();
@@ -569,6 +573,7 @@ export class ViewerEngine {
 
   private loopOn = false;
   private wantLoop(now: number): boolean {
+    if (this.opts.explore === false) return false;
     return !!this.flight || this.interacting || now < this.settleUntil || (this.opts.view === 'orbit' && this.controls.autoRotate);
   }
 
