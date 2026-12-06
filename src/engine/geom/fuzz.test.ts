@@ -175,6 +175,8 @@ function siteFor(ringUtm: readonly XY[], ringLngLat: readonly (readonly [number,
 
 interface Outcome { name: string; valid: boolean; problems: string[]; designs: number; passes: number }
 
+/** Band pieces simple on the 1 µm output grid but not under the 1 mm plot rule (reported, not asserted). */
+const STRICT_BAND: string[] = [];
 const TRACE = typeof process !== 'undefined' && process.env.FUZZ_TRACE === '1';
 function runCase(v: Variant, opts: { concepts: boolean; envelope?: boolean }): Outcome {
   if (!TRACE) return runCase0(v, opts);
@@ -256,6 +258,8 @@ function runCase0(v: Variant, opts: { concepts: boolean; envelope?: boolean }): 
         // Engine output may carry dense arc vertices: simplicity is checked on the 1 µm output grid, not the 1 mm input-plot rule.
         const probs = ringProblems(p.map(([x, y]) => [x - o[0], y - o[1]] as const), 1e-6);
         if (probs.length) problems.push(`band ${b.band} piece not simple: ${probs[0]!.code}`);
+        // informational, not asserted: the same piece under the 1 mm input-plot rule (G-14 records both counts)
+        else { const strict = ringProblems(p.map(([x, y]) => [x - o[0], y - o[1]] as const)); if (strict.length) STRICT_BAND.push(`${v.name} band ${b.band}: ${strict[0]!.code}`); }
         if (Math.abs(signedArea2(p)) / 2 <= 0) problems.push(`band ${b.band} piece has no area`);
       }
     }
@@ -305,6 +309,7 @@ describe(`fuzz: hostile plots through the public pipeline (seed ${SEED})`, () =>
     const outs = all.map((v) => runCase(v, { concepts: false }));
     const problems = report(outs);
     console.log(`[geom] fuzz ${all.length} cases (${outs.filter((o) => o.valid).length} valid); problems ${problems.length}`);
+    console.log(`[geom] fuzz band pieces failing only the 1 mm rule: ${STRICT_BAND.length}`, STRICT_BAND.slice(0, 20));
     expect(problems).toEqual([]);
   }, BIG ? 4 * 3600_000 : 120_000);
 
