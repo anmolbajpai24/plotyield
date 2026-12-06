@@ -117,7 +117,7 @@ function entranceCandidates(ctx: SiteContext, sizes: readonly (readonly [number,
       if (!ce) continue;
       const [ca, cb] = ce;
       const cu = norm([cb[0] - ca[0], cb[1] - ca[1]]);
-      for (let s = 7; s <= L - 7; s += L <= 120 ? 3 : L / 40) {
+      for (let s = 7; s <= L - 7 && !ctx.expired(); s += L <= 120 ? 3 : L / 40) {
         const entrance: XY = [A[0] + u0[0] * s, A[1] + u0[1] * s];
         const clearance = pts.length ? Math.min(...pts.map((p) => Math.hypot(entrance[0] - p.at[0], entrance[1] - p.at[1]) - p.tol - p.min)) : Infinity;
         if (clearance < 1) continue;
@@ -154,6 +154,7 @@ export function buildPodiumTower(site: SiteInput, rf: RulesFile, o: PodiumOption
   for (const c of cands) if (picks.length < 2 && picks.every((p) => Math.hypot(p.entrance[0] - c.entrance[0], p.entrance[1] - c.entrance[1]) > 12)) picks.push(c);
   let best: PodiumBuilt | null = null;
   for (const c of picks) {
+    if (ctx.expired()) break;
     const b = assembleC(ctx, c, K, o, o.maxTowerStoreys ?? 99);
     if (b && (!best || b.stalls - b.requiredStrict > best.stalls - best.requiredStrict)) best = b;
   }
@@ -192,7 +193,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
   const growTower = (core: Ring) => {
     const out: { bottom: number; pieces: Ring[] }[] = [];
     let prev: Ring[] = [c.pod];
-    for (let z = podiumTop; z < 120 && out.length < 99; z += RF) {
+    for (let z = podiumTop; z < 120 && out.length < 99 && !ctx.expired(); z += RF) {
       const reg = ctx.section(z + RF).flatMap((r) => insetUniform(r, EDGE_M));
       const cut = reg.length ? intersection(prev, reg, frame).filter((r) => netArea([r]) > 30) : [];
       const keep = cut.filter((r) => isInside([core], [r]));
@@ -209,7 +210,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
   const lats = c.pod.map((p) => (p[0] - c.faceCentre[0]) * lat0[0] + (p[1] - c.faceCentre[1]) * lat0[1]);
   const latMin = Math.min(...lats), latMax = Math.max(...lats);
   for (const [w, d] of [[12, 10], [10, 12]] as const)
-    for (let a0 = podLen - w - 0.5; a0 >= 38; a0 -= 2)
+    for (let a0 = podLen - w - 0.5; a0 >= 38 && !ctx.expired(); a0 -= 2)
       for (const l0 of [latMin + 0.5, latMax - d - 0.5]) {
         const cr = coreRect(a0, l0, w, d);
         if (!isInside([cr], [c.pod])) continue;
@@ -334,6 +335,7 @@ export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: Site
     : [8, 9, 7].map((K) => ({ K, opts: {} }));
   let best: PodiumBuilt | null = null;
   for (const { K, opts: extra } of plan) {
+    if (ctx.expired()) break;
     const opts = { floors: K, grid: true, ...extra };
     const full = buildPodiumTower(site, rf, opts, ctx);
     if (!full) continue;

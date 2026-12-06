@@ -15,6 +15,7 @@ const B = siteBJson as unknown as SiteInput;
 const C = siteCJson as unknown as SiteInput;
 const design = baseDesign as unknown as DesignInput;
 const sel = defaultSelection();
+const BIG = 120000; // generous budget: these tests must not depend on machine load
 
 describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
   it("B: its 1.1 m edge is gone at the contracted bound; the plot is one piece, not collapsed", () => {
@@ -28,7 +29,7 @@ describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
   });
 
   it("B: designs are generated and none fails; the Unknowns come from road and junction inputs, not the plot", () => {
-    const r = generateConcepts(B, rules);
+    const r = generateConcepts(B, rules, undefined, BIG);
     expect(r.designs.length).toBeGreaterThan(0);
     for (const d of r.designs) {
       const ev = engine.evaluate(B, d, sel);
@@ -42,7 +43,7 @@ describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
     const ev = engine.evaluate(C, design, sel);
     if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
     expect(ev.plotBounds!.contracted.edges.filter((e) => e.parts === 0).map((e) => e.edge)).toContain(7);
-    const r = generateConcepts(C, rules);
+    const r = generateConcepts(C, rules, undefined, BIG);
     for (const d of r.designs) {
       const e2 = engine.evaluate(C, d, sel);
       if ("errors" in e2) throw new Error(JSON.stringify(e2.errors));

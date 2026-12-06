@@ -93,8 +93,25 @@ const identityTrace = (r: Ring): Pick<PlotBoundOk, "pieces" | "edgeSource" | "ed
   edgeParts: r.map((_, i) => [{ piece: 0, edge: i }]),
 });
 
+// One evaluation asks for the same plot bound once per rule and input case: compute it once per
+// plot object (weakly held, so a new site frees it). Results are never mutated by callers.
+const BOUND_CACHE = new WeakMap<object, Map<string, PlotAtCase>>();
+
 /** Plot at an input case: plot perturbation -1/0/+1 bounds the plot by its tolerance. */
 export function plotAt(site: SiteInput, ic: InputCase): PlotAtCase {
+  const k = ic.perturbations["plot"] ?? 0;
+  const t = site.plotTolerance;
+  const key = `${k}|${t.kind}|${t.value}|${t.unit}`;
+  let m = BOUND_CACHE.get(site.plot);
+  if (!m) BOUND_CACHE.set(site.plot, (m = new Map()));
+  const hit = m.get(key);
+  if (hit) return hit;
+  const r = plotAtUncached(site, ic);
+  m.set(key, r);
+  return r;
+}
+
+function plotAtUncached(site: SiteInput, ic: InputCase): PlotAtCase {
   const base = ring(site.plot);
   const k = ic.perturbations["plot"] ?? 0;
   if (k === 0) return { ok: true, ring: base, area: gridArea(base), ...identityTrace(base) };

@@ -20,9 +20,8 @@ import rulesJson from "./rules/rules.json";
 import { aggregateRule, interpretationKeys, overallStatus, standardInputCases, validateRulesFile } from "./rules/status";
 import { EVALUATORS, R26_COMPONENTS } from "./rules/evaluators";
 import { buildEnvelope } from "./rules/envelope";
-import { ring as ringOf, assumedCrownTol, expandApproximateInputs, areaOf, bcaFloorArea, footprintRings, openSpace, permeable, planGFA, plotAt, plotErrors } from "./rules/model";
+import { plotEdgeLenAt, assumedCrownTol, expandApproximateInputs, areaOf, bcaFloorArea, footprintRings, openSpace, permeable, planGFA, plotAt, plotErrors } from "./rules/model";
 import type { AreaMeasureValue, GeometryFailure, InputCase, PlotBoundTrace, RuleDef } from "../contracts/engine";
-import { plotBounds } from "./geom";
 
 export * from "../contracts/engine";
 export { aggregateRule, interpretationKeys, overallStatus, standardInputCases, unconfirmedSources, validateRulesFile } from "./rules/status";
@@ -159,15 +158,14 @@ function areaLedger(site: SiteInput, design: DesignInput, selection: Interpretat
 function boundTrace(site: SiteInput): DesignEvaluation["plotBounds"] | undefined {
   const t = site.plotTolerance;
   if (t.kind !== "absolute" || t.unit !== "m" || !(t.value > 0)) return undefined;
-  const base = ringOf(site.plot);
   const one = (bound: -1 | 1): PlotBoundTrace => {
     const name = bound === -1 ? "contracted" : "expanded";
-    const r = plotBounds(base, t.value, bound);
-    if (!r.ok) return { bound: name, distance_m: t.value, pieces: 0, area_m2: null, edges: [], reason: r.error.message };
+    const p = plotAt(site, { id: name, perturbations: { plot: bound } });
+    if (!p.ok) return { bound: name, distance_m: t.value, pieces: 0, area_m2: null, edges: [], reason: p.reason };
     return {
-      bound: name, distance_m: t.value, pieces: r.pieces.length, area_m2: Math.round(r.area_m2 * 100) / 100,
-      edges: r.plotEdges.map((e, i) => ({ edge: i, parts: e.parts.length, length_m: Math.round(e.length_m * 100) / 100 })),
-      reason: `bound accuracy ${r.accuracy_m * 100} cm (conservative)`,
+      bound: name, distance_m: t.value, pieces: p.pieces.length, area_m2: Math.round(p.area * 100) / 100,
+      edges: p.edgeParts.map((parts, i) => ({ edge: i, parts: parts.length, length_m: Math.round(plotEdgeLenAt(p, i) * 100) / 100 })),
+      reason: "bound accuracy 1 cm (conservative)",
     };
   };
   return { contracted: one(-1), expanded: one(1) };

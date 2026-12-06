@@ -4,9 +4,12 @@ import { countableStalls, defaultSelection, engine, rules } from "../index";
 import { generateConcepts } from "./generate";
 import siteJson from "../../../tests/fixtures/golden/site-A/site.json";
 
+// Completeness tests use a generous budget so they never depend on machine load; the budget itself is tested below.
+const BIG = 120000;
+
 /** Site A carries TEST-ONLY assumptions (zone, overlays, crowns); see tests/fixtures/golden/site-A/build_site.ts. */
 const site = siteJson as unknown as SiteInput;
-const out = generateConcepts(site, rules);
+const out = generateConcepts(site, rules, undefined, BIG);
 const evals = out.designs.map((d) => {
   const ev = engine.evaluate(site, d, defaultSelection());
   if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
@@ -57,8 +60,8 @@ describe("concept generators on site A", () => {
 
 describe("generateConcepts with an interpretation selection", () => {
   const sel = { ...defaultSelection(), "I-parking-floor-area": ["excluded"], "I-parking-unit-count": ["units-ge-60"] };
-  const relaxed = generateConcepts(site, rules, sel);
-  const same = generateConcepts(site, rules, defaultSelection());
+  const relaxed = generateConcepts(site, rules, sel, BIG);
+  const same = generateConcepts(site, rules, defaultSelection(), BIG);
 
   it("absent or default selection gives the same designs as before", () => {
     expect(same.designs.map((d) => [d.id, d.top.value_m, d.units.count])).toEqual(out.designs.map((d) => [d.id, d.top.value_m, d.units.count]));
@@ -80,7 +83,7 @@ describe("generateConcepts on a plot it cannot size", () => {
   it("returns no designs and says why, instead of throwing", () => {
     // A thin sliver: the contracted bound collapses.
     const sliver = { ...site, plot: { outer: [[0, 0], [40, 0], [40, 4], [0, 4]] as [number, number][] }, plotTolerance: { kind: "absolute", value: 3, unit: "m", basis: "user-declared" } } as unknown as SiteInput;
-    const r = generateConcepts(sliver, rules);
+    const r = generateConcepts(sliver, rules, undefined, BIG);
     expect(r.designs).toEqual([]);
     expect(r.notes.join(" ")).toMatch(/No designs generated/);
   });
@@ -94,9 +97,9 @@ describe("generateConcepts on a plain 5 ha rectangle (250 x 200 m)", () => {
   });
   for (const edges of [[0, 1, 3], [0, 2, 1]]) {
     it(`roads on edges ${edges.join("/")}: designs are produced and none fails; time asserted only under PERF=1`, () => {
-      const t0 = performance.now();
-      const r = generateConcepts(rect(edges), rules);
-      const ms = performance.now() - t0;
+      // Correctness never depends on the clock: a generous budget here, the default budget timed only under PERF=1.
+      const r = generateConcepts(rect(edges), rules, undefined, 120000);
+      expect(r.stoppedEarly).toBe(false);
       expect(r.designs.map((d) => d.id)).toContain("concept-C");
       expect(r.designs.map((d) => d.id)).toContain("concept-B");
       for (const d of r.designs) {
@@ -104,7 +107,34 @@ describe("generateConcepts on a plain 5 ha rectangle (250 x 200 m)", () => {
         if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
         expect(ev.results.filter((x) => x.status === "Fail").map((x) => x.ruleId)).toEqual([]);
       }
-      if (process.env.PERF === "1") expect(ms).toBeLessThan(4000);
+      if (process.env.PERF === "1") {
+        const t0 = performance.now();
+        generateConcepts(rect(edges), rules);
+        expect(performance.now() - t0).toBeLessThan(4000); // default budget 2 s plus one uninterruptible step
+      }
     }, 120000);
   }
+});
+
+describe("generateConcepts worst cases", () => {
+  const circle = (n: number): SiteInput => ({
+    ...site,
+    plot: { outer: Array.from({ length: n }, (_, i) => [100 * Math.cos((2 * Math.PI * i) / n), 100 * Math.sin((2 * Math.PI * i) / n)] as [number, number]) },
+    roads: site.roads.map((r, k) => ({ ...r, plotEdgeIndices: [[0, Math.floor(n / 8), Math.floor(n / 2)][k]!] })),
+  });
+  it("a plot with thousands of corners returns at once with a stated reason", () => {
+    const t0 = performance.now();
+    const r = generateConcepts(circle(2000), rules, undefined, BIG);
+    expect(r.designs).toEqual([]);
+    expect(r.notes.join(" ")).toMatch(/2000 corners/);
+    if (process.env.PERF === "1") expect(performance.now() - t0).toBeLessThan(500);
+  });
+  it("notes never print Infinity or NaN", () => {
+    for (const s of [site, circle(100)]) expect(generateConcepts(s, rules, undefined, BIG).notes.join(" ")).not.toMatch(/Infinity|NaN/);
+  }, 120000);
+  it("a zero time budget stops every search early, says so, and returns only valid designs", () => {
+    const r = generateConcepts(site, rules, undefined, 0);
+    expect(r.stoppedEarly).toBe(true);
+    expect(r.notes.join(" ")).toMatch(/stopped early/);
+  });
 });

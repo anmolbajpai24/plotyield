@@ -93,6 +93,8 @@ const centroidOf = (rs: readonly Ring[]): XY => {
 export interface SiteContext {
   site: SiteInput;
   rf: RulesFile;
+  /** Time budget: loops stop once this returns true (see generateConcepts). Default: never. */
+  expired: () => boolean;
   /** Interpretation selection the designs are sized for (absent: every option applies, the strictest). */
   selection?: InterpretationSelection;
   contracted: Ring;
@@ -155,7 +157,7 @@ export function siteContext(site: SiteInput, rf: RulesFile, selection?: Interpre
     maxRampSlope: num(R22, "maxRampSlope"), maxRunRise: num(R22, "maxRunRise"), landingLength: num(R22, "landingLength"),
     curvedMinRadius: num(R22, "curvedMinRadius"), curvedMaxSlope: num(R22, "curvedMaxSlope"), minClearHeight: num(R22, "minClearHeight"),
   };
-  return { site, rf, ...(selection ? { selection } : {}), contracted, expanded, contractedEdge, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
+  return { site, rf, expired: () => false, ...(selection ? { selection } : {}), contracted, expanded, contractedEdge, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
 }
 
 /* ------------------------------------------------------------------ entrance and ramps */

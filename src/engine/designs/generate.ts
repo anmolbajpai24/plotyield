@@ -159,6 +159,7 @@ function tallest(
 ): { built: Built; storeys: number } | null {
   let best: { built: Built; storeys: number } | null = null;
   for (let n = to; n <= from; n++) {
+    if (ctx.expired()) break;
     let any = false, fits = false;
     for (const lv of [2, 1] as const) {
       const p = plan(n, lv);
@@ -180,39 +181,67 @@ function tallest(
 export interface Concepts {
   designs: DesignInput[];
   notes: string[];
+  /** True when the time budget ended a search early: a longer search might find larger designs. */
+  stoppedEarly: boolean;
   complete: boolean;
   unplaced: string[];
 }
 
-/** `selection`: the interpretation options the designs must satisfy (absent: all, the strictest). */
-export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): Concepts {
+/** Most plot corners design generation accepts (envelope sectioning is quadratic in the corner count). */
+export const MAX_DESIGN_VERTICES = 400;
+
+/** Default time budget for one generateConcepts call (ms). Plots with thousands of corners make single steps slow. */
+export const DEFAULT_BUDGET_MS = 2000;
+
+/**
+ * `selection`: the interpretation options the designs must satisfy (absent: all, the strictest).
+ * `budget_ms`: searches stop once it is used up and the result says so (`stoppedEarly`); a design
+ * found before that is still valid, only a larger one might have been found with more time.
+ */
+export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection, budget_ms: number = DEFAULT_BUDGET_MS): Concepts {
+  // A single envelope section on a plot with thousands of corners can take longer than the whole
+  // budget and cannot be interrupted, so such plots get no generated designs (stated, never silent).
+  if (site.plot.outer.length > MAX_DESIGN_VERTICES)
+    return { designs: [], notes: [`No designs generated: the plot has ${site.plot.outer.length} corners (limit ${MAX_DESIGN_VERTICES} for design generation). The rules still evaluate any design you supply.`], stoppedEarly: false, complete: false, unplaced: [] };
   let ctx: SiteContext;
+  const t0 = performance.now();
+  const total = t0 + budget_ms;
   try {
     ctx = siteContext(site, rf, selection);
   } catch (e) {
     // e.g. the plot collapses at a tolerance bound: designs cannot be sized for a bound that is Unknown.
-    return { designs: [], notes: [`No designs generated: ${(e as Error).message}`], complete: false, unplaced: [] };
+    return { designs: [], notes: [`No designs generated: ${(e as Error).message}`], stoppedEarly: false, complete: false, unplaced: [] };
   }
+  // Each concept gets a share of what is left, so one slow concept cannot starve the others.
+  const stage = (share: number) => { const dl = Math.min(total, performance.now() + share * Math.max(0, total - performance.now())); ctx.expired = () => performance.now() >= dl; };
   const notes: string[] = [];
   const designs: DesignInput[] = [];
+  let stopped = false;
+  const check = (name: string) => { if (ctx.expired()) { stopped = true; notes.push(`Concept ${name}: search stopped early at the time budget (${budget_ms} ms); a longer search might find a larger design.`); } };
   // C (podium tower) leads: it is the high-rise showcase. B follows, then A (the small fallback).
   // Each concept is independent: a failure in one is a note, never a thrown error.
+  stage(0.45);
   let C: ReturnType<typeof generatePodiumTower> = null;
   try { C = generatePodiumTower(site, rf, ctx); } catch (e) { notes.push(`Concept C failed: ${(e as Error).message}`); }
   if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the selected readings.");
+  check("C");
   let acc: Access | null = null;
   try {
     acc = planAccess(ctx);
-    notes.push(`Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`);
+    notes.push(Number.isFinite(acc.clearance_m)
+      ? `Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`
+      : `Entrance on ${acc.roadId}; no junction or bridge-ramp point on record.`);
   } catch (e) { notes.push(`Concepts B and A not generated: ${(e as Error).message}`); }
   if (acc) {
     const a = acc;
+    stage(0.6);
     const B = tallest(ctx, a, (n, lv) => planB(ctx, a, n, lv), 30, 3);
     if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
+    check("B");
+    stage(1);
     const A = tallest(ctx, a, (n, lv) => planA(ctx, a, n, lv), 30, 2);
     if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
+    check("A");
   }
-  return { designs, notes, complete: ctx.complete, unplaced: ctx.unplaced };
+  return { designs, notes, stoppedEarly: stopped, complete: ctx.complete, unplaced: ctx.unplaced };
 }
-
-export { frameFor, union };

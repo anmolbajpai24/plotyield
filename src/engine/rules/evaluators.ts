@@ -91,7 +91,15 @@ function grid(ctx: EvalCtx, fn: (key: string, ic: InputCase, plot: Ring, plotAre
   return out;
 }
 
-const goneReason = (road: { id: string }, ic: InputCase) => `Road ${road.id}: its frontage edges have no counterpart at the plot bound ${ic.id}; this road's edge checks are Unknown there`;
+const bboxOf = (r: readonly (readonly [number, number])[]) => ({ x0: Math.min(...r.map((p) => p[0])), y0: Math.min(...r.map((p) => p[1])), x1: Math.max(...r.map((p) => p[0])), y1: Math.max(...r.map((p) => p[1])) });
+/** Lower bound of the distance from a box to a segment (distance from the box to the segment's own box). */
+const bboxGap = (b: { x0: number; y0: number; x1: number; y1: number }, p: readonly [number, number], q: readonly [number, number]): number => {
+  const dx = Math.max(Math.min(p[0], q[0]) - b.x1, b.x0 - Math.max(p[0], q[0]), 0);
+  const dy = Math.max(Math.min(p[1], q[1]) - b.y1, b.y0 - Math.max(p[1], q[1]), 0);
+  return Math.hypot(dx, dy);
+};
+// Human-facing edge numbers are 1-based (the road editor's checkboxes); data indices stay 0-based.
+const goneReason = (road: { id: string; plotEdgeIndices: number[] }, ic: InputCase) => `Road ${road.id} (edge ${road.plotEdgeIndices.map((i) => i + 1).join(", ")}): its frontage edges have no counterpart at the plot bound ${ic.id}; this road's edge checks are Unknown there`;
 
 const unknownAll = (ctx: EvalCtx, reason: string): CaseResult[] =>
   ctx.cases.flatMap((ic) => ctx.keys.map((k) => ({ interpretationKey: k, inputCase: ic.id, status: "Unknown" as Status, reason })));
@@ -319,15 +327,20 @@ const R10: Evaluator = (ctx) => {
     cases: grid(ctx, (_key, _ic, _plot, _A, pc) => {
       let w = { margin: Infinity, d: 0, need: 0, text: "" };
       // Every edge of the bound; an arc or join (no source edge) is treated as a private boundary (stricter).
-      for (const part of parts)
+      for (const part of parts) {
+        const bb = bboxOf(part.ring);
         for (const [pi, piece] of pc.pieces.entries())
           for (let k = 0; k < piece.length; k++) {
             const src = pc.edgeSource[pi]![k] ?? null;
             const need = part.need(src !== null && roadEdges.has(src));
             if (need <= 0) continue;
-            const d = ringSegDist(part.ring, ...edge(piece, k));
+            const [e0, e1] = edge(piece, k);
+            // An edge whose box is already farther from the part than it can matter cannot be the worst: skip it.
+            if (bboxGap(bb, e0, e1) - need >= w.margin) continue;
+            const d = ringSegDist(part.ring, e0, e1);
             if (d - need < w.margin) w = { margin: d - need, d, need, text: `${part.id} to ${src === null ? "a corner of the bound" : `edge ${src + 1}`}` };
           }
+      }
       if (w.margin === Infinity) return { status: "Pass", reason: "No boundary distance applies" };
       return {
         status: w.margin >= 0 ? "Pass" : "Fail",
