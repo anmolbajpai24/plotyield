@@ -136,6 +136,10 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
   const heightCaps: EnvelopeSpec["heightCaps"] = [];
   const av = site.overlays.aviationHeightLimit;
   // R18 is permission-based inside a safety zone, not an absolute envelope cap; evaluate() discloses the indicative height.
+  if (av.state === "present") {
+    conditional = true;
+    notes.push("R18: inside an air navigation safety zone; aviation-authority written permission is required before construction, so the envelope is Conditional even though no absolute height cap is applied.");
+  }
   const sc = site.overlays.specialControlArea;
   if (sc.state === "present" && sc.value?.maxHeight) heightCaps.push({ height: sc.value.maxHeight, ruleId: "R19" });
   for (const [o, id] of [[av, "R18"], [sc, "R19"]] as const)
