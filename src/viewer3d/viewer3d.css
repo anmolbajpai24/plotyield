@@ -74,3 +74,14 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
 .x-credit { position: absolute; right: 24px; bottom: 74px; margin: 0; max-width: 320px; text-align: right; font-size: 10px; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); pointer-events: none; }
 @media (max-width: 1100px) { .x-bar { bottom: auto; top: 96px; } }
 .x-ui::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 160px; background: linear-gradient(rgba(10, 20, 18, 0.55), rgba(10, 20, 18, 0)); pointer-events: none; }
+@media (max-width: 720px) {
+  .x-bar { left: 12px; right: 12px; top: 96px; bottom: auto; transform: none; flex-wrap: wrap; justify-content: center; border-radius: 16px; }
+  .x-bar input[type='range'] { width: 110px; }
+  .x-views { top: auto; bottom: 74px; right: 12px; }
+  .x-card { left: 12px; bottom: 74px; width: calc(100vw - 24px - 150px); padding: 12px; }
+  .x-facts { grid-template-columns: repeat(2, 1fr); }
+  .x-exit { right: 12px; bottom: 16px; }
+  .x-credit { display: none; }
+  .x-title { left: 14px; top: 14px; }
+  .x-title h2 { font-size: 19px; }
+}
