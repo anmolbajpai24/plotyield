@@ -10,7 +10,7 @@
   --fail-bg: #b42318; --fail-ink: #ffffff;
   --cond-bg: #fff4d6; --cond-ink: #7a4b00; --cond-line: #c98a00;
   --unk-bg: #f1f2f4; --unk-ink: #3f4650; --unk-line: #8a929c;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: Inter, 'Noto Sans Thai', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
   font-size: 14px;

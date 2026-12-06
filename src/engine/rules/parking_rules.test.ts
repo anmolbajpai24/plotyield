@@ -217,7 +217,7 @@ describe("R15 plan road-width conditions", () => {
 
 /* ------------------------------------------------------------ v3 fields */
 describe("contract v3: areas[], pedestrian entrances, fire-brigade inlet", () => {
-  const present = (areas: { id: string; name: string; maxHeight?: { value_m: number; datum: "siteGrade" | "MSL" } }[]): SiteInput => ({
+  const present = (areas: { id: string; name: string; maxHeight?: { value_m: number; datum: "siteGrade" | "MSL" }; restrictsUse?: string }[]): SiteInput => ({
     ...site,
     overlays: { ...site.overlays, specialControlArea: { state: "present", value: { name: areas.map((a) => a.name).join(" ; "), areas }, provenance: { source: "user-entered" } } as SiteInput["overlays"]["specialControlArea"] },
   });
@@ -227,6 +227,14 @@ describe("contract v3: areas[], pedestrian entrances, fire-brigade inlet", () =>
     expect(u.summary).toContain("BMA-7.1, BMA-7.2");
     const f = rule(present([{ id: "BMA-7.1", name: "a", maxHeight: { value_m: 10, datum: "siteGrade" } }]), { ...base, top: { value_m: 22, datum: "siteGrade" } }, "R19");
     expect(f.status).toBe("Fail");
+    const pass = rule(present([{ id: "BMA-7.1", name: "retail area", restrictsUse: "retail" }, { id: "BMA-7.2", name: "signs area", restrictsUse: "signs" }]), base, "R19");
+    expect(statuses(pass)).toEqual(new Set(["Pass"]));
+    expect(pass.cases[0]?.reason).toContain("none restricts");
+    expect(pass.status).toBe("Conditional"); // the generic special-area source remains unconfirmed
+    const retail = rule({ ...present([{ id: "BMA-7.1", name: "retail area", restrictsUse: "retail" }]), buildingType: "retail" }, base, "R19");
+    expect(retail.status).toBe("Unknown");
+    const mixed = rule(present([{ id: "BMA-7.1", name: "retail area", restrictsUse: "retail" }]), { ...base, plates: [{ ...base.plates[0]!, use: "retail" }] }, "R19");
+    expect(statuses(mixed)).toEqual(new Set(["Unknown"]));
   });
 
   const pk = validated(10);

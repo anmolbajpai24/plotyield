@@ -17,6 +17,7 @@
 import type { InputProvenance, SiteInput } from '../contracts/engine';
 import { toLocalGrid } from '../engine/geom';
 import { bmaQuery, BMA_LAYERS } from './bmaClient';
+import { BMA_BYLAW_USE_RESTRICTIONS } from '../engine/rules/overlayEffects';
 import type { LngLatPair } from './plotInput';
 
 export type Overlays = SiteInput['overlays'];
@@ -87,7 +88,14 @@ export async function fetchOverlays(ring: LngLatPair[], signal?: AbortSignal): P
     source: 'bma-gis', ref: `${BMA_LAYERS.buildingControl} (spatialRel Intersects)`, licence: LICENCE, capturedAt, note,
   });
   const coverage = 'Layer holds BMA building-control bylaws only (147 areas, survey year B.E. 2564); ministerial-regulation zones (airport, military) are not in it.';
-  const areas = hits.map((a) => ({ id: `BMA-${String(a.BD_CODE)}`, name: `${String(a.BD_SHORTNAME ?? '').trim()}${a.BD_SITE ? ` (${String(a.BD_SITE)})` : ''}` }));
+  const areas = hits.map((a) => {
+    const effect = BMA_BYLAW_USE_RESTRICTIONS[String(a.BD_CODE)];
+    return {
+      id: `BMA-${String(a.BD_CODE)}`,
+      name: `${String(a.BD_SHORTNAME ?? '').trim()}${a.BD_SITE ? ` (${String(a.BD_SITE)})` : ''}`,
+      ...(effect ? { restrictsUse: effect.restrictsUse } : {}),
+    };
+  });
   const specialControlArea: Overlays['specialControlArea'] = hits.length
     ? {
         state: 'present',
@@ -99,7 +107,8 @@ export async function fetchOverlays(ring: LngLatPair[], signal?: AbortSignal): P
         },
         provenance: controlProv(
           `${hits.map((a) => `${String(a.BD_CODE)}: Royal Gazette ${String(a.BD_DETAIL ?? '?')}${a.BD_URL1 ? ` ${String(a.BD_URL1).trim()}` : ''}`).join(' | ')}. ` +
-            `No height limit encoded from these bylaws; clauses not yet read. ${coverage}`,
+            `${hits.map((a) => BMA_BYLAW_USE_RESTRICTIONS[String(a.BD_CODE)]?.citation).filter(Boolean).join(' ')} ` +
+            `No height limit encoded from these bylaws. ${coverage}`,
         ),
       }
     : { state: 'unknown', provenance: controlProv(`No BMA building-control bylaw area intersects the plot. Not recorded as absent: ${coverage}`) };

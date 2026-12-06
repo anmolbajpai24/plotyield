@@ -415,6 +415,7 @@ export function evaluate(
     engine: 'connected',
     revision,
     inputErrors: [...inputErrors, ...errors, ...designErrors],
+    plotErrors: geomErrors,
     disclosures: withBoundRows(disclose(site, userSelection), boundRows(site, selected)),
     checklist,
     envelope,

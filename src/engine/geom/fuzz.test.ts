@@ -253,7 +253,8 @@ function runCase0(v: Variant, opts: { concepts: boolean; envelope?: boolean }): 
       if (!(b.area_m2 >= 0)) problems.push(`band ${b.band} area ${b.area_m2}`);
       for (const p of b.pieces) {
         const o = p[0]!;
-        const probs = ringProblems(p.map(([x, y]) => [x - o[0], y - o[1]] as const));
+        // Engine output may carry dense arc vertices: simplicity is checked on the 1 µm output grid, not the 1 mm input-plot rule.
+        const probs = ringProblems(p.map(([x, y]) => [x - o[0], y - o[1]] as const), 1e-6);
         if (probs.length) problems.push(`band ${b.band} piece not simple: ${probs[0]!.code}`);
         if (Math.abs(signedArea2(p)) / 2 <= 0) problems.push(`band ${b.band} piece has no area`);
       }

@@ -1,8 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { contractVersion } from '../../src/contracts/engine';
+
+async function openDetails(page: Page, name: string) {
+  if (!(await page.locator('#workspace-details').isVisible())) await page.getByRole('button', { name: 'Edit site', exact: true }).click();
+  await page.getByRole('tab', { name, exact: true }).click();
+}
 
 // Runs signed out: Playwright starts every test in a fresh context with no cookies.
 test('app opens signed out and shows the shell', async ({ page }) => {
@@ -15,6 +20,7 @@ test('app opens signed out and shows the shell', async ({ page }) => {
 
 test('plot, road, datum and interpretation changes recalculate without a reload', async ({ page }) => {
   await page.goto('/');
+  await openDetails(page, 'Site inputs');
   // A marker on window survives only if the page is never reloaded.
   await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true));
   const rev = async () => Number((await page.getByTestId('revision').innerText()).replace('#', ''));
@@ -58,6 +64,7 @@ test('map mounts in the viewport and exposes its draw controls', async ({ page }
 
 test('switching building type recalculates live and flags the partial check', async ({ page }) => {
   await page.goto('/');
+  await openDetails(page, 'Site inputs');
   const before = Number((await page.getByTestId('revision').innerText()).replace('#', ''));
   await page.getByTestId('building-type').selectOption('hotel');
   await expect.poll(async () => Number((await page.getByTestId('revision').innerText()).replace('#', ''))).toBeGreaterThan(before);
@@ -69,6 +76,7 @@ test('switching building type recalculates live and flags the partial check', as
 
 test('checklist groups rules by category and filters by status', async ({ page }) => {
   await page.goto('/');
+  await openDetails(page, 'Rules & limits');
   await expect(page.getByTestId('group-zoning')).toBeVisible();
   const unknownCount = await page.locator('.checklist .row--unknown').count();
   expect(unknownCount).toBeGreaterThan(0);
@@ -80,6 +88,7 @@ test('checklist groups rules by category and filters by status', async ({ page }
 
 test('roads can be added, edited and removed, recalculating live', async ({ page }) => {
   await page.goto('/');
+  await openDetails(page, 'Site inputs');
   await page.getByTestId('manual-plot').locator('summary').click();
   await page.getByTestId('plot-input').fill('0, 0\n40, 0\n44, 30\n2, 27');
   await page.getByTestId('add-road').click();
@@ -98,18 +107,21 @@ test('roads can be added, edited and removed, recalculating live', async ({ page
 
 test('envelope panel waits for a complete site', async ({ page }) => {
   await page.goto('/');
+  await openDetails(page, 'Rules & limits');
   await expect(page.getByTestId('envelope-panel')).toBeVisible();
   await expect(page.getByTestId('envelope-empty')).toBeVisible();
 });
 
 test('legal area measures are listed separately with definitions', async ({ page }) => {
   await page.goto('/');
+  await openDetails(page, 'Legal areas');
   await expect(page.getByTestId('areas-panel')).toBeVisible();
   await expect(page.locator('[data-testid^="area-"]:not([data-testid="areas-panel"]):not([data-testid="areas-empty"])')).toHaveCount(8);
 });
 
 test('concept design comparison shows its placeholder before designs exist', async ({ page }) => {
   await page.goto('/');
+  await openDetails(page, 'Compare');
   await expect(page.getByTestId('designs-empty')).toBeVisible();
   await expect(page.getByTestId('checklist-title')).toHaveText('Rule checklist');
 });
@@ -137,8 +149,29 @@ test('clicking candidate A loads the plot and roads and shows an envelope volume
     await page.getByTestId('map-candidate-A-skv53').click({ timeout: 5_000 });
     await expect(page.getByTestId('map-plot-source')).toBeAttached({ timeout: 3_000 });
   }).toPass({ timeout: 40_000 });
+  await openDetails(page, 'Site inputs');
   await expect(page.getByTestId('road-0-width')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('env-total')).toContainText('m³', { timeout: 30_000 });
+});
+
+test('candidate A shows one numbered label and hover line per plot edge', async ({ page }) => {
+  await page.goto('/');
+  await expect(async () => {
+    await page.getByTestId('map-candidate-A-skv53').click({ timeout: 5_000 });
+    await expect(page.getByTestId('map-plot-source')).toBeAttached({ timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
+  await expect
+    .poll(async () => page.evaluate(() => {
+      type Source = { serialize?: () => { data?: GeoJSON.FeatureCollection<GeoJSON.Point | GeoJSON.LineString, { kind: string; label: string }> } };
+      const map = (window as unknown as { __gmMap: { getSource: (id: string) => Source | undefined } }).__gmMap;
+      const fc = map.getSource('plot-edges')?.serialize?.().data;
+      const features = fc?.type === 'FeatureCollection' ? fc.features : [];
+      return {
+        labels: features.filter((f) => f.properties.kind === 'label').map((f) => f.properties.label),
+        lines: features.filter((f) => f.properties.kind === 'edge').length,
+      };
+    }), { timeout: 10_000 })
+    .toEqual({ labels: ['1', '2', '3', '4', '5'], lines: 5 });
 });
 
 // G1: the golden rectangle, loaded into the running app through the store, must show every rule's
@@ -169,6 +202,7 @@ test('golden rectangle matches expected statuses in the checklist and the design
     { site, design },
   );
 
+  await openDetails(page, 'Compare');
   await expect(page.getByTestId('designs-panel')).toBeVisible();
   const ids = Object.keys(expected.rules);
   expect(ids.length).toBe(26);
@@ -195,7 +229,10 @@ test('candidate A generates designs automatically, and a plot edit regenerates t
 
   // No button click: the designs arrive by themselves.
   await expect.poll(runs, { timeout: 120_000 }).toBeGreaterThanOrEqual(1);
-  await expect(page.locator('[data-testid^="design-select-"]').first()).toBeVisible();
+  await expect(page.locator('[data-testid^="concept-switch-"]').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Section', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Section', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('section-view')).toBeVisible();
   const first = await runs();
 
@@ -206,7 +243,7 @@ test('candidate A generates designs automatically, and a plot edit regenerates t
     const outer = st.site.plot.outer.map((p, i) => (i === 0 ? ([p[0] + 1, p[1] + 1] as [number, number]) : p));
     st.setPlot({ plot: { outer }, frame: st.site.frame, tolerance: st.site.plotTolerance, provenance: st.site.plotProvenance });
   });
-  await expect(page.getByTestId('generation-updating')).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator('.switcher-status').first()).toContainText('Updating for the new site', { timeout: 5_000 });
   await expect(page.getByTestId('design-results')).toHaveAttribute('data-stale', 'true');
   await expect.poll(runs, { timeout: 120_000 }).toBeGreaterThan(first);
   await expect(page.getByTestId('design-results')).toHaveAttribute('data-stale', 'false');

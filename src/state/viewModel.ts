@@ -64,6 +64,8 @@ export interface EvaluationView {
   revision: number;
   /** Input problems shown to the user; never silently repaired. */
   inputErrors: string[];
+  /** Canonical geometry rejection messages, separate from incomplete-site inputs. */
+  plotErrors: string[];
   disclosures: InputDisclosure[];
   checklist: ChecklistRow[];
   /** Allowed-envelope constraints and slices; null until the site is complete and valid. */

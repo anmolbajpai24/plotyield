@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { SiteInput } from "../../contracts/engine";
-import { defaultSelection, engine, rules } from "../index";
-import { generateConcepts } from "./generate";
+import { countableStalls, defaultSelection, engine, rules } from "../index";
+import { generateConcepts, planB } from "./generate";
+import { siteContext, planAccess } from "./concepts";
+import { netArea } from "../geom";
+import rectangleSite from "../../../tests/fixtures/golden/rect-40x50/site.json";
 import siteAJson from "../../../tests/fixtures/golden/site-A/site.json";
 import siteBJson from "../../../tests/fixtures/golden/site-B/site.json";
 import siteCJson from "../../../tests/fixtures/golden/site-C/site.json";
@@ -18,6 +21,31 @@ const sel = defaultSelection();
 const BIG = 120000; // generous budget: these tests must not depend on machine load
 
 describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
+  it("tries smaller slabs after a geometrically fitting standard slab fails parking", () => {
+    // Synthetic edit of C: the standard 489 m² plate fits, but its one-basement
+    // layout has only 16 stalls against 21 required. A smaller physical layout fits.
+    const site = { ...C, plot: { outer: C.plot.outer.map(([x, y]) => [x * 1.02, y * 1.05]) } } as SiteInput;
+    const result = generateConcepts(site, rules, undefined, BIG);
+    const b = result.designs.find((d) => d.id === 'concept-B');
+    expect(b).toBeDefined();
+    expect(b!.parking?.validation?.issues).toEqual([]);
+    expect(countableStalls(b!.parking)).toBeGreaterThan(0);
+    const ev = engine.evaluate(site, b!, sel);
+    if ('errors' in ev) throw new Error(JSON.stringify(ev.errors));
+    expect(ev.results.filter((r) => r.status === 'Fail')).toEqual([]);
+  });
+  it("a compact frontage slab does not preempt a standard slab in the wider rear of an L-shaped plot", () => {
+    const site = { ...rectangleSite,
+      plot: { outer: [[0, 0], [34, 0], [34, 45], [75, 45], [75, 100], [0, 100]] },
+      plotTolerance: { kind: 'absolute', value: 0, unit: 'm', basis: 'user-declared' },
+    } as unknown as SiteInput;
+    const ctx = siteContext(site, rules, sel);
+    if ('reason' in ctx) throw new Error(String(ctx.reason));
+    const p = planB(ctx, planAccess(ctx), 3, 1);
+    expect(p).not.toBeNull();
+    // Regression: the compact-first frontage search returned only 200 m² here.
+    expect(netArea(p!.levels[0]!.pieces)).toBeGreaterThan(900);
+  });
   it("B: its 1.1 m edge is gone at the contracted bound; the plot is one piece, not collapsed", () => {
     const ev = engine.evaluate(B, design, sel);
     if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
@@ -39,17 +67,21 @@ describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
     }
   });
 
-  it("C: no throw; its short edge is gone at the contracted bound; designs may legitimately not fit", () => {
+  it("C: a smaller low-rise fits, with one basement, physically validated parking and no failed rule", () => {
     const ev = engine.evaluate(C, design, sel);
     if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
     expect(ev.plotBounds!.contracted.edges.filter((e) => e.parts === 0).map((e) => e.edge)).toContain(7);
     const r = generateConcepts(C, rules, undefined, BIG);
+    expect(r.designs.length).toBeGreaterThan(0);
+    expect(r.stoppedEarly).toBe(false);
     for (const d of r.designs) {
+      expect(d.basements).toHaveLength(1);
+      expect(d.parking?.validation?.issues).toEqual([]);
+      expect(countableStalls(d.parking)).toBeGreaterThan(0);
       const e2 = engine.evaluate(C, d, sel);
       if ("errors" in e2) throw new Error(JSON.stringify(e2.errors));
       expect(e2.results.filter((x) => x.status === "Fail").map((x) => x.ruleId)).toEqual([]);
     }
-    if (!r.designs.length) expect(r.notes.join(" ")).toMatch(/no height|no podium/i);
   });
 
   it("a road whose only frontage edge vanishes at a bound is Unknown for that road's checks there, with the reason", () => {

@@ -310,7 +310,7 @@ Rules run every default-applicable option; the strictest governs.
 
 | Parameter | Value | Source (clause) | Verification |
 |---|---|---|---|
-| openingsBoth9to23 | 6 m | Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act B.E. 2522, as amended by Nos. 58, 61, 66, 68 — cl. 48(1)(ค) | secondary |
+| openingsBoth9to23 | 6 m | Ministerial Regulation No. 55 B.E. 2543 (2000) under the Building Control Act B.E. 2522, as amended by Nos. 58, 61, 66, 68 — cl. 48(1)(ค) | confirmed |
 
 ### R17. Basement placement and use
 
@@ -336,7 +336,7 @@ Rules run every default-applicable option; the strictest governs.
 - **Approximate inputs tested at both bounds**: datums.siteGrade
 - **Other inputs read**: site.overlays.aviationHeightLimit, site.datums.siteGradeAboveMSL, design.top; datums: MSL, siteGrade
 
-**How it is checked.** Compares the highest point (above sea level) with the aviation height limit where an overlay applies. Needs the overlay state (present, absent or unknown), the limit if present, and the site's height above sea level. State unknown gives Unknown; the source regulations are not yet confirmed, so even a complying result is capped at Conditional.
+**How it is checked.** Compares the highest point (above sea level) with the aviation height limit where an overlay applies. Needs the overlay state (present, absent or unknown), the limit if present, and the site's height above sea level. State unknown gives Unknown; the CAAT 2022 obstacle-control guidance reviewed for site A is generic guidance for aerodrome operators and gives no site-specific height limit, so it does not lift this Unknown.
 
 | Parameter | Value | Source (clause) | Verification |
 |---|---|---|---|
@@ -349,7 +349,7 @@ Rules run every default-applicable option; the strictest governs.
 - **Approximate inputs tested at both bounds**: none
 - **Other inputs read**: site.overlays.specialControlArea, design.top; datums: siteGrade
 
-**How it is checked.** Reads each special control area the plot meets. A stated height limit above site grade is checked (Fail if exceeded). Any other restriction is not encoded, so the result is Unknown and names the areas. State absent gives Pass, capped by the unconfirmed source and the assumed input.
+**How it is checked.** Reads each special control area the plot meets. A stated height limit above site grade is checked (Fail if exceeded). An area with a use restriction encoded in the input is Unknown when it matches the building type; when every area is encoded and none matches the building type, the cases pass. Areas without an encoded restriction are Unknown. State absent gives Pass, capped by the unconfirmed source and the assumed input.
 
 | Parameter | Value | Source (clause) | Verification |
 |---|---|---|---|

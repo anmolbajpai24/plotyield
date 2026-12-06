@@ -1,0 +1,8 @@
+.mode-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: #e8ebef; }
+.mode-switch button { padding: 6px 16px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #47505c; cursor: pointer; }
+.mode-switch button[aria-pressed='true'] { background: #1f3b5c; color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+
+.topbar > .mode-switch { flex: none; align-self: center; }
+@media (max-width: 760px) {
+  .topbar:has(> .mode-switch) { flex-wrap: wrap; }
+}

@@ -34,7 +34,7 @@ export function GenerationStatus() {
   );
 }
 
-export function DesignComparison() {
+export function DesignComparison({ showGeneration = true }: { showGeneration?: boolean } = {}) {
   const designs = useFeasibility((s) => s.result.designs);
   const selectedId = useFeasibility((s) => s.result.selectedDesignId);
   const selectDesign = useFeasibility((s) => s.selectDesign);
@@ -50,7 +50,7 @@ export function DesignComparison() {
         <p className="empty" data-testid="designs-empty">
           Concept designs for this plot are compared here, each checked against every rule.
         </p>
-        <GenerationStatus />
+        {showGeneration && <GenerationStatus />}
       </section>
     );
   }
@@ -60,7 +60,7 @@ export function DesignComparison() {
 
   return (
     <section className="panel designs" aria-label="Concept designs" data-testid="designs-panel">
-      <GenerationStatus />
+      {showGeneration && <GenerationStatus />}
       <header className="panel__head"><h2>Concept designs compared</h2></header>
       <div className="designs__scroll">
         <table className="designs__table">
