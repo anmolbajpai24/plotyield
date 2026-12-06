@@ -46,3 +46,29 @@ export function countStatuses(rows: ChecklistRow[]): Record<Status, number> {
   for (const r of rows) out[r.status]++;
   return out;
 }
+
+function planGfaNominal(design: DesignView): number {
+  return Math.max(
+    0,
+    ...design.evaluation.areas
+      .filter((v) => v.id === 'planGFA' && v.inputCase === 'nominal')
+      .map((v) => v.value_m2 ?? 0),
+  );
+}
+
+/** Confirmed recommendation: among designs with no failed rules, largest floor area; units break ties. */
+export function recommendedDesign(designs: DesignView[]): DesignView | null {
+  return [...designs.filter((d) => d.counts.Fail === 0)].sort((a, b) => {
+    const area = planGfaNominal(b) - planGfaNominal(a);
+    if (area !== 0) return area;
+    const units = (b.design.units.count ?? -1) - (a.design.units.count ?? -1);
+    if (units !== 0) return units;
+    return a.id.localeCompare(b.id);
+  })[0] ?? null;
+}
+
+/** Short comparison label used in owner-facing recommendation copy: concept-A -> A. */
+export function designShortName(design: DesignView): string {
+  const match = /^concept-(.+)$/.exec(design.id);
+  return match?.[1] ?? design.label;
+}

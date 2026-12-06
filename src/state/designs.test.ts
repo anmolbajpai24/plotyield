@@ -26,15 +26,15 @@ describe('concept designs', () => {
     s().setDesigns([designA, designB]);
     const { designs, selectedDesignId, checklist } = s().result;
     expect(designs.map((d) => d.id)).toEqual(['golden-lowrise', 'golden-b']);
-    expect(selectedDesignId).toBe('golden-lowrise');
-    expect(checklist).toBe(designs[0]!.checklist);
+    expect(selectedDesignId).toBe('golden-b');
+    expect(checklist).toBe(designs[1]!.checklist);
     expect(designs[0]!.checklist.length).toBe(26);
     for (const d of designs) expect(Object.values(d.counts).reduce((a, b) => a + b, 0)).toBe(26);
     expect(designs[1]!.metrics.find((m) => m.id === 'height')!.value).not.toEqual(designs[0]!.metrics.find((m) => m.id === 'height')!.value);
 
-    s().selectDesign('golden-b');
-    expect(s().result.selectedDesignId).toBe('golden-b');
-    expect(s().result.checklist).toBe(s().result.designs[1]!.checklist);
+    s().selectDesign('golden-lowrise');
+    expect(s().result.selectedDesignId).toBe('golden-lowrise');
+    expect(s().result.checklist).toBe(s().result.designs[0]!.checklist);
   });
 
   it('never claims parking stalls without a validated layout', () => {

@@ -36,7 +36,7 @@ export function App() {
           </div>
         </div>
         <nav className="workspace-nav" aria-label="Workspace details">
-          {(['site', 'rules', 'sources', 'section'] as const).map((tab) => (
+          {(['site', 'summary'] as const).map((tab) => (
             <button
               key={tab}
               className="nav-button"
@@ -44,13 +44,7 @@ export function App() {
               aria-controls="workspace-details"
               onClick={() => setDetail(detail === tab ? null : tab)}
             >
-              {tab === 'site'
-                ? 'Edit site'
-                : tab === 'rules'
-                  ? 'Rules & limits'
-                  : tab === 'sources'
-                    ? 'Sources'
-                    : 'Details'}
+              {tab === 'site' ? 'Edit site' : 'Details'}
             </button>
           ))}
         </nav>

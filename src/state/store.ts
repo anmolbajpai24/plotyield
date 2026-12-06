@@ -200,7 +200,7 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
     setAutoGenerate: (autoGenerate) => set({ autoGenerate }),
     setAsyncEvaluation: (asyncEvaluation) => set({ asyncEvaluation }),
     applyGeneratedDesigns: (designs, views, errors) =>
-      rawUpdate((s) => ({ designs, selectedDesignId: views.some((v) => v.id === s.selectedDesignId) ? s.selectedDesignId : (views[0]?.id ?? null) }), { mode: 'given', views, errors, stale: false }),
+      rawUpdate((s) => ({ designs, selectedDesignId: views.some((v) => v.id === s.selectedDesignId) ? s.selectedDesignId : null }), { mode: 'given', views, errors, stale: false }),
     applyEnvelopeGeometry: (jobId, r) =>
       set((s) => {
         const env = s.result.envelope;
@@ -211,7 +211,7 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
         const merged = mergeGeometry({ ...env, notes: env.spec.notes }, s.site.roads, r);
         return { result: { ...s.result, envelope: { ...merged, pending: !done, job: done ? null : env.job, jobId: env.jobId } } };
       }),
-    setDesigns: (designs) => update((s) => ({ designs, selectedDesignId: designs.some((d) => d.id === s.selectedDesignId) ? s.selectedDesignId : (designs[0]?.id ?? null) })),
+    setDesigns: (designs) => update((s) => ({ designs, selectedDesignId: designs.some((d) => d.id === s.selectedDesignId) ? s.selectedDesignId : null })),
     selectDesign: (id) => update(() => ({ selectedDesignId: id })),
     resetSite: () => update(() => ({ site: EMPTY_SITE, interpretationSelection: RULES_DEFAULT_SELECTION, selectedCandidateId: null, envelopeLayers: {}, designs: [], selectedDesignId: null })),
   };

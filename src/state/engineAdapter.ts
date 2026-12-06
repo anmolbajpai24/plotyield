@@ -4,7 +4,7 @@ import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
 import { assumedCrownTol, crownIsAssumed } from '../engine/rules/model';
 import { formatInputSource, formatMeasured, formatNumber, formatTolerance, toChecklistRow } from './format';
 import { geometryJob, withGeometry } from './envelopeGeometry';
-import { countStatuses, designMetrics, type DesignView } from './designsView';
+import { countStatuses, designMetrics, recommendedDesign, type DesignView } from './designsView';
 import { envelopeConstraints, type EnvelopeLayers, type EnvelopeView } from './envelopeView';
 import type { SiteDraft } from './site';
 import type { EvaluationView, InputDisclosure } from './viewModel';
@@ -383,7 +383,7 @@ export function evaluate(
   } else if (siteInput && spec) {
     ({ views: designViews, errors: designErrors } = evaluateDesigns(siteInput, designs, userSelection));
   }
-  const selected = designViews.find((d) => d.id === selectedDesignId) ?? designViews[0] ?? null;
+  const selected = designViews.find((d) => d.id === selectedDesignId) ?? recommendedDesign(designViews) ?? null;
   // The checklist shows the selected design; without one, the rule catalogue. Envelope statuses
   // come from the same rows, so they never depend on display toggles.
   const checklist = selected ? selected.checklist : catalogueRows;

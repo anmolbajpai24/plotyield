@@ -110,6 +110,11 @@ it('switches the selected design and the owner headline together', () => {
   );
 });
 
+it('uses the honest verification verdict for a zero-fail selected design', () => {
+  render(<OwnerSummary openDetail={() => {}} stale={false} />);
+  expect(screen.getByRole('status').textContent).toMatch(/^No encoded rule fails; \d+ checks still need confirmation$/);
+});
+
 it('never calls a stale design buildable and withdraws its recommendation', () => {
   render(<OwnerSummary openDetail={() => {}} stale />);
   expect(screen.getByRole('status').textContent).toBe('Updating the designs…');
@@ -157,7 +162,7 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   const trigger = screen.getByText('Open detail');
   trigger.focus();
   fireEvent.click(trigger);
-  expect(screen.getAllByRole('tab')).toHaveLength(8);
+  expect(screen.getAllByRole('tab')).toHaveLength(7);
   const close = screen.getByRole('button', { name: 'Close details' });
   fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
   expect(document.activeElement).not.toBe(trigger);
@@ -167,9 +172,11 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   scroll.scrollTop = 400;
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Site inputs' }), { key: 'ArrowRight' });
   expect(scroll.scrollTop).toBe(0);
-  expect(screen.getByRole('tab', { name: 'Rules & limits' }).getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('tab', { name: 'Calculation' }).getAttribute('aria-selected')).toBe('true');
+  fireEvent.click(screen.getByRole('tab', { name: 'Summary' }));
+  expect(screen.getByTestId('rules-detail')).toBeTruthy();
   expect(screen.getByTestId('envelope-panel')).toBeTruthy();
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Rules & limits' }), { key: 'Escape' });
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Summary' }), { key: 'Escape' });
   expect(screen.queryByRole('tab')).toBeNull();
   expect(document.activeElement).toBe(trigger);
 });

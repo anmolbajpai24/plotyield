@@ -5,6 +5,7 @@ import siteJson from '../../tests/fixtures/golden/rect-40x50/site.json';
 import designJson from '../../tests/fixtures/golden/rect-40x50/design-lowrise.json';
 import { useFeasibility } from '../state/store';
 import { DesignComparison } from './DesignComparison';
+import { recommendedDesign, type DesignView } from '../state/designsView';
 
 const site = siteJson as unknown as SiteInput;
 const a = designJson as unknown as DesignInput;
@@ -28,11 +29,11 @@ describe('design comparison panel', () => {
   it('puts designs side by side, rule by rule, and switches the checklist design', () => {
     useFeasibility.getState().setDesigns([a, b]);
     render(<DesignComparison />);
-    expect(screen.getByTestId(`design-select-${a.id}`).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('design-select-b').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getAllByTestId(/^design-rule-R/)).toHaveLength(26);
     expect(screen.getByTestId(`design-${b.id}-counts`).textContent).toMatch(/pass · .* unknown/);
-    fireEvent.click(screen.getByTestId('design-select-b'));
-    expect(useFeasibility.getState().result.selectedDesignId).toBe('b');
+    fireEvent.click(screen.getByTestId(`design-select-${a.id}`));
+    expect(useFeasibility.getState().result.selectedDesignId).toBe(a.id);
   });
 });
 
@@ -106,5 +107,27 @@ describe('search stopped early', () => {
     expect(screen.getByTestId('stopped-early-concept-C')).toBeTruthy();
     expect(screen.queryByTestId('stopped-early-concept-B')).toBeNull();
     st.setGeneration({ stoppedEarly: false, notes: [] });
+  });
+});
+
+describe('design recommendation', () => {
+  const view = (id: string, area: number, units: number, fail: number) =>
+    ({
+      id,
+      label: id,
+      overall: 'Conditional',
+      counts: { Pass: 0, Fail: fail, Conditional: 1, Unknown: 0 },
+      metrics: [],
+      checklist: [],
+      evaluation: { areas: [{ id: 'planGFA', inputCase: 'nominal', value_m2: area }] },
+      design: { units: { count: units } },
+    }) as unknown as DesignView;
+
+  it('uses largest floor area among zero-fail designs, with units as tie-breaker', () => {
+    const small = view('concept-small', 1000, 99, 0);
+    const tiedFewerUnits = view('concept-tied-small', 2000, 10, 0);
+    const tiedMoreUnits = view('concept-tied-many', 2000, 20, 0);
+    const failingLarge = view('concept-failing-large', 9000, 99, 1);
+    expect(recommendedDesign([small, tiedFewerUnits, failingLarge, tiedMoreUnits])?.id).toBe('concept-tied-many');
   });
 });
