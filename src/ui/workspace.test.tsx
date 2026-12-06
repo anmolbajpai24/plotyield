@@ -142,9 +142,9 @@ it('shows a completed empty search as an outcome, not a missing plot', () => {
   act(() => useFeasibility.getState().setGeneration({
     status: 'idle',
     runs: 1,
-    notes: ['No diagnostic design is shown: the plot is too small for a codifiable condominium massing.'],
+    notes: ['No diagnostic design is shown: the generator cannot show a preset diagnostic on these inputs.'],
   }));
-  expect(screen.getByTestId('concept-empty-reason').textContent).toMatch(/too small for a codifiable condominium massing/);
+  expect(screen.getByTestId('concept-empty-reason').textContent).toMatch(/cannot show a preset diagnostic/);
   expect(screen.getByRole('button', { name: 'Why no fit?' })).toBeTruthy();
   expect(screen.queryByText(/Start with a sample/)).toBeNull();
 });

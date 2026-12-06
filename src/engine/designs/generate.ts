@@ -300,7 +300,7 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   if (!designs.length) {
     const envelopeArea = Math.max(0, ...ctx.section(0).flatMap((r) => insetUniform(r, MARGIN_LOW_M)).map((r) => netArea([r])));
     notes.push(envelopeArea < 96
-      ? `No diagnostic design is shown: after the plot tolerance, setbacks and height planes, the largest conservative buildable footprint is about ${Math.round(envelopeArea)} m², below even the smallest 8 × 12 m diagnostic plate (96 m²). On these inputs the plot is too small for a codifiable condominium massing; this is not a parking-layout failure.`
+      ? `No diagnostic design is shown: after the plot tolerance, setbacks and height planes, the largest conservative buildable footprint is about ${Math.round(envelopeArea)} m², below even the smallest 8 × 12 m diagnostic plate (96 m²). The generator cannot show a preset diagnostic on these inputs; this is not proof that no compliant bespoke design exists, and it is not a parking-layout failure.`
       : 'No diagnostic design is shown: the conservative envelope has area, but no rectangular diagnostic plate fits inside it. The plot shape or split buildable pieces need a bespoke layout rather than a preset concept.');
   }
   for (const design of designs) {

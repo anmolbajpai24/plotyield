@@ -44,7 +44,7 @@ describe('custom plots retain honest parking diagnostics', () => {
     const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
     site.plot = { outer: [[0, 0], [20, 0], [20, 39.7], [0, 39.7]] };
     const result = generateConcepts(site, rules, defaultSelection(), 120000);
-    expect(result.notes.join(' ')).toMatch(/too small|no rectangular diagnostic plate/i);
+    expect(result.notes.join(' ')).toMatch(/cannot show a preset diagnostic|no rectangular diagnostic plate/i);
     expect(result.notes.join(' ')).not.toMatch(/Cannot read properties|No preset design fits these inputs/i);
   }, 120000);
   it('keeps a diagnostic concept when no detected public street can serve it', () => {
