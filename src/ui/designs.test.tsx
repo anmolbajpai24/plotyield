@@ -87,3 +87,24 @@ describe('no designs for a site', () => {
     st.setGeneration({ status: 'idle', notes: [] });
   });
 });
+
+describe('search stopped early', () => {
+  it('says so prominently, on the affected design, and not otherwise', () => {
+    const st = useFeasibility.getState();
+    st.resetSite();
+    st.setPlot({ plot: site.plot, frame: site.frame, tolerance: site.plotTolerance, provenance: site.plotProvenance });
+    st.setZone({ code: site.zone.code, wholePlotInZone: site.zone.wholePlotInZone, provenance: site.zone.provenance });
+    st.setRoads(site.roads);
+    st.setDatums(site.datums);
+    st.setDesigns([{ ...a, id: 'concept-C' }, { ...a, id: 'concept-B', label: 'B' }]);
+    st.setGeneration({ status: 'idle', stoppedEarly: false, notes: [] });
+    const { rerender } = render(<DesignComparison />);
+    expect(screen.queryByTestId('generation-stopped-early')).toBeNull();
+    st.setGeneration({ stoppedEarly: true, notes: ['Concept C: search stopped early at the time budget (6000 ms); a longer search might find a larger design.'] });
+    rerender(<DesignComparison />);
+    expect(screen.getByTestId('generation-stopped-early').textContent).toMatch(/stopped early/);
+    expect(screen.getByTestId('stopped-early-concept-C')).toBeTruthy();
+    expect(screen.queryByTestId('stopped-early-concept-B')).toBeNull();
+    st.setGeneration({ stoppedEarly: false, notes: [] });
+  });
+});

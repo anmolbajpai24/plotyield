@@ -11,6 +11,8 @@ export interface GenerationState {
   /** idle: designs match the site. updating: the site changed, designs are being regenerated. error: the last run failed. */
   status: 'idle' | 'updating' | 'error';
   notes: string[];
+  /** The generator's time budget ended a search early: a longer search might find a larger design. */
+  stoppedEarly: boolean;
   /** Number of generator results applied so far. */
   runs: number;
 }
@@ -154,7 +156,7 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
     designs: [],
     selectedDesignId: null,
     highlightedConstraintId: null,
-    generation: { status: 'idle', notes: [], runs: 0 },
+    generation: { status: 'idle', notes: [], stoppedEarly: false, runs: 0 },
     autoGenerate: true,
     asyncEvaluation: false,
     result: evaluate(EMPTY_SITE, RULES_DEFAULT_SELECTION, 0),

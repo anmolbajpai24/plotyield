@@ -153,3 +153,4 @@ fieldset { min-width: 0; }
 .is-stale .row { border-left-color: #aeb3ba; background: transparent; }
 .stale-banner { margin: 0 0 8px; padding: 6px 10px; background: #eef0f3; border: 1px dashed #8a929c; border-radius: 6px; color: #2b2f34; font-weight: 600; }
 .stale-banner--error { border-color: #b42318; }
+.stale-banner--warn { border-color: #a15c00; background: #fff4e0; }

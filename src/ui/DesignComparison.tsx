@@ -24,6 +24,11 @@ export function GenerationStatus() {
       <p className="hint" data-testid="generation-readings-note">
         Designs are sized for the readings selected under Interpretations, and regenerate when you change them.
       </p>
+      {g.stoppedEarly && (
+        <p className="stale-banner stale-banner--warn" role="status" data-testid="generation-stopped-early">
+          The design search stopped early at its time budget, so a larger design may fit. This result depends on the speed of this machine.
+        </p>
+      )}
       {g.notes.length > 0 && <ul className="env__notes" data-testid="generate-notes">{g.notes.map((m) => <li key={m}>{m}</li>)}</ul>}
     </div>
   );
@@ -33,6 +38,10 @@ export function DesignComparison() {
   const designs = useFeasibility((s) => s.result.designs);
   const selectedId = useFeasibility((s) => s.result.selectedDesignId);
   const selectDesign = useFeasibility((s) => s.selectDesign);
+  const notes = useFeasibility((s) => s.generation.notes);
+  const stoppedEarly = useFeasibility((s) => s.generation.stoppedEarly);
+  // The generator names the concept in its note ("Concept C: search stopped early...").
+  const stoppedFor = new Set(stoppedEarly ? notes.flatMap((n) => { const m = /^Concept ([A-Z]): search stopped early/.exec(n); return m ? [`concept-${m[1]}`] : []; }) : []);
 
   if (designs.length === 0) {
     return (
@@ -61,6 +70,7 @@ export function DesignComparison() {
               {designs.map((d) => (
                 <th key={d.id} scope="col" className={d.id === selectedId ? 'designs__col--selected' : ''}>
                   <div className="designs__name">{d.label}</div>
+                  {stoppedFor.has(d.id) && <div className="stale-banner stale-banner--warn" data-testid={`stopped-early-${d.id}`}>Search stopped early at the time budget; a larger design may fit.</div>}
                   <StatusBadge status={d.overall} />
                   <div>
                     <button

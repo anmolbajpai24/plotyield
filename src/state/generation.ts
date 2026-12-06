@@ -4,7 +4,7 @@ import { toSiteInput } from './engineAdapter';
 import { useFeasibility } from './store';
 
 export type GenerationResult =
-  | { ok: true; designs: DesignInput[]; notes: string[]; complete: boolean; unplaced: string[]; views?: DesignView[]; viewErrors?: string[] }
+  | { ok: true; stoppedEarly?: boolean; designs: DesignInput[]; notes: string[]; complete: boolean; unplaced: string[]; views?: DesignView[]; viewErrors?: string[] }
   | { ok: false; message: string };
 
 /** What the generator needs: the complete site, and the user's interpretation choices for evaluating the designs. */
@@ -65,6 +65,7 @@ export function createGenerationController(runner: GenerationRunner, debounceMs 
       else s.setDesigns(r.designs);
       s.setGeneration({
         status: 'idle',
+        stoppedEarly: r.stoppedEarly ?? false,
         runs: s.generation.runs + 1,
         notes: [
           ...r.notes,
