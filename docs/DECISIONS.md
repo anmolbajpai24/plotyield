@@ -158,6 +158,12 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
   - The overall status is therefore Unknown on production until the bylaw and CAAT texts arrive.
 - Evidence files (designs.json and screenshots) are in ui's scratchpad. Copy them into the repo before submission.
 
+## Short-edge fix: tolerance bounds by erosion (user decision, Sun 6 Dec 19:47 IST)
+
+- **Problem:** the ±d plot bounds offset each edge line and keep the vertex count. An edge shorter than about 2d vanishes or flips, the bound returns `offset-collapsed`, and every result at that bound is Unknown with no designs. That hits candidates B (a 1.1 m edge at ±3 m) and C (a 2.4 m edge at ±5 m), and many hand-drawn plots (±3 m).
+- **Decision (user-approved):** compute the contracted bound as the erosion of the plot (points at least d inside) and the expanded bound as the dilation (points within d). The user's plot is never changed. Short edges drop out of the contracted case. Geometry reports an edge trace (which original edges survive at each bound) for the road and frontage checks. A contracted plot that splits into pieces is valid, and its area is the sum. `offset-collapsed` remains only when the eroded region is empty.
+- **Process:** contract v4 (rules drafts it with geometry; acks on the engine.ts hash). Geometry implements with Shapely parity. Rules adapts the evaluators and confirms the legal reading. Target: done by about 22:30 Sun.
+
 ## G1 closed early, Sun 6 Dec ~17:30 IST (scheduled 20:00)
 
 - **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
