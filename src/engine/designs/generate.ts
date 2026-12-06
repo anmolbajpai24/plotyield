@@ -129,13 +129,15 @@ export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   // Prefer the main road's frontage; when the entrance is too far from it, build beside the ramp.
   const banded = band ? intersection(full, [band], frameFor(ctx.contracted)) : [];
   let rect = null;
-  for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc.rampTop]] as const) {
-    if (!region.length) continue;
-    // Keep the established slabs first, then try smaller low-rise footprints rather than
-    // mistaking a template-size limit for an unbuildable plot. Both basement variants
-    // still go through assemble(), parking validation and the same demand filter below.
-    for (const [depth, minLength, maxLength] of [[17, 28, 95], [15, 28, 95], [13, 28, 95], [12, 24, 24], [10, 20, 20]] as const) {
-      rect = fitRect(region, { depth_m: depth, minLength_m: minLength, maxLength_m: maxLength, near, stepM: depth < 13 ? 0.5 : 1 });
+  // Exhaust the original slabs in BOTH regions before a compact fallback. Otherwise a
+  // small frontage slab can preempt a standard slab that fits the wider rear envelope.
+  for (const templates of [[[17, 28, 95], [15, 28, 95], [13, 28, 95]], [[12, 24, 24], [10, 20, 20]]] as const) {
+    for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc.rampTop]] as const) {
+      if (!region.length) continue;
+      for (const [depth, minLength, maxLength] of templates) {
+        rect = fitRect(region, { depth_m: depth, minLength_m: minLength, maxLength_m: maxLength, near, stepM: depth < 13 ? 0.5 : 1 });
+        if (rect) break;
+      }
       if (rect) break;
     }
     if (rect) break;

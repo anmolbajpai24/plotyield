@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { SiteInput } from "../../contracts/engine";
 import { countableStalls, defaultSelection, engine, rules } from "../index";
-import { generateConcepts } from "./generate";
+import { generateConcepts, planB } from "./generate";
+import { siteContext, planAccess } from "./concepts";
+import { netArea } from "../geom";
+import rectangleSite from "../../../tests/fixtures/golden/rect-40x50/site.json";
 import siteAJson from "../../../tests/fixtures/golden/site-A/site.json";
 import siteBJson from "../../../tests/fixtures/golden/site-B/site.json";
 import siteCJson from "../../../tests/fixtures/golden/site-C/site.json";
@@ -18,6 +21,18 @@ const sel = defaultSelection();
 const BIG = 120000; // generous budget: these tests must not depend on machine load
 
 describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
+  it("a compact frontage slab does not preempt a standard slab in the wider rear of an L-shaped plot", () => {
+    const site = { ...rectangleSite,
+      plot: { outer: [[0, 0], [34, 0], [34, 45], [75, 45], [75, 100], [0, 100]] },
+      plotTolerance: { kind: 'absolute', value: 0, unit: 'm', basis: 'user-declared' },
+    } as unknown as SiteInput;
+    const ctx = siteContext(site, rules, sel);
+    if ('reason' in ctx) throw new Error(String(ctx.reason));
+    const p = planB(ctx, planAccess(ctx), 3, 1);
+    expect(p).not.toBeNull();
+    // Regression: the compact-first frontage search returned only 200 m² here.
+    expect(netArea(p!.levels[0]!.pieces)).toBeGreaterThan(900);
+  });
   it("B: its 1.1 m edge is gone at the contracted bound; the plot is one piece, not collapsed", () => {
     const ev = engine.evaluate(B, design, sel);
     if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
