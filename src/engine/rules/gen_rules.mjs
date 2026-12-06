@@ -272,12 +272,13 @@ const toleranceDefaults = [
 // gm-rules read the Gazette scans in docs/sources/gazette/ (saved by the user; identity checked
 // against each masthead). A citation is marked confirmed only when every clause it names was
 // read there and agrees with the ASA consolidated text. Parallel MR7 / MR41 citations are
-// noted as unchecked. Not confirmed: MR33 cl. 29/1 (added by MR69, not supplied), MR55 cl. 48
+// noted as unchecked. MR33 cl. 29/1 confirmed against MR69 (read 2026-12-06). Not confirmed: MR55 cl. 48
 // (2543 text differs in structure from the consolidated text), MR41 cl. 4, NEQA, aviation.
 const GZ = {
   mr33: "mr33-1992.pdf sha256 69bb04d266e2660c986b4700024399817c599b96ac8ed68ca4a69db3bf5027f2 (vol. 109 pt. 11, 17 Feb 2535)",
   mr50: "mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)",
   mr55: "mr55-2000.pdf sha256 714c0b2db79f74ea54f86b6468ce67594cbe7331485423a35595b3545f5e45a7 (vol. 117 pt. 75 Kor, 7 Aug 2543)",
+  mr69: "mr69-2021.pdf sha256 41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b (vol. 138 pt. 38 Kor, 4 Jun 2564)",
   mr68: "mr68-2020.pdf sha256 e115e7ad2683fec76189f4f812e5ae7f56031050d28eb460dd107f462f0d7e7d (vol. 137 pt. 98 Kor, 3 Dec 2563)",
   bylaw: "bkk-bylaw-2001.pdf sha256 b8fcbee692ecc706118e7046e2aa61c6ff5f57cbf06b10b877647b63891c3278 (vol. 118 special pt. 75 Ngor, 3 Aug 2544)",
 };
@@ -324,6 +325,8 @@ const CONFIRM = new Map([
   [`${MR33}|cl. 2 para 2`, `MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58.`],
   [`${MR33}|cl. 2`, `MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58 (> 30,000 m² takes 18 m).`],
   [`${MR33}|cl. 2 para 3`, `MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58.`],
+  [`${MR33}|cl. 29/1(1)`, `MR33 cl. 29/1(1) as added by MR69 cl. 4, Gazette p. 10 (${GZ.mr69}): at least 1 fire engine, open and not under a link bridge, ≥ 3.00 × 10.00 m, in the place firefighters reach most quickly and nearest the externally installed fire-brigade inlet. The "nearest the inlet" condition is not modelled (no inlet position in the design); MR69's appendix is the bay sign only (300 × 450 mm), no dimensions.`],
+  [`${MR33}|cl. 29/1(2)`, `MR33 cl. 29/1(2) as added by MR69 cl. 4, Gazette p. 10 (${GZ.mr69}): at least 1 ambulance, ≥ 2.40 × 7.00 m, ≥ 2.85 m vertical clearance, route from the fire lift or stair exit ≤ 60.00 m measured along the route.`],
   [`${MR33}|cl. 3`, `MR33 cl. 3 as replaced by MR50 cl. 6, Gazette pp. 58–59.`],
   [`${MR33}|cl. 7`, `MR33 cl. 7 as replaced by MR50 cl. 7, Gazette p. 59.`],
   [`${MR33}|cl. 8`, `MR33 cl. 8 as replaced by MR50 cl. 7, Gazette p. 59 (3rd level down or ≥ 7.00 m below the road in front).`],

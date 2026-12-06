@@ -563,6 +563,7 @@ const R14: Evaluator = (ctx) => {
       if (bays.unknown.length) return { status: "Unknown", reason: `${road}: complies. ${bays.unknown.join("; ")}` };
       return { status: "Pass", reason: `${road}; ${bays.ok.join("; ")}` };
     }),
+    unverified: ["MR33 cl. 29/1(1): appliance bay nearest the external fire-brigade inlet (the design model has no inlet position)"],
   };
 };
 

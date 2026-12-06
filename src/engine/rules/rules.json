@@ -1553,10 +1553,10 @@
             "clause": "cl. 29/1(1)",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 29/1(1) as added by MR69 cl. 4, Gazette p. 10 (mr69-2021.pdf sha256 41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b (vol. 138 pt. 38 Kor, 4 Jun 2564)): at least 1 fire engine, open and not under a link bridge, ≥ 3.00 × 10.00 m, in the place firefighters reach most quickly and nearest the externally installed fire-brigade inlet. The \"nearest the inlet\" condition is not modelled (no inlet position in the design); MR69's appendix is the bay sign only (300 × 450 mm), no dimensions. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "fireBayL": {
@@ -1567,10 +1567,10 @@
             "clause": "cl. 29/1(1)",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 29/1(1) as added by MR69 cl. 4, Gazette p. 10 (mr69-2021.pdf sha256 41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b (vol. 138 pt. 38 Kor, 4 Jun 2564)): at least 1 fire engine, open and not under a link bridge, ≥ 3.00 × 10.00 m, in the place firefighters reach most quickly and nearest the externally installed fire-brigade inlet. The \"nearest the inlet\" condition is not modelled (no inlet position in the design); MR69's appendix is the bay sign only (300 × 450 mm), no dimensions. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "ambulanceW": {
@@ -1581,10 +1581,10 @@
             "clause": "cl. 29/1(2)",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 29/1(2) as added by MR69 cl. 4, Gazette p. 10 (mr69-2021.pdf sha256 41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b (vol. 138 pt. 38 Kor, 4 Jun 2564)): at least 1 ambulance, ≥ 2.40 × 7.00 m, ≥ 2.85 m vertical clearance, route from the fire lift or stair exit ≤ 60.00 m measured along the route. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "ambulanceL": {
@@ -1595,10 +1595,10 @@
             "clause": "cl. 29/1(2)",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 29/1(2) as added by MR69 cl. 4, Gazette p. 10 (mr69-2021.pdf sha256 41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b (vol. 138 pt. 38 Kor, 4 Jun 2564)): at least 1 ambulance, ≥ 2.40 × 7.00 m, ≥ 2.85 m vertical clearance, route from the fire lift or stair exit ≤ 60.00 m measured along the route. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "ambulanceClear": {
@@ -1609,10 +1609,10 @@
             "clause": "cl. 29/1(2)",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 29/1(2) as added by MR69 cl. 4, Gazette p. 10 (mr69-2021.pdf sha256 41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b (vol. 138 pt. 38 Kor, 4 Jun 2564)): at least 1 ambulance, ≥ 2.40 × 7.00 m, ≥ 2.85 m vertical clearance, route from the fire lift or stair exit ≤ 60.00 m measured along the route. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "ambulanceWalkMax": {
@@ -1623,10 +1623,10 @@
             "clause": "cl. 29/1(2)",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 29/1(2) as added by MR69 cl. 4, Gazette p. 10 (mr69-2021.pdf sha256 41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b (vol. 138 pt. 38 Kor, 4 Jun 2564)): at least 1 ambulance, ≥ 2.40 × 7.00 m, ≥ 2.85 m vertical clearance, route from the fire lift or stair exit ≤ 60.00 m measured along the route. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         }
       },
