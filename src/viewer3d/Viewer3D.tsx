@@ -121,9 +121,19 @@ export default function Viewer3D() {
     if (url !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, '', url);
     document.documentElement.classList.toggle('v3d-exploring', explore);
     if (!explore) return;
+    // Everything outside the full-screen viewer is covered, so take it out of the tab order.
+    const inert: HTMLElement[] = [];
+    for (let el = hostRef.current?.closest<HTMLElement>('[data-testid="v3d"]'); el?.parentElement; el = el.parentElement) {
+      for (const sib of Array.from(el.parentElement.children) as HTMLElement[]) {
+        if (sib !== el && !sib.inert) { sib.inert = true; inert.push(sib); }
+      }
+    }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setExplore(false); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      for (const el of inert) el.inert = false;
+    };
   }, [explore]);
 
   useEffect(() => {
