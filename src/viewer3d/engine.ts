@@ -263,6 +263,7 @@ export class ViewerEngine {
     this.opts = opts;
     this.envelopeGroup.visible = opts.showEnvelope;
     this.contextGroup.visible = opts.showContext;
+    this.roadGroup.visible = opts.showContext;
     this.applySun();
     if (viewChanged) this.applyView();
     this.loadImagery();
