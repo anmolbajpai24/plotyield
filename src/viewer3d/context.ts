@@ -122,8 +122,10 @@ async function flagsFor(id: string, signal: AbortSignal): Promise<{ hideBma2008:
   const cached = candidateFlags.get(id);
   if (cached) return cached;
   const r = await fetch(`${import.meta.env.BASE_URL}data/candidates.json`, { signal });
-  const list = (r.ok ? await r.json() : []) as { id: string; onSite?: { hideBma2008?: boolean }; osmContext?: boolean }[];
-  for (const c of Array.isArray(list) ? list : []) candidateFlags.set(c.id, { hideBma2008: !!c.onSite?.hideBma2008, osmContext: !!c.osmContext });
+  type Flags = { id: string; onSite?: { hideBma2008?: boolean }; osmContext?: boolean };
+  const json = (r.ok ? await r.json() : null) as { candidates?: Flags[] } | Flags[] | null;
+  const list = Array.isArray(json) ? json : json?.candidates ?? [];
+  for (const c of list) candidateFlags.set(c.id, { hideBma2008: !!c.onSite?.hideBma2008, osmContext: !!c.osmContext });
   return candidateFlags.get(id) ?? { hideBma2008: false, osmContext: false };
 }
 
