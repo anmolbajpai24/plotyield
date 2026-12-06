@@ -501,6 +501,10 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
       design.basements = [];
       design.parking = null;
       design.vehicleEntrances = [];
+      // The omitted basement, ramp and driveway must not keep reducing open/permeable ground.
+      // Replant everything except the actual above-ground footprint and any required fire ring.
+      const withoutParking = differencePieces([ctx.expanded], [...ringOut, ...ground]);
+      design.permeableGround = withoutParking.ok ? withoutParking.pieces.filter((p) => netArea([p]) > 4).map(poly) : [];
       notes.push('No parking is required for this massing, so no basement car park is modelled.');
     } else {
       merged.validation = validateParkingLayout({ ...parkingValidationInput, allowEmpty: true });
