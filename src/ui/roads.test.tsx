@@ -49,3 +49,24 @@ describe('roads editor', () => {
     expect(useFeasibility.getState().site.roads.map((r) => r.id)).toEqual(['user-1']);
   });
 });
+
+describe('road editor edge numbers', () => {
+  it('numbers the plot edges from 1 for people, while the data stays 0-based', () => {
+    const st = useFeasibility.getState();
+    st.resetSite();
+    const origin = { lat: 13.7563, lon: 100.5018 };
+    st.setPlot({
+      plot: { outer: [[0, 0], [30, 0], [40, 10], [30, 20], [0, 20], [-5, 10]] },
+      frame: { crs: 'EPSG:32647-local', origin, originUtm: [0, 0] },
+      tolerance: { kind: 'absolute', value: 1, unit: 'm', basis: 'user-declared' },
+      provenance: { source: 'user-entered' },
+    });
+    st.setRoads([{ ...detected, plotEdgeIndices: [] }]);
+    render(<RoadsEditor />);
+    const sixth = screen.getByTestId('road-0-edge-5');
+    expect(sixth.closest('label')!.textContent).toBe('6');
+    expect(screen.getByTestId('road-0-edge-0').closest('label')!.textContent).toBe('1');
+    fireEvent.click(sixth);
+    expect(useFeasibility.getState().site.roads[0]!.plotEdgeIndices).toEqual([5]);
+  });
+});

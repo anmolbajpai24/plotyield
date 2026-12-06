@@ -156,3 +156,21 @@ describe('plot bound rows', () => {
     else expect(ids).not.toContain('plot:bound:contracted');
   });
 });
+
+describe('edge numbers are 1-based for people', () => {
+  it('shows the shortest edge of candidate B as edge 6, from the real fixture', async () => {
+    const { plotBoundDisclosure } = await import('./engineAdapter');
+    const { toPlotUpdate } = await import('../map/plotInput');
+    const fixture = (await import('../../tests/fixtures/plots/valid/candidate-B-phahon.json')).default as unknown as { geometry: { coordinates: [number, number][][] } };
+    const conv = toPlotUpdate(fixture.geometry.coordinates[0]!, { kind: 'absolute', value: 3, unit: 'm', basis: 'user-declared' }, { source: 'user-entered' });
+    expect(conv.ok).toBe(true);
+    if (!conv.ok) return;
+    const ring = conv.update.plot.outer;
+    const len = (i: number) => Math.hypot(ring[(i + 1) % ring.length]![0] - ring[i]![0], ring[(i + 1) % ring.length]![1] - ring[i]![1]);
+    const shortest = ring.map((_, i) => i).sort((a, b) => len(a) - len(b))[0]!;
+    expect(shortest).toBe(5); // contract data is 0-based
+    const row = plotBoundDisclosure({ bound: 'contracted', distance_m: 3, pieces: 1, area_m2: 6246.8, edges: [{ edge: shortest, parts: 0, length_m: 0 }] }, ring);
+    expect(row.value).toMatch(/edge 6 \(1\.13 m\) has no counterpart/);
+    expect(row.value).not.toMatch(/edge 5/);
+  });
+});
