@@ -31,8 +31,10 @@ export function WorkspaceDetails({
   const stale = useFeasibility((s) => s.generation.status !== 'idle' && s.result.designs.length > 0);
   const selected = result.designs.find((d) => d.id === result.selectedDesignId);
   const drawer = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const open = tab !== null;
+  useEffect(() => { if (content.current) content.current.scrollTop = 0; }, [tab]);
   useEffect(() => {
     if (!open) return;
     trigger.current = document.activeElement as HTMLElement;
@@ -101,7 +103,7 @@ export function WorkspaceDetails({
           </button>
         ))}
       </div>
-      <div className="drawer-content">
+      <div className="drawer-content" ref={content}>
         {(Object.keys(TABS) as DetailTab[]).map((id) => (
           <div
             key={id}

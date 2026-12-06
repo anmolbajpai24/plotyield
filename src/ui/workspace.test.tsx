@@ -102,7 +102,10 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   expect(document.activeElement).not.toBe(trigger);
   expect(document.activeElement).not.toBe(close);
   expect(document.activeElement?.closest('#workspace-details')).toBeTruthy();
+  const scroll = document.querySelector<HTMLDivElement>('.drawer-content')!;
+  scroll.scrollTop = 400;
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Site inputs' }), { key: 'ArrowRight' });
+  expect(scroll.scrollTop).toBe(0);
   expect(screen.getByRole('tab', { name: 'Rules & limits' }).getAttribute('aria-selected')).toBe('true');
   expect(screen.getByTestId('envelope-panel')).toBeTruthy();
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Rules & limits' }), { key: 'Escape' });
