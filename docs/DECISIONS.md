@@ -73,6 +73,21 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - **`datums.roadCrown.unknownStatusRoad` default approved:** a road of unknown public status with no crown level is assumed to have its crown at site grade ±0.5 m. It is labelled assumed, never surveyed, and caps dependent checks at Conditional. Effect: SKV53's lane plane can be placed, so site A's R11 and envelope become Conditional instead of Unknown.
 - **Not-applicable rules:** shown as "Pass (n/a)" only when the applicability test rests on a confirmed threshold. If the test rests on an unconfirmed (secondary or unverified) threshold, such as the 23 m high-rise line before the Gazette check, the rule stays Conditional and the reason is shown.
 
+- **`datums.roadCrown.publicRoad` default approved (~04:00):** a public road with no crown level is assumed to have its crown at site grade ±0.5 m, labelled "assumed, not surveyed". It caps dependent checks at Conditional. A user-entered or surveyed value overrides it per road.
+
+## Gazette cross-check (rules, Sun 6 Dec ~04:05 IST)
+
+- All five PDFs are genuine Royal Gazette scans of the cited issues (rules read the mastheads, and the sha256 values match `docs/sources/gazette/README.md`).
+- **No rules.json value differs from the Gazette text.** 64 citations move to `confirmed`, each citing the Gazette page and the PDF sha256. Caveat: MR55 amendments No. 58, 61 and 66, and any later bylaw amendments, were not read. The confirmations rest on the 2543 text agreeing with ASA's consolidation.
+- **Still secondary (8 citations):** MR33 cl. 29/1 fire and ambulance bays (MR69 not supplied); MR41 cl. 4 2.10 m clear height (not supplied); MR55 cl. 48 separation (the amendment structure is unread; the value is the same). NEQA (R24), aviation and special-area sources remain unverified.
+- **Noted, no value changes, all stricter than or equal to the law:**
+  - Bylaw cl. 50 para 2 exemption for small houses is not encoded.
+  - R23 treats every supplied junction point as a "ทางร่วมทางแยก", although cl. 5(28) requires ways ≥ 6 m wide and ≥ 200 m long.
+  - The MR33 cl. 5 FAR 10:1 cap is looser than Y.10's 8:1.
+  - The MR68 rooftop-structure height exclusion is not applied.
+  - Bylaw cl. 95–96 open parking floors are covered by the high-rise 6 m setback.
+- **Effect on golden low-rise:** R8–R14 and R25 move from Conditional to Pass; R13 and R14 show Pass (n/a). R3 stays Conditional (continuity is assumed).
+
 ## Git and deploy hygiene (director, after two incidents on Sun 6 Dec)
 
 - **Incident 1:** a UI commit imported geometry and rules exports that were not yet committed, so a clean checkout of HEAD did not build. Resolved by geometry's f1aed68. HEAD a670021 was verified in a clean worktree: tsc 0, vitest 160 passed and 4 skipped.
