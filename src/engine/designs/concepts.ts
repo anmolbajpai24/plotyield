@@ -29,7 +29,7 @@ import type {
   RulesFile,
   SiteInput,
 } from "../../contracts/engine";
-import { buildEnvelope } from "../rules/envelope";
+import { buildEnvelope, type EnvelopeRegime } from "../rules/envelope";
 import { parkingDemand } from "./demand";
 import { crownAt, needsSinglePiece, plotAt, plotErrors, roadSegs, roadWidthAt, type PlotBoundOk } from "../rules/model";
 import {
@@ -93,6 +93,8 @@ const centroidOf = (rs: readonly Ring[]): XY => {
 export interface SiteContext {
   site: SiteInput;
   rf: RulesFile;
+  /** Which setback regime the generation envelope uses. Evaluation still classifies the design itself. */
+  regime: EnvelopeRegime;
   /** Time budget: loops stop once this returns true (see generateConcepts). Default: never. */
   expired: () => boolean;
   /** Interpretation selection the designs are sized for (absent: every option applies, the strictest). */
@@ -108,7 +110,7 @@ export interface SiteContext {
   limits: ParkingLimits;
 }
 
-export function siteContext(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): SiteContext {
+export function siteContext(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection, regime: EnvelopeRegime = 'highrise'): SiteContext {
   const problems = plotErrors(site.plot);
   if (problems.length) throw new Error(problems.map((p) => p.message).join('; '));
   const boundAt = (ic: InputCase): PlotBoundOk => {
@@ -126,7 +128,7 @@ export function siteContext(site: SiteInput, rf: RulesFile, selection?: Interpre
     const best = segs.reduce((a, b) => (Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) > Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]) ? b : a));
     return [[best[0][0], best[0][1]], [best[1][0], best[1][1]]];
   };
-  const spec = buildEnvelope(site, {}, rf);
+  const spec = buildEnvelope(site, {}, rf, regime);
   const mk = (ic: InputCase, ring: Ring, pb: PlotBoundOk) =>
     envelopeSectioner({
       ring,
@@ -163,7 +165,7 @@ export function siteContext(site: SiteInput, rf: RulesFile, selection?: Interpre
     maxRampSlope: num(R22, "maxRampSlope"), maxRunRise: num(R22, "maxRunRise"), landingLength: num(R22, "landingLength"),
     curvedMinRadius: num(R22, "curvedMinRadius"), curvedMaxSlope: num(R22, "curvedMaxSlope"), minClearHeight: num(R22, "minClearHeight"),
   };
-  return { site, rf, expired: () => false, ...(selection ? { selection } : {}), contracted, expanded, contractedEdge, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
+  return { site, rf, regime, expired: () => false, ...(selection ? { selection } : {}), contracted, expanded, contractedEdge, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
 }
 
 /* ------------------------------------------------------------------ entrance and ramps */
@@ -387,7 +389,10 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
       const key = JSON.stringify([base.map((q) => q.map((p) => [r1(p[0]), r1(p[1])])), ext]);
       let w = OUTLINE_CACHE.get(key);
       if (w === undefined) {
-        const roomy = ctx.section(0).flatMap((r) => insetUniform(r, BASEMENT_EDGE_M));
+        // The 8 m design clearance is only meaningful on plots with room to spare. On a
+        // low-rise envelope it would consume most of a small plot and is not a legal setback;
+        // use the normal low-rise design margin there and let the rules evaluate the result.
+        const roomy = ctx.section(0).flatMap((r) => insetUniform(r, ctx.regime === 'lowrise' ? MARGIN_LOW_M : BASEMENT_EDGE_M));
         const nearBody = Number.isFinite(ext) ? outsetUniform(outerRings(union(base, f))[0] ?? base[0]!, ext) : null;
         const wide = outerRings(connectedBody(ctx, [...base, ...(nearBody ? intersection(roomy, nearBody, f) : roomy)]));
         w = wide.length === 1 ? tidy(wide[0]!) : null;
@@ -490,9 +495,16 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   const basementArea = basements.reduce((s, b) => s + netArea([b.polygon.outer as Ring]), 0);
   const required = parkingDemand(design, rf, ctx.selection);
   if (required === 0) {
-    merged.validation = validateParkingLayout({ ...parkingValidationInput, allowEmpty: true });
-    if (pack1.stalls + pk2.stalls === 0)
-      notes.push('No stalls are required for this massing; the validated entrance and ramp establish the available vehicle access.');
+    if (pack1.stalls + pk2.stalls === 0) {
+      // A zero-requirement design must not borrow credibility from a broken or empty car park.
+      // Leave the unneeded physical layout out instead of showing a ramp that does not connect.
+      design.basements = [];
+      design.parking = null;
+      design.vehicleEntrances = [];
+      notes.push('No parking is required for this massing, so no basement car park is modelled.');
+    } else {
+      merged.validation = validateParkingLayout({ ...parkingValidationInput, allowEmpty: true });
+    }
   }
   return {
     design, stalls: pack1.stalls + pk2.stalls, required,

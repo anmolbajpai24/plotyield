@@ -309,9 +309,9 @@ exports[`passing sample designs stay unchanged > A 1`] = `
         "width_m": 6.2,
       },
     ],
-    "geometry": "9c6e148a5df681da051c16212a43e459d4cce3465ff62725ba35f1ff7784618c",
+    "geometry": "8b5d1057e92b0af472fc3e6c062d4174f4edce6a4a91bce19824a405d411e3ea",
     "id": "concept-A",
-    "parking": "5baf39f0a0fd7acbb38ad65f493e9c49ab07d1155556b6183f78bb94b2ab0671",
+    "parking": "c23b548986f365869764ed8a935fd6d90e854a0ac93c76702754dfbb798f2943",
     "statuses": [
       [
         "R1",
@@ -420,27 +420,27 @@ exports[`passing sample designs stay unchanged > A 1`] = `
     ],
     "top": {
       "datum": "siteGrade",
-      "value_m": 15,
+      "value_m": 21,
     },
     "units": {
-      "count": 16,
+      "count": 23,
       "minUnitArea_m2": 48,
       "mix": [
         {
           "area_m2": 48,
-          "count": 3,
-        },
-        {
-          "area_m2": 68,
-          "count": 7,
-        },
-        {
-          "area_m2": 95,
           "count": 4,
         },
         {
+          "area_m2": 68,
+          "count": 10,
+        },
+        {
+          "area_m2": 95,
+          "count": 5,
+        },
+        {
           "area_m2": 140,
-          "count": 2,
+          "count": 4,
         },
       ],
     },
@@ -844,7 +844,7 @@ exports[`passing sample designs stay unchanged > C 1`] = `
       ],
       [
         "R20",
-        "Pass",
+        "Conditional",
       ],
       [
         "R21",

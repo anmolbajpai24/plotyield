@@ -29,10 +29,16 @@ export function roadSetbackFromRoadLine(r9: RuleDef, W: number): number | null {
   return o20;
 }
 
-export function buildEnvelope(site: SiteInput, selection: InterpretationSelection, rf: RulesFile): EnvelopeSpec {
+export type EnvelopeRegime = 'highrise' | 'lowrise';
+
+export function buildEnvelope(site: SiteInput, selection: InterpretationSelection, rf: RulesFile, regime: EnvelopeRegime = 'highrise'): EnvelopeSpec {
   const rule = (id: string) => rf.rules.find((r) => r.id === id);
   const [r9, r10, r11, r14, r18, r19] = ["R9", "R10", "R11", "R14", "R18", "R19"].map(rule);
-  const notes: string[] = [
+  const lowrise = regime === 'lowrise';
+  const notes: string[] = lowrise ? [
+    "Assumes a low-rise condominium for concept layout: private boundaries keep the conservative 3 m openings distance and road frontages keep the greater of the R9 road-line setback and the 2 m over-15 m distance.",
+    "High-rise/extra-large designs must still use the stricter 6 m all-parts envelope; evaluate() checks each design against its own class.",
+  ] : [
     "Assumes a high-rise / extra-large condominium: every edge keeps MR33 cl. 4's 6 m, above and below ground (basements included).",
     "Road-line setbacks (R9) are listed only where they exceed 6 m; the fire road (R14) may lie inside the setback zone.",
   ];
@@ -52,9 +58,11 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
       continue;
     }
     for (let e = 0; e < nEdges; e++) {
-      let d = hr ?? 0;
-      let ruleId = "R10";
       const rd = roadOfEdge.get(e);
+      let d = lowrise
+        ? (rd ? num(r10, "aroundOver15m") ?? 0 : num(r10, "openingsHigh") ?? 0)
+        : hr ?? 0;
+      let ruleId = "R10";
       if (rd && r9) {
         const W = rd.width.value;
         if (W === null) {
@@ -74,7 +82,7 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
           notes.push(`Road ${rd.id}: abutment uncertain (${rd.edgeProvenance.note}).`);
         }
       }
-      if (hr === null) worst.push("Unknown");
+      if ((lowrise ? num(r10, "openingsHigh") : hr) === null) worst.push("Unknown");
       edgeSetbacks.push({ edgeIndex: e, distance_m: d, ruleId, inputCase: ic.id });
     }
   }
@@ -141,7 +149,7 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
 
   const fw = num(r14, "roadWidth");
   const fsel = selection["I-basement-under-fire-route"] ?? ["not-allowed"];
-  const fireRing = fw === null ? null : { width_m: fw, basementBelowAllowed: fsel.length > 0 && fsel.every((o) => o === "allowed"), ruleId: "R14" };
+  const fireRing = lowrise || fw === null ? null : { width_m: fw, basementBelowAllowed: fsel.length > 0 && fsel.every((o) => o === "allowed"), ruleId: "R14" };
 
   if (!rf.evaluatedBuildingTypes.includes(site.buildingType)) {
     worst.push("Unknown");
@@ -156,7 +164,7 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
 
   return {
     edgeSetbacks,
-    openingDistance_m: hr === null ? null : { value: hr, ruleId: "R10" },
+    openingDistance_m: lowrise || hr === null ? null : { value: hr, ruleId: "R10" },
     roadHeightPlanes,
     heightCaps,
     fireRing,

@@ -83,7 +83,7 @@ function rearWing(front: Ring, region: Ring[], frontPt: XY): { ring: Ring; w: nu
   const hx = half(ux), hy = half(uy);
   const at = (x: number, y: number): XY => [c[0] + ux[0] * x + uy[0] * y, c[1] + ux[1] * x + uy[1] * y];
   let best: { ring: Ring; w: number; l: number } | null = null;
-  for (const w of [18, 16, 14, 12]) for (let l = 44; l >= 12; l -= 4)
+  for (const w of [18, 16, 14, 12, 10]) for (let l = 44; l >= 8; l -= 2)
     for (let x0 = -hx - w + 2; x0 <= hx - 2; x0 += 2) {
       if (best && best.w * best.l >= w * l) continue;
       // The wing overlaps the bar by 0.3 m so the two always merge into one building (no hairline gap).
@@ -101,19 +101,31 @@ export function planA(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   const reg1 = allowedAt(ctx, acc, top1 + 4, MARGIN_LOW_M);
   const banded = band ? intersection(reg1, [band], frameFor(ctx.contracted)) : [];
   // Keep the front bar (and so its rear wing) well clear of the ramp corridor.
-  const clearOf = (r: Ring[]) => { const c = differencePieces(r, outsetUniform(acc.corridor, 8)); return c.ok ? c.pieces : r; };
+  // The extra buffer around the access corridor is a design choice, not a legal setback.
+  // Keep the established generous buffer in the high-rise search; small low-rise plots cannot
+  // spare it and still use the legally sufficient corridor itself.
+  const corridorBuffer = ctx.regime === 'lowrise' ? 2 : 8;
+  const clearOf = (r: Ring[]) => { const c = differencePieces(r, outsetUniform(acc.corridor, corridorBuffer)); return c.ok ? c.pieces : r; };
   let b1 = null;
+  let wing = null;
+  const wingRegion = allowedAt(ctx, acc, top2 + 4, MARGIN_LOW_M);
   for (const [region1, near, angles] of [[clearOf(banded), farFrontEnd(ctx, acc), roadAngleDeg(ctx).slice(0, 1)], [clearOf(reg1), acc.rampTop, undefined]] as const) {
     if (!region1.length) continue;
-    for (const [d, minL] of [[18, 26], [16, 24], [14, 22]] as const) {
-      b1 = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: 44, near, stepM: 1, ...(angles ? { anglesDeg: [...angles] } : {}) });
-      if (b1) break;
+    for (const [d, minL] of [[18, 26], [16, 24], [14, 22], [12, 22], [12, 18]] as const) {
+      // The smallest fallback is capped: an overlong perpendicular bar would consume the whole
+      // plot depth and leave no room for the rear wing that makes this concept an L.
+      const bar = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: minL === 18 ? 18 : 44, near, stepM: 1, ...(angles ? { anglesDeg: [...angles] } : {}) });
+      if (!bar) continue;
+      const candidateWing = rearWing(bar.ring, wingRegion, frontPoint(ctx));
+      if (candidateWing) {
+        b1 = bar;
+        wing = candidateWing;
+        break;
+      }
     }
     if (b1) break;
   }
-  if (!b1) return null;
-  const wing = rearWing(b1.ring, allowedAt(ctx, acc, top2 + 4, MARGIN_LOW_M), frontPoint(ctx));
-  if (!wing) return null;
+  if (!b1 || !wing) return null;
   const levels: ConceptPlan["levels"] = [];
   for (let k = 0; k < storeys; k++) levels.push({ use: k === 0 ? "lobby" : "residential", f2f_m: F2F, pieces: k < n2 ? [union([b1.ring, wing.ring], frameFor(ctx.contracted))[0]!] : [b1.ring] });
   const core = fitRect([b1.ring], { depth_m: 9, minLength_m: 12, maxLength_m: 12, near: b1.centre, stepM: 1 });
@@ -184,7 +196,7 @@ function tallest(
         if (!built.needsFire && (stalls === null || stalls < built.required) && (!rejected || built.gfa > rejected.built.gfa)) {
           rejected = { built: { ...built, design: retainParkingFailure(built.design, built.required) }, storeys: n };
         }
-        if (!built.needsFire && stalls !== null && stalls >= built.required) {
+        if (!built.needsFire && ((built.required === 0 && built.design.parking === null) || (stalls !== null && stalls >= built.required))) {
           if (!best || built.gfa > best.built.gfa) best = { built, storeys: n };
           any = true;
           break candidate;
@@ -256,13 +268,29 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   const t0 = performance.now();
   const total = t0 + budget_ms;
   try {
-    ctx = siteContext(site, rf, selection);
+    ctx = siteContext(site, rf, selection, 'highrise');
   } catch (e) {
     // e.g. the plot collapses at a tolerance bound: designs cannot be sized for a bound that is Unknown.
     return { designs: [], notes: [`No designs generated: ${(e as Error).message}`], stoppedEarly: false, complete: false, unplaced: [] };
   }
   // Each concept gets a share of what is left, so one slow concept cannot starve the others.
-  const stage = (share: number) => { const dl = Math.min(total, performance.now() + share * Math.max(0, total - performance.now())); ctx.expired = () => performance.now() >= dl; };
+  let expiresAt = Infinity;
+  const isExpired = () => performance.now() >= expiresAt;
+  ctx.expired = isExpired;
+  const stage = (share: number) => { expiresAt = Math.min(total, performance.now() + share * Math.max(0, total - performance.now())); };
+  let lowriseCtx: SiteContext | null = null;
+  // The high-rise envelope is conservative but valid. Use it where it leaves a normal
+  // search space; low-rise relief is the fallback for small plots it would otherwise sterilise.
+  const highriseGradeArea = Math.max(0, ...ctx.section(0).map((r) => netArea([r])));
+  const useLowrise = highriseGradeArea < 600;
+  const lowrise = () => {
+    if (!useLowrise) return ctx;
+    if (!lowriseCtx) {
+      lowriseCtx = siteContext(site, rf, selection, 'lowrise');
+      lowriseCtx.expired = isExpired;
+    }
+    return lowriseCtx;
+  };
   const notes: string[] = [];
   const designs: DesignInput[] = [];
   let stopped = false;
@@ -276,30 +304,31 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   if (!C && rejectedC[0]) { const b = rejectedC[0]; C = { ...b, design: retainParkingFailure(b.design, b.requiredStrict) }; }
   if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the selected readings.");
   check("C");
+  const layoutCtx = lowrise();
   let acc: Access | null = null;
   let accessIssue = 'No ramp and aisle layout fits the road-facing access and building envelope.';
   try {
-    acc = planAccess(ctx);
+    acc = planAccess(layoutCtx);
     notes.push(Number.isFinite(acc.clearance_m)
       ? `Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`
       : `Entrance on ${acc.roadId}; its location is an assumption near the middle of a road-facing edge. No junction or bridge-ramp point on record; clearance is not established.`);
   } catch (e) { accessIssue = (e as Error).message; notes.push(`Vehicle access not established: ${accessIssue}`); }
   {
     stage(0.6);
-    const B = withAccessRetries(ctx, acc, (a) => tallest(ctx, a, (n, lv) => planB(ctx, a, n, lv), 30, 3, (n) => slabPlans(ctx, a, n)));
+    const B = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planB(layoutCtx, a, n, lv), 30, 3, (n) => slabPlans(layoutCtx, a, n)));
     if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
     check("B");
     stage(1);
     // B may have exhausted its share; use the reserved final stage for a small
     // diagnostic instead of losing every otherwise-fitting design at that boundary.
-    if (!B) { const diagnostic = diagnosticMassing(ctx, accessIssue); if (diagnostic) designs.push(diagnostic); }
-    const A = withAccessRetries(ctx, acc, (a) => tallest(ctx, a, (n, lv) => planA(ctx, a, n, lv), 30, 2));
+    if (!B) { const diagnostic = diagnosticMassing(layoutCtx, accessIssue); if (diagnostic) designs.push(diagnostic); }
+    const A = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planA(layoutCtx, a, n, lv), 30, 2));
     if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
     check("A");
   }
   if (!designs.length) {
-    const gradeArea = Math.max(0, ...ctx.section(0).map((r) => netArea([r])));
-    const envelopeArea = Math.max(0, ...ctx.section(0).flatMap((r) => insetUniform(r, MARGIN_LOW_M)).map((r) => netArea([r])));
+    const gradeArea = Math.max(0, ...layoutCtx.section(0).map((r) => netArea([r])));
+    const envelopeArea = Math.max(0, ...layoutCtx.section(0).flatMap((r) => insetUniform(r, MARGIN_LOW_M)).map((r) => netArea([r])));
     notes.push(envelopeArea < 96
       ? `No diagnostic design is shown: after the plot tolerance, setbacks and height planes, the largest conservative buildable footprint at grade is about ${Math.round(gradeArea)} m². After the generator's additional ${MARGIN_LOW_M} m design clearance, about ${Math.round(envelopeArea)} m² remains, below its 96 m² diagnostic-plate threshold. The generator cannot show a diagnostic on these inputs; this is not proof that no compliant bespoke design exists, and it is not a parking-layout failure.`
       : 'No diagnostic design is shown: the conservative envelope has area, but no rectangular or simple envelope-shaped diagnostic plate fits inside it. The plot shape or split buildable pieces need a bespoke layout rather than a preset concept.');
@@ -308,5 +337,5 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     const failure = design.conditions?.find((c) => c.id === 'parking-failed');
     if (failure) notes.push(`${design.id}: ${failure.text}`);
   }
-  return { designs, notes, stoppedEarly: stopped, complete: ctx.complete, unplaced: ctx.unplaced };
+  return { designs, notes, stoppedEarly: stopped, complete: ctx.complete && layoutCtx.complete, unplaced: [...ctx.unplaced, ...layoutCtx.unplaced] };
 }
