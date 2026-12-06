@@ -489,6 +489,7 @@ export class ViewerEngine {
     if (key === this.imageryKey) return;
     this.imageryKey = key;
     this.imageryAbort?.abort();
+    this.imageryGroup.traverse((o) => ((o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined)?.map?.dispose());
     disposeGroup(this.imageryGroup);
     this.imagery = 'none';
     this.plainGround.visible = true;
