@@ -3,7 +3,6 @@ import './styles/workspace.css';
 import { useFeasibility } from './state/store';
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
-import { SectionView } from './ui/SectionView';
 import { OwnerSummary } from './ui/OwnerSummary';
 import { DesignSwitcher } from './ui/DesignSwitcher';
 import { WorkspaceDetails, type DetailTab } from './ui/WorkspaceDetails';
@@ -15,7 +14,6 @@ export function App() {
   const buildingType = useFeasibility((s) => s.site.buildingType);
   const stale = useFeasibility((s) => s.generation.status !== 'idle' && s.result.designs.length > 0);
   const [detail, setDetail] = useState<DetailTab | null>(null);
-  const [view, setView] = useState<'map' | 'section'>('map');
   return (
     <div className="app workspace">
       <header className="topbar">
@@ -29,7 +27,7 @@ export function App() {
           </div>
         </div>
         <nav className="workspace-nav" aria-label="Workspace details">
-          {(['site', 'rules', 'sources', 'activity'] as const).map((tab) => (
+          {(['site', 'rules', 'sources', 'section'] as const).map((tab) => (
             <button
               key={tab}
               className="nav-button"
@@ -43,7 +41,7 @@ export function App() {
                   ? 'Rules & limits'
                   : tab === 'sources'
                     ? 'Sources'
-                    : 'Activity'}
+                    : 'Details'}
             </button>
           ))}
         </nav>
@@ -58,20 +56,9 @@ export function App() {
                 {result.designs.find((d) => d.id === result.selectedDesignId)?.label ?? 'Explore the site'}
               </strong>
             </div>
-            <div className="view-switch" role="group" aria-label="Result view">
-              <button aria-pressed={view === 'map'} onClick={() => setView('map')}>
-                Map & massing
-              </button>
-              <button aria-pressed={view === 'section'} onClick={() => setView('section')}>
-                Section
-              </button>
-            </div>
           </div>
           <section className="viewport workspace-viewport" aria-label="Map and 3D view">
-            <div
-              className={`map-stage${view === 'map' ? '' : ' map-stage--hidden'}`}
-              aria-hidden={view !== 'map'}
-            >
+            <div className="map-stage">
               <Suspense
                 fallback={
                   <p className="empty map-loading" data-testid="map-loading">
@@ -81,20 +68,6 @@ export function App() {
               >
                 <MapView />
               </Suspense>
-            </div>
-            <div className={stale ? 'section-stage is-stale' : 'section-stage'} hidden={view !== 'section'}>
-              {result.designs.length ? (
-                <SectionView />
-              ) : (
-                <div className="section-placeholder">
-                  <span className="eyebrow">SECTION VIEW</span>
-                  <h2>Your building, above and below ground.</h2>
-                  <p>Choose a sample site or draw a plot to generate designs and see their section.</p>
-                  <button className="button" onClick={() => setView('map')}>
-                    Back to the map
-                  </button>
-                </div>
-              )}
             </div>
             {!isTypeEvaluated(buildingType) && (
               <div className="workspace-alert notice" data-testid="type-notice">
@@ -111,15 +84,7 @@ export function App() {
             <DesignSwitcher openDetail={setDetail} />
           </div>
         </div>
-        <WorkspaceDetails
-          tab={detail}
-          onTab={setDetail}
-          onClose={() => setDetail(null)}
-          onLocate={() => {
-            setView('map');
-            setDetail(null);
-          }}
-        />
+        <WorkspaceDetails tab={detail} onTab={setDetail} onClose={() => setDetail(null)} />
       </main>
       <footer className="workspace-footer">
         <span>Early-stage feasibility · not a permit approval</span>

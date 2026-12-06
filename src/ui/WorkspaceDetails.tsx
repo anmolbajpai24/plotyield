@@ -7,6 +7,7 @@ import { EnvelopePanel } from './EnvelopePanel';
 import { AreasPanel } from './AreasPanel';
 import { DesignComparison, GenerationStatus } from './DesignComparison';
 import { DesignConditions } from './DesignConditions';
+import { SectionView } from './SectionView';
 
 const TABS = {
   site: 'Site inputs',
@@ -14,6 +15,7 @@ const TABS = {
   compare: 'Compare',
   areas: 'Legal areas',
   sources: 'Sources',
+  section: 'Section',
   activity: 'Activity',
 };
 export type DetailTab = keyof typeof TABS;
@@ -169,6 +171,15 @@ export function WorkspaceDetails({
               </div>
             )}
             {id === 'sources' && <Disclosures items={result.disclosures} />}
+            {id === 'section' && (
+              <div className={stale ? 'is-stale' : undefined}>
+                {selected ? (
+                  <SectionView />
+                ) : (
+                  <p className="empty">Choose a sample site or draw a plot to generate a building section.</p>
+                )}
+              </div>
+            )}
             {id === 'activity' && (
               <section className="panel">
                 <h2>Design generation</h2>

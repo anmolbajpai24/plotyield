@@ -31,8 +31,39 @@ afterEach(cleanup);
 it('keeps an explicitly located rule highlighted after leaving the drawer', () => {
   const result = useFeasibility.getState().result;
   const envelope = result.envelope!;
-  const constraint = envelope.constraints.find((c) => !c.partOf && !envelope.constraints.some((p) => p.partOf === c.id))!;
-  act(() => useFeasibility.setState({ result: { ...result, envelope: { ...envelope, constraints: envelope.constraints.map((c) => ({ ...c, removed: c.id === constraint.id ? [{ bottom_m: 0, top_m: 4, pieces: [[[0, 0], [2, 0], [2, 2], [0, 2]]] }] : null })) } } }));
+  const constraint = envelope.constraints.find(
+    (c) => !c.partOf && !envelope.constraints.some((p) => p.partOf === c.id),
+  )!;
+  act(() =>
+    useFeasibility.setState({
+      result: {
+        ...result,
+        envelope: {
+          ...envelope,
+          constraints: envelope.constraints.map((c) => ({
+            ...c,
+            removed:
+              c.id === constraint.id
+                ? [
+                    {
+                      bottom_m: 0,
+                      top_m: 4,
+                      pieces: [
+                        [
+                          [0, 0],
+                          [2, 0],
+                          [2, 2],
+                          [0, 2],
+                        ],
+                      ],
+                    },
+                  ]
+                : null,
+          })),
+        },
+      },
+    }),
+  );
   const locate = vi.fn();
   render(<EnvelopePanel onLocate={locate} />);
   const button = screen.getAllByRole('button', { name: 'View on map →' })[0]!;
@@ -49,7 +80,17 @@ it('keeps an explicitly located rule highlighted after leaving the drawer', () =
 
 it('does not offer map links before removal bands are drawable', () => {
   const result = useFeasibility.getState().result;
-  act(() => useFeasibility.setState({ result: { ...result, envelope: { ...result.envelope!, constraints: result.envelope!.constraints.map((c) => ({ ...c, removed: [] })) } } }));
+  act(() =>
+    useFeasibility.setState({
+      result: {
+        ...result,
+        envelope: {
+          ...result.envelope!,
+          constraints: result.envelope!.constraints.map((c) => ({ ...c, removed: [] })),
+        },
+      },
+    }),
+  );
   render(<EnvelopePanel />);
   expect(screen.queryByRole('button', { name: 'View on map →' })).toBeNull();
 });
@@ -115,7 +156,7 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   const trigger = screen.getByText('Open detail');
   trigger.focus();
   fireEvent.click(trigger);
-  expect(screen.getAllByRole('tab')).toHaveLength(6);
+  expect(screen.getAllByRole('tab')).toHaveLength(7);
   const close = screen.getByRole('button', { name: 'Close details' });
   fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
   expect(document.activeElement).not.toBe(trigger);

@@ -210,7 +210,9 @@ test('candidate A generates designs automatically, and a plot edit regenerates t
   // No button click: the designs arrive by themselves.
   await expect.poll(runs, { timeout: 120_000 }).toBeGreaterThanOrEqual(1);
   await expect(page.locator('[data-testid^="concept-switch-"]').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Section', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Section', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Section', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('section-view')).toBeVisible();
   const first = await runs();
 
