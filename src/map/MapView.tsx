@@ -10,6 +10,7 @@ import { BMA_ZONING_ATTRIBUTION, checkZone, fetchRoadsNear, fetchY10Zones, type 
 import { CONTINUITY_SEARCH_M, detectFrontage } from './frontage';
 import { envelopeLegend, envelopeToGeoJSON } from './envelopeLayer';
 import { loadCandidates, type Candidate } from './candidates';
+import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
 import './map.css';
 
@@ -21,6 +22,7 @@ const BMA_BUILDINGS_ATTR = 'Context buildings © สำนักผังเม�
 export const STOREY_HEIGHT_M = 3.0;
 export const STOREY_HEIGHT_TOL_M = 0.5;
 const BASEMAP_3D_LAYER = 'building-3d';
+const OSM_BUILDINGS_ATTR = 'OpenStreetMap buildings © OpenStreetMap contributors (ODbL)';
 
 type Mode = 'idle' | 'draw' | 'edit';
 
@@ -70,6 +72,7 @@ export function MapView({ className }: MapViewProps) {
   const [overlay, setOverlay] = useState<'loading' | 'ok' | string>('loading');
   const [frontage, setFrontage] = useState<'idle' | 'detecting' | 'ok' | 'none' | string>('idle');
   const [context, setContext] = useState<{ count: number; withStoreys: number; hiddenOnSite: number; onSite: string } | null>(null);
+  const [newer, setNewer] = useState<{ count: number; withHeight: number; maxHeight: number | null } | null>(null);
 
   const selectedCandidateId = useFeasibility((s) => s.selectedCandidateId);
   const site = useFeasibility((s) => s.site);
@@ -91,6 +94,8 @@ export function MapView({ className }: MapViewProps) {
     setErrors([]);
     st.setPlot(conv.update);
     st.setZone(null); // previous zone evidence is stale for the new outline
+    // v2 trafficFeatures, re-expressed in the new plot frame (origin = first vertex).
+    st.setTrafficFeatures(origin.candidate ? trafficToFrame(origin.candidate.traffic, conv.update.frame) : UNKNOWN_TRAFFIC);
     let detect = roads === 'detect';
     if (roads === 'keep-if-same-edges') {
       if (conv.ring.length !== origin.vertexCount) {
@@ -184,6 +189,22 @@ export function MapView({ className }: MapViewProps) {
           'fill-extrusion-height': ['*', ['coalesce', ['get', 'storeys'], 1], STOREY_HEIGHT_M],
           'fill-extrusion-opacity': 0.85,
         },
+      });
+      // OSM footprints absent from the BMA 2008 layer (scripts/data/extract_osm_newer_buildings.py).
+      // Height only where OSM states it (height or building:levels × 3 m); otherwise a flat dashed
+      // footprint, never an invented height.
+      map.addSource('osm-buildings', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'osm-buildings-3d', type: 'fill-extrusion', source: 'osm-buildings', filter: ['to-boolean', ['get', 'height_m']],
+        paint: { 'fill-extrusion-color': '#b8c3cf', 'fill-extrusion-height': ['get', 'height_m'], 'fill-extrusion-opacity': 0.85 },
+      });
+      map.addLayer({
+        id: 'osm-buildings-unknown-fill', type: 'fill', source: 'osm-buildings', filter: ['!', ['to-boolean', ['get', 'height_m']]],
+        paint: { 'fill-color': '#6b7785', 'fill-opacity': 0.15 },
+      });
+      map.addLayer({
+        id: 'osm-buildings-unknown-line', type: 'line', source: 'osm-buildings', filter: ['!', ['to-boolean', ['get', 'height_m']]],
+        paint: { 'line-color': '#4a5563', 'line-width': 1.2, 'line-dasharray': [2, 2] },
       });
       map.addSource('envelope', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({
@@ -324,11 +345,27 @@ export function MapView({ className }: MapViewProps) {
     const map = mapRef.current;
     if (!map) return;
     const ctl = new AbortController();
+    const loadNewer = (id: string) => {
+      const osmSrc = map.getSource('osm-buildings') as GeoJSONSource | undefined;
+      osmSrc?.setData({ type: 'FeatureCollection', features: [] });
+      setNewer(null);
+      fetch(`${import.meta.env.BASE_URL}data/context/osm_buildings_${id}.geojson`, { signal: ctl.signal })
+        .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : null))
+        .then((fc) => {
+          if (!fc || ctl.signal.aborted) return; // not extracted for this candidate: the "missing" note stays
+          osmSrc?.setData(fc);
+          const hs = fc.features.map((f) => f.properties?.height_m as number | null).filter((h): h is number => typeof h === 'number');
+          setNewer({ count: fc.features.length, withHeight: hs.length, maxHeight: hs.length ? Math.max(...hs) : null });
+        })
+        .catch(() => undefined);
+    };
     const apply = () => {
       const src = map.getSource('bma-buildings') as GeoJSONSource | undefined;
       if (!src) return;
       if (!selectedCandidateId) {
         src.setData({ type: 'FeatureCollection', features: [] });
+        (map.getSource('osm-buildings') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: [] });
+        setNewer(null);
         if (map.getLayer(BASEMAP_3D_LAYER)) map.setLayoutProperty(BASEMAP_3D_LAYER, 'visibility', 'visible');
         setContext(null);
         return;
@@ -347,6 +384,7 @@ export function MapView({ className }: MapViewProps) {
           const hiddenOnSite = fc.features.length - keep.length;
           fc = { ...fc, features: keep };
           src.setData(fc);
+          loadNewer(selectedCandidateId);
           // Avoid double-drawing: inside the BMA context the OSM-derived basemap extrusions are hidden.
           if (map.getLayer(BASEMAP_3D_LAYER)) map.setLayoutProperty(BASEMAP_3D_LAYER, 'visibility', 'none');
           setContext({ count: fc.features.length, withStoreys: fc.features.filter((f) => f.properties?.storeys).length, hiddenOnSite, onSite: cand?.onSite.statement ?? '' });
@@ -462,7 +500,9 @@ export function MapView({ className }: MapViewProps) {
             {context.count - context.withStoreys} without a storey count are drawn as 1-storey stubs.
             {context.hiddenOnSite > 0 && ` ${context.hiddenOnSite} buildings recorded on the plot in 2008 are hidden.`}
             {context.onSite && ` On site: ${context.onSite}`}
-            {' '}Towers built after 2008 are missing from this layer.
+            {newer
+              ? ` Added from ${OSM_BUILDINGS_ATTR}: ${newer.count} footprints not in the 2008 layer (likely built since); ${newer.withHeight} with a height from OSM building:levels × ${STOREY_HEIGHT_M} m (tallest ${newer.maxHeight ?? '–'} m, an estimate); ${newer.count - newer.withHeight} with height unknown, drawn as flat dashed outlines.`
+              : ' Towers built after 2008 are missing from this layer.'}
           </div>
         )}
         {overlay !== 'ok' && overlay !== 'loading' && <div className="gm-map__warn">{overlay}</div>}

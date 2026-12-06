@@ -16,6 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LAYER = "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/3"
 FIELDS = ["OBJECTID", "BL_NSTOREY", "UPDATE_YEAR"]
+# BMA fills unknown storeys with sentinels (999, 9998 seen). Bangkok's tallest buildings are under
+# 100 storeys, so anything above is treated as "storeys unknown", never as a height.
+MAX_PLAUSIBLE_STOREYS = 100
 UA = {"User-Agent": "y10-feasibility-research/0.1"}
 RADIUS_DEG = 0.0040  # ~430 m half-width box around the candidate
 
@@ -48,7 +51,7 @@ def main():
                 break
             offset += len(batch)
             time.sleep(0.3)
-        clean = []
+        clean, sentinels = [], 0
         for f in feats:
             props = f.get("properties") or {}
             extra = set(props) - set(FIELDS)
@@ -57,17 +60,21 @@ def main():
             if f.get("geometry") is None:
                 continue
             n = props.get("BL_NSTOREY")
+            if isinstance(n, (int, float)) and n > MAX_PLAUSIBLE_STOREYS:
+                sentinels += 1
+                n = None
             clean.append({"type": "Feature", "id": props["OBJECTID"], "geometry": f["geometry"],
                           "properties": {"id": props["OBJECTID"], "storeys": n if isinstance(n, (int, float)) and n > 0 else None,
                                          "surveyYearBE": props.get("UPDATE_YEAR")}})
         fc = {"type": "FeatureCollection",
               "source": {"ref": f"{LAYER} (fields {', '.join(FIELDS)} only)", "credit": "สำนักผังเมืองกรุงเทพมหานคร (surveyed 2008)",
-                         "licence": "not stated by BMA (risk R-1)", "capturedAt": now, "envelope": env},
+                         "licence": "not stated by BMA (risk R-1)", "capturedAt": now, "envelope": env,
+                         "storeySentinels": f"{sentinels} with BL_NSTOREY > {MAX_PLAUSIBLE_STOREYS} (BMA no-data codes such as 999) set to unknown"},
               "features": clean}
         path = out_dir / f"buildings_{c['id']}.geojson"
         path.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         with_n = sum(1 for f in clean if f["properties"]["storeys"])
-        print(c["id"], len(clean), "buildings,", with_n, "with storeys,", round(path.stat().st_size / 1024), "KiB")
+        print(c["id"], len(clean), "buildings,", with_n, "with storeys,", sentinels, "sentinels nulled,", round(path.stat().st_size / 1024), "KiB")
 
 
 if __name__ == "__main__":

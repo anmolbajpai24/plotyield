@@ -1,0 +1,191 @@
+{
+ "state": "present",
+ "junctionCurveStarts": [
+  {
+   "id": "A-kerb-corner-300324",
+   "atLngLat": [
+    100.57655208009783,
+    13.72576110897842
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 6.0,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "BMA 2008 kerb lines meet at a sharp corner (no curve drawn); the curve start lies within one kerb radius (≤ 6.0 m assumed, not surveyed) of it"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 300324 meets 290067",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "34.8 m from the plot boundary"
+   }
+  },
+  {
+   "id": "A-kerb-corner-302912",
+   "atLngLat": [
+    100.57768560944604,
+    13.724958135233145
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 6.0,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "BMA 2008 kerb lines meet at a sharp corner (no curve drawn); the curve start lies within one kerb radius (≤ 6.0 m assumed, not surveyed) of it"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 302912 meets 290067",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "15.2 m from the plot boundary"
+   }
+  },
+  {
+   "id": "A-kerb-corner-300323",
+   "atLngLat": [
+    100.57648552821435,
+    13.725807805229515
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 6.0,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "BMA 2008 kerb lines meet at a sharp corner (no curve drawn); the curve start lies within one kerb radius (≤ 6.0 m assumed, not surveyed) of it"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 300323 meets 290067",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "38.2 m from the plot boundary"
+   }
+  },
+  {
+   "id": "A-kerb-corner-300026",
+   "atLngLat": [
+    100.57725695707929,
+    13.725262628759955
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 6.0,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "BMA 2008 kerb lines meet at a sharp corner (no curve drawn); the curve start lies within one kerb radius (≤ 6.0 m assumed, not surveyed) of it"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 300026 meets 290067",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "PUBLIC STATUS UNKNOWN: mouth of the service lane (OSM way/607897971, BMA kerb type 2); 3.9 m from the plot boundary"
+   }
+  },
+  {
+   "id": "A-kerb-corner-301003",
+   "atLngLat": [
+    100.57762605183385,
+    13.7250018050534
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 6.0,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "BMA 2008 kerb lines meet at a sharp corner (no curve drawn); the curve start lies within one kerb radius (≤ 6.0 m assumed, not surveyed) of it"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 301003 meets 290067",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "8.1 m from the plot boundary"
+   }
+  },
+  {
+   "id": "A-kerb-corner-300027",
+   "atLngLat": [
+    100.57717569191999,
+    13.72532089614003
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 6.0,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "BMA 2008 kerb lines meet at a sharp corner (no curve drawn); the curve start lies within one kerb radius (≤ 6.0 m assumed, not surveyed) of it"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 300027 meets 290067",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "PUBLIC STATUS UNKNOWN: mouth of the service lane (OSM way/607897971, BMA kerb type 2); 3.5 m from the plot boundary"
+   }
+  },
+  {
+   "id": "A-junction-5655",
+   "atLngLat": [
+    100.57764694470436,
+    13.724869925242523
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 11.0,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "Centreline junction of ซอยสุขุมวิท 36 (นภาศัพท์) (ROW not recorded; 10 m assumed for this tolerance) with ถนนสุขุมวิท; curve start within half the side-road ROW plus one kerb radius (6.0 m assumed)"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 1 OBJECTID 5655 × 626",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "22.8 m from the plot boundary"
+   }
+  },
+  {
+   "id": "A-junction-7208",
+   "atLngLat": [
+    100.57651535236295,
+    13.725667320116083
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 10.0,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "Centreline junction of สุขุมวิท 51 (ซอยช่องลม) (ROW 8.0 m) with ถนนสุขุมวิท; curve start within half the side-road ROW plus one kerb radius (6.0 m assumed)"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 1 OBJECTID 7208 × 626",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "43.6 m from the plot boundary"
+   }
+  },
+  {
+   "id": "A-junction-5600",
+   "atLngLat": [
+    100.57639324863118,
+    13.725753374888285
+   ],
+   "tolerance": {
+    "kind": "absolute",
+    "value": 10.6,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "Centreline junction of ซอยสุขุมวิท 34 (ROW 9.1 m) with ถนนสุขุมวิท; curve start within half the side-road ROW plus one kerb radius (6.0 m assumed)"
+   },
+   "provenance": {
+    "source": "bma-gis",
+    "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 1 OBJECTID 5600 × 626",
+    "licence": "licence not stated by BMA (risk R-1)",
+    "note": "49.9 m from the plot boundary"
+   }
+  }
+ ],
+ "bridgeRampFeet": [],
+ "provenance": {
+  "source": "derived",
+  "ref": "scripts/data/traffic_features.py",
+  "note": "Junctions within 120 m of the plot from BMA kerb lines (2008) and ROAD_BMA centrelines. Bridge ramps: no public road bridge or flyover in OSM within ~280 m (only BTS skywalk footways/steps and private driveway ramps, ways 1150855630, 1390857844, 1390858263, ~350 m away)."
+ }
+}

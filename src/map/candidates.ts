@@ -1,5 +1,6 @@
 import type { InputProvenance, RoadFrontage, Tolerance } from '../contracts/engine';
 import type { LngLatPair } from './plotInput';
+import type { RawTrafficFeatures } from './traffic';
 
 /** One shortlisted site from public/data/candidates.json (built by scripts/data/build_candidates.py). */
 export interface Candidate {
@@ -15,6 +16,8 @@ export interface Candidate {
   notes: string[];
   /** Evidence about structures standing on the plot today, and whether 2008 BMA buildings there are hidden. */
   onSite: { hideBma2008: boolean; checkedAt: string; statement: string };
+  /** Contract v2 trafficFeatures with lng/lat points; convert with trafficToFrame once the plot frame is set. */
+  traffic: RawTrafficFeatures;
 }
 
 export async function loadCandidates(signal?: AbortSignal): Promise<Candidate[]> {

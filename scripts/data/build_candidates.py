@@ -72,6 +72,13 @@ def main():
                                              "note": "highway=service, oneway=yes; no width tag; width unknown"}},
                     "widthDefinition": "unknown",
                     "publicStatus": "unknown",
+                    # contract v2 (83c01229): measured to the lane's OSM centreline because its width is unknown.
+                    "offsetFromPlotEdge": {"value": 4.4, "unit": "m",
+                                           "tolerance": {"kind": "absolute", "value": 3, "unit": "m", "basis": "capture-method",
+                                                         "note": "OSM trace vs BMA kerb lines near A: 1.5–4.8 m; ±3 m"},
+                                           "provenance": {"source": "osm", "ref": "https://www.openstreetmap.org/way/607897971", "licence": ODBL,
+                                                          "note": "Distance from plot edge 0 midpoint to the lane's OSM centreline"}},
+                    "offsetReference": "centreline",
                     "continuity": {"value": None, "unit": "m", "tolerance": WIDTH_TOL,
                                    "provenance": {"source": "osm", "ref": "https://www.openstreetmap.org/way/607897971", "licence": ODBL},
                                    "evidence": "Lane status and width unknown; continuity not established."},
@@ -119,6 +126,13 @@ def main():
                       "Ownership and title-deed boundary unknown."],
         },
     ]
+    # contract v2 trafficFeatures, with points in lng/lat ("atLngLat"); the app converts them to the
+    # site frame when the plot is set. A: scripts/data/traffic_features.py. B, C: not sourced.
+    traffic_a = json.loads((RAW / "traffic_A.json").read_text(encoding="utf-8"))
+    unknown = lambda why: {"state": "unknown", "junctionCurveStarts": [], "bridgeRampFeet": [],
+                           "provenance": {"source": "derived", "note": why}}
+    for c in cands:
+        c["traffic"] = traffic_a if c["id"] == "A-skv53" else unknown("Not sourced for this candidate (showcase is site A).")
     for c in cands:
         c["provenance"] = {"source": "osm", "ref": f"https://www.openstreetmap.org/{c['osm']} (v{c['osmVersion']})",
                            "licence": ODBL, "capturedAt": now,
