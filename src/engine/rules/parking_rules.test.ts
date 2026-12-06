@@ -204,3 +204,13 @@ describe("R7 fire road is not planting unless I-permeable-fire-road = yes", () =
     expect(area({ "I-permeable-fire-road": ["yes"] }) - area({})).toBeCloseTo(240, 0);
   });
 });
+
+/* ------------------------------------------------------------- R15 */
+describe("R15 plan road-width conditions", () => {
+  it("cl. 17 has no road-width condition, but the plan's general provisions are unread: Conditional, never Pass", () => {
+    const r = rule(site, base, "R15");
+    expect(statuses(r)).toEqual(new Set(["Pass"]));
+    expect(r.status).toBe("Conditional");
+    expect(r.caps.length).toBeGreaterThan(0);
+  });
+});

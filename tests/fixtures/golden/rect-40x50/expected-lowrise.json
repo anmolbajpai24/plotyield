@@ -1,6 +1,6 @@
 {
  "fixture": "golden-lowrise on rect-40x50",
- "rulesJsonSha256AtAuthoring": "51a318bb22151fb962cf44462ab92574c472d72bbc0f2218f0667bcfb3884b2a",
+ "rulesJsonSha256AtAuthoring": "5ccced155c7b80155c830aef7b0fe8c543be02d63ed69d9629e034a561ddeb6b",
  "statusPolicy": "Statuses expected once each rule's evaluator is implemented (RuleDef.impl != skeleton). Not-applicable rules: Pass (n/a) when applicability is a design fact or a confirmed legal threshold; Conditional when it rests on a non-confirmed threshold. Royal Gazette cross-check 2026-12-06 confirmed the bylaw, MR33/MR50 and MR55 citations (R8-R14, R25 -> Pass); R3 stays Conditional on its assumed continuity.",
  "overall": "Unknown",
  "inputCases": [
@@ -212,8 +212,8 @@
    "why": "Not applicable (not high-rise); confirmed threshold, so Pass (n/a)."
   },
   "R15": {
-   "status": "Unknown",
-   "why": "General plan road-width clauses not yet reviewed (param null)."
+   "status": "Conditional",
+   "why": "Cl. 17 has no road-width condition for this use (confirmed); the plan general provisions are not reviewed, so the rule is capped to Conditional."
   },
   "R16": {
    "status": "Pass",

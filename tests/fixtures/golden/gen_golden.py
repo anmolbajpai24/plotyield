@@ -95,7 +95,7 @@ S = {"Pass": [], "Conditional": [], "Unknown": [], "Fail": []}
 expected_status = {
   "R1": "Pass", "R2": "Conditional", "R3": "Conditional", "R4": "Pass", "R5": "Pass", "R6": "Pass", "R7": "Pass",
   "R8": "Pass", "R9": "Pass", "R10": "Pass", "R11": "Pass", "R12": "Pass",
-  "R13": "Pass", "R14": "Pass", "R15": "Unknown", "R16": "Pass", "R17": "Pass", "R18": "Conditional",
+  "R13": "Pass", "R14": "Pass", "R15": "Conditional", "R16": "Pass", "R17": "Pass", "R18": "Conditional",
   "R19": "Conditional", "R20": "Unknown", "R21": "Unknown", "R22": "Unknown", "R23": "Unknown", "R24": "Conditional",
   "R25": "Pass", "R26": "Conditional",
 }
@@ -114,7 +114,7 @@ why = {
   "R12": "Not high-rise (22.4 < 23), large (8,112 > 2,000), not extra-large; Gazette-confirmed.",
   "R13": "Not applicable (not high-rise); the 23 m threshold is Gazette-confirmed, so Pass (n/a).",
   "R14": "Not applicable (not high-rise); confirmed threshold, so Pass (n/a).",
-  "R15": "General plan road-width clauses not yet reviewed (param null).",
+  "R15": "Cl. 17 has no road-width condition for this use (confirmed); the plan general provisions are not reviewed, so the rule is capped to Conditional.",
   "R16": "Single building on the plot.",
   "R17": "No basement: not applicable as a design fact, so no source cap (statusPolicy).",
   "R18": "Overlay absent is assumed for the synthetic site; source unverified.",

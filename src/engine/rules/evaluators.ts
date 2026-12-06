@@ -1058,4 +1058,20 @@ const R25: Evaluator = (ctx) => {
   };
 };
 
-Object.assign(EVALUATORS, { R1, R2, R3, R5, R16, R24, R25 });
+/* ------------------------------------------- R15 plan road-width conditions */
+// Cl. 17 (Y.10) is confirmed to carry no road-width condition for multi-family residential.
+// The plan's general provisions are NOT in the extract held (the generalClauses parameter is
+// unverified), so the rule can never exceed Conditional: its stated reason is that gap.
+const R15: Evaluator = (ctx) => ({
+  missingInputs: [],
+  cases: ctx.cases.flatMap((ic) =>
+    ctx.keys.map((k) => ({
+      interpretationKey: k,
+      inputCase: ic.id,
+      status: "Pass" as Status,
+      reason: "Plan cl. 17 sets no road-width condition for this use in Y.10 (confirmed). The plan's general provisions are not reviewed.",
+    })),
+  ),
+});
+
+Object.assign(EVALUATORS, { R1, R2, R3, R5, R15, R16, R24, R25 });
