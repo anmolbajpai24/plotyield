@@ -3,7 +3,13 @@ import { StatusBadge } from './StatusBadge';
 import type { DetailTab } from './WorkspaceDetails';
 
 export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) => void }) {
-  const { result, selectDesign, generation } = useFeasibility();
+  const { result, selectDesign, generation, site } = useFeasibility();
+  const emptyTitle = generation.status === 'updating' ? 'Generating concepts for your plot…'
+    : generation.status === 'error' ? 'The concept search could not finish.'
+    : !site.plot ? 'Start with a sample site above, or draw your own plot.'
+    : result.inputErrors.length ? 'Complete the site inputs to generate concepts.'
+    : generation.runs > 0 ? 'No concepts generated for these inputs.'
+    : 'Site loaded. Preparing the concept search.';
   return (
     <section className="design-switcher" aria-label="Switch concept design">
       <div className="switcher-heading">
@@ -39,10 +45,8 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
             A / B / C
           </span>
           <p>
-            {generation.status === 'updating'
-              ? 'Generating concepts for your plot…'
-              : 'Start with a sample site above, or draw your own plot.'}
-            <span>Concepts will appear here with floor area, storeys and rule status.</span>
+            {emptyTitle}
+            <span>{site.plot && generation.status !== 'updating' ? generation.notes[0] ?? result.inputErrors[0] ?? 'Review the current site inputs and generation details.' : 'Concepts will appear here with floor area, storeys and rule status.'}</span>
           </p>
           <button className="button" onClick={() => openDetail('activity')}>
             Generation details

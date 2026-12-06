@@ -74,6 +74,14 @@ it('keeps generation warnings visible outside the details drawer', () => {
   expect(screen.getByText(/Search stopped early/)).toBeTruthy();
 });
 
+it('shows a completed empty search as an outcome, not a missing plot', () => {
+  act(() => { const s = useFeasibility.getState(); s.setDesigns([]); s.setGeneration({ status: 'idle', runs: 1, notes: ['The contracted boundary leaves no feasible footprint.'] }); });
+  render(<DesignSwitcher openDetail={() => {}} />);
+  expect(screen.getByText('No concepts generated for these inputs.')).toBeTruthy();
+  expect(screen.getByText('The contracted boundary leaves no feasible footprint.')).toBeTruthy();
+  expect(screen.queryByText(/Start with a sample/)).toBeNull();
+});
+
 it('offers every detail section, arrow-key tabs, Escape and return focus', () => {
   function Harness() {
     const [tab, setTab] = useState<DetailTab | null>(null);

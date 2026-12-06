@@ -10,7 +10,7 @@ export function OwnerSummary({
   openDetail: (tab: DetailTab) => void;
   stale: boolean;
 }) {
-  const { result, site } = useFeasibility();
+  const { result, site, generation } = useFeasibility();
   const selected = result.designs.find((d) => d.id === result.selectedDesignId);
   const metric = (id: string) => selected?.metrics.find((m) => m.id === id)?.value ?? '—';
   const status = stale || result.inputErrors.length || !selected ? 'Unknown' : selected.overall;
@@ -19,7 +19,7 @@ export function OwnerSummary({
     : result.inputErrors.length
       ? 'Complete the site inputs'
       : !selected
-        ? 'Choose a site to begin'
+        ? !site.plot ? 'Choose a site to begin' : generation.status === 'updating' ? 'Generating concepts…' : 'No evaluated concept yet'
         : status === 'Fail'
           ? 'Selected design has failed checks'
           : status === 'Pass'
