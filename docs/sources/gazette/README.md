@@ -24,7 +24,7 @@ How to find each document: search ratchakitcha.soc.go.th by volume (เล่ม
 
 Source of this list: gm-rules, Sun 6 Dec 2026, from the ASA consolidated texts' Gazette references.
 
-## Optional second batch (requested Sun 6 Dec ~04:15 IST)
+## Optional second batch (requested Sun 6 Dec ~14:33 IST)
 
 References come from rules' ASA source notes, and their mastheads are unchecked. Search ratchakitcha.soc.go.th by volume (เล่ม) and part (ตอน). The B.E. years for 58, 61 and 66 are inferred from the volume numbers.
 
@@ -36,7 +36,7 @@ References come from rules' ASA source notes, and their mastheads are unchecked.
 | 3 | `mr61.pdf` | MR55 amendment No. 61 | vol. 124, part 17 ก (≈ B.E. 2550) | Same |
 | 3 | `mr66.pdf` | MR55 amendment No. 66 | vol. 133, part 72 ก (≈ B.E. 2559) | Same |
 
-## Third batch: site A overlays (requested Sun 6 Dec ~04:25 IST, from map)
+## Third batch: site A overlays (requested Sun 6 Dec ~14:33 IST, from map)
 
 Site A lies inside two BMA bylaw areas (BMA layer BMAGI_Planing/MapServer/2). Rules needs their text to decide whether either one limits a residential condominium. The airport item is needed to close R18.
 

@@ -68,14 +68,14 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
   - evaluate() still checks R11 for each reading separately.
 - **Displayed envelope (director product decision):** the envelope drawn for a site is the space allowed in every applicable interpretation reading and tolerance bound, the same standard as a Pass. It is never the nominal-only space. How each plane is placed legally remains rules' call.
 
-## User decisions, Sun 6 Dec ~03:40 IST
+## User decisions, Sun 6 Dec ~14:15 IST
 
 - **`datums.roadCrown.unknownStatusRoad` default approved:** a road of unknown public status with no crown level is assumed to have its crown at site grade ±0.5 m. It is labelled assumed, never surveyed, and caps dependent checks at Conditional. Effect: SKV53's lane plane can be placed, so site A's R11 and envelope become Conditional instead of Unknown.
 - **Not-applicable rules:** shown as "Pass (n/a)" only when the applicability test rests on a confirmed threshold. If the test rests on an unconfirmed (secondary or unverified) threshold, such as the 23 m high-rise line before the Gazette check, the rule stays Conditional and the reason is shown.
 
-- **`datums.roadCrown.publicRoad` default approved (~04:00):** a public road with no crown level is assumed to have its crown at site grade ±0.5 m, labelled "assumed, not surveyed". It caps dependent checks at Conditional. A user-entered or surveyed value overrides it per road.
+- **`datums.roadCrown.publicRoad` default approved (~14:30):** a public road with no crown level is assumed to have its crown at site grade ±0.5 m, labelled "assumed, not surveyed". It caps dependent checks at Conditional. A user-entered or surveyed value overrides it per road.
 
-## Gazette cross-check (rules, Sun 6 Dec ~04:05 IST)
+## Gazette cross-check (rules, Sun 6 Dec ~14:30 IST)
 
 - All five PDFs are genuine Royal Gazette scans of the cited issues (rules read the mastheads, and the sha256 values match `docs/sources/gazette/README.md`).
 - **No rules.json value differs from the Gazette text.** 64 citations move to `confirmed`, each citing the Gazette page and the PDF sha256. Caveat: MR55 amendments No. 58, 61 and 66, and any later bylaw amendments, were not read. The confirmations rest on the 2543 text agreeing with ASA's consolidation.
@@ -88,32 +88,34 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
   - Bylaw cl. 95–96 open parking floors are covered by the high-rise 6 m setback.
 - **Effect on golden low-rise:** R8–R14 and R25 move from Conditional to Pass; R13 and R14 show Pass (n/a). R3 stays Conditional (continuity is assumed).
 
-## Site A overlay rulings (rules, Sun 6 Dec ~04:30 IST; evidence from map)
+## Site A overlay rulings (rules, Sun 6 Dec ~14:35 IST; evidence from map)
 
 - **specialControlArea: present.** A lies in BMA bylaw areas 7.1 (retail/wholesale commercial buildings, B.E. 2548, area 3) and 7.2 (signs, B.E. 2549, area 3), per BMA layer BMAGI_Planing/MapServer/2. R19 stays Unknown until rules reads both texts. Once read, any area that doesn't restrict a condominium is listed in R19 `reviewedAreas` (a data change). R19 can pass only when every present area is listed. It stays capped at Conditional, because the layer covers BMA bylaws only and not ministerial-regulation zones.
 - **Encoding convention (v1/v2 workaround, v3 candidate):** the contract's `specialControlArea.value` holds one `{name, maxHeight?}`, so map lists several areas in `value.name` separated by `" ; "`, each starting with a stable id (e.g. `BMA-7.1 …`). A future contract version should make this an array.
 - **transitStationDistance:** 135 m ±80 m to Thong Lo BTS. No implemented rule reads it, and no transit FAR bonus is claimed (`I-far-bonus = none`). It is shown for display only.
 - **aviationHeightLimit: unknown.** A is 17.5 km from Suvarnabhumi and 21.1 km from Don Mueang. CAAT guidance is not the instrument in force. It could support "absent" only as `secondary`, capped at Conditional, and only if it explicitly covers A's location. Pass needs the Gazette safety-zone notices. R18's own params are unverified, so R18 and R26 are Conditional at best. That is acceptable for G2 as a plainly stated condition.
 
-## Concept designs, first pass (rules, Sun 6 Dec ~05:10 IST)
+## Concept designs, first pass (rules, Sun 6 Dec ~15:00 IST)
 
 - `generateConcepts(site, rules)` is a pure function built on geometry's massing and parking operations. Envelopes are intersected across the contracted and expanded plot bounds. Entrances are ≥ 27 m beyond the R23 minimum from every junction point after tolerance. Parking counts only validated stalls.
 - **Design assumptions (not legal values):** residential floor-to-floor 3.0 m; basement floor-to-floor 2.9 m; straight ramps at 14 %.
 - **Site A result:** A is an L-shape, 3 storeys, about 12 units, 154 stalls. B is a linear slab on Sukhumvit, 6 storeys, about 49 units, 87 stalls. Nothing fails. Remaining Conditionals come from inputs, not geometry: R2, R3, R11, R18, R19, R21, R22, R24. R15 is not implemented.
 - **Open problem (director):** both designs are low-rise, under 23 m and 10,000 m², on a plot whose plan FAR allows about 57,000 m² at the contracted bound. Rules found high-rise failing on (a) parking under the strictest reading, which caps a basement-only layout at about 48 m² of plot per stall, and (b) the high-rise 6 m fire road displacing the R7 planting. Being investigated: above-grade podium parking, mechanical stalls, and whether a fire road may be permeable. Any change to an interpretation default would go to the user.
 
-- **Rules memo on high-rise (~05:20):**
+- **Rules memo on high-rise (~17:30):**
   - The strictest parking reading (parking floor area counted, I-parking-floor-area = included) does **not** block a tower. It costs about 2 extra podium floors: 6 podium parking floors at about 57 stalls each against about 325 demanded, for a 25-storey, ~230-unit tower.
   - FAR is not binding (about 39,000 of 57,384 m²). The height planes cap a 1,000 m² plate at about 75–80 m.
   - Mechanical stalls are not used (no source lets them count).
   - Plan: concept C, a point tower on a podium with 6 parking floors. A and B stay as fallback. Geometry builds the multi-level podium packer and column-grid bays (about 4.5 h).
-- **User decision (~05:25): `I-permeable-fire-road` default NO.** A fire road never counts as planted or permeable ground unless the user explicitly selects the other reading, which is shown as disclosed. Rules also fixes a defect: the fire route is now subtracted from permeable ground.
+- **User decision (~17:30): `I-permeable-fire-road` default NO.** A fire road never counts as planted or permeable ground unless the user explicitly selects the other reading, which is shown as disclosed. Rules also fixes a defect: the fire route is now subtracted from permeable ground.
 
-## G1 closed early, Sun 6 Dec ~05:25 IST (scheduled 20:00)
+## G1 closed early, Sun 6 Dec ~17:30 IST (scheduled 20:00)
 
 - **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
 - **User-drawn plot gives a valid envelope and live recalculation:** on production, with no candidate selected, map hand-drew a 5-vertex plot east of Soi 53. Y.10 whole-plot, Soi 53 frontage detected, overlays loaded, and an envelope of 45 bands rendered. A vertex drag recomputed without a reload (45 → 38 bands; 71,171 → 17,201 m³). Evidence screenshots are on this machine (map, 500f655+).
 - Phase 2a (generators on arbitrary plots, showcase run) may start now.
+
+Note on times: sessions were paused about 03:35–14:15 IST on Sun 6 Dec. Entry times after that gap were corrected from commit timestamps.
 
 ## Git and deploy hygiene (director, after two incidents on Sun 6 Dec)
 
