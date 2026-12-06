@@ -179,6 +179,11 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - Production was built by the Vercel Git integration on merge (deployment p0p9ykmwy, 00:22), not by `deploy.mjs`.
 - The FACT-SHEET fuzz figure (seed 20261207, N=40) comes from commit 3bed444, not from geometry's own run. That commit also relaxed the fuzz band-simplicity tolerance to 1e-6 m. Geometry will report counts at both tolerances overnight.
 
+## Branches and pull requests only (user decision, Mon 7 Dec 02:10 IST)
+
+- Nobody commits to or pushes `main`. Every change is a `claude/<topic>` branch, checked in a clean worktree, with a pull request the user merges. Devin works the same way through `devin/*` branches.
+- Correction to the Mon 01:15 entry: pushes to `main` did **not** trigger Vercel production builds (verified by ui). Only the PR #4 merge built production (p0p9ykmwy). Production changes only when ui runs `deploy.mjs` from a clean worktree of `origin/main`.
+- Open PRs at the time of this decision: #6 (Devin, parking diagnostics), #8 (ui, unique list keys), #9 (drawing guide: tip, step hint, Close/Undo/Cancel, Escape fix, flat camera; preview cbsyn58f2).
 ## G1 closed early, Sun 6 Dec ~17:30 IST (scheduled 20:00)
 
 - **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
