@@ -12,9 +12,8 @@ const STATUSES: Status[] = ['Pass', 'Fail', 'Conditional', 'Unknown'];
  * Concept designs side by side: headline figures, status counts and every rule's status per
  * design. Choosing a design fills the checklist and the area panel with its results.
  */
-function Generator({ label }: { label: string }) {
+function Generator({ label, msg, setMsg }: { label: string; msg: string[]; setMsg: (m: string[]) => void }) {
   const site = useFeasibility((s) => s.site);
-  const [msg, setMsg] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const run = () => {
     const si = toSiteInput(site);
@@ -49,6 +48,8 @@ function Generator({ label }: { label: string }) {
 }
 
 export function DesignComparison() {
+  // Held here, not in Generator: the panel switches layout when designs appear and Generator remounts.
+  const [msg, setMsg] = useState<string[]>([]);
   const designs = useFeasibility((s) => s.result.designs);
   const selectedId = useFeasibility((s) => s.result.selectedDesignId);
   const selectDesign = useFeasibility((s) => s.selectDesign);
@@ -60,7 +61,7 @@ export function DesignComparison() {
         <p className="empty" data-testid="designs-empty">
           Concept designs for this plot are compared here, each checked against every rule.
         </p>
-        <Generator label="Generate concept designs" />
+        <Generator label="Generate concept designs" msg={msg} setMsg={setMsg} />
       </section>
     );
   }
@@ -70,7 +71,7 @@ export function DesignComparison() {
 
   return (
     <section className="panel designs" aria-label="Concept designs" data-testid="designs-panel">
-      <Generator label="Regenerate concept designs" />
+      <Generator label="Regenerate concept designs" msg={msg} setMsg={setMsg} />
       <header className="panel__head"><h2>Concept designs compared</h2></header>
       <div className="designs__scroll">
         <table className="designs__table">
