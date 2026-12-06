@@ -24,7 +24,6 @@ import {
   roadWidthAt,
   crownAt,
   farLineOffset,
-  assumedCrownTol,
   areaOf,
   difference,
   frameFor,
@@ -418,7 +417,7 @@ const R11: Evaluator = (ctx) => {
       for (const p of pts)
         for (const v of p.ring) {
           const road = fixed ?? roads.reduce((a, r) => (distTo(v, r) < distTo(v, a) ? r : a));
-          const c = crownAt(ctx.site, road.id, ic, assumedCrownTol(ctx.rulesFile));
+          const c = crownAt(ctx.site, road.id, ic, ctx.rulesFile);
           if (fromRoad && c === null) return { status: "Unknown", reason: `Road ${road.id}: crown level relative to site grade unknown` };
           const zMeas = fromRoad ? p.z - c! : p.z;
           const lim = ratio * (lineTo(v, road) + farLineOffset(road, W.get(road.id)!));
@@ -630,7 +629,7 @@ const R17: Evaluator = (ctx) => {
   if ("reason" in cls) return { cases: unknownAll(ctx, cls.reason), missingInputs: [] };
   const minD = num(ctx.rule, "minBoundaryDistance"), lv = num(ctx.rule, "deepTriggerLevels"), depthTrig = num(ctx.rule, "deepTrigger_m");
   if (bs.some((b) => b.floor.datum !== "siteGrade")) return { cases: unknownAll(ctx, "Basement levels must be on the siteGrade datum"), missingInputs: [] };
-  const crowns = ctx.site.roads.map((r) => crownAt(ctx.site, r.id, { id: "max", perturbations: { "datums.roadCrown": 1 } }));
+  const crowns = ctx.site.roads.map((r) => crownAt(ctx.site, r.id, { id: "max", perturbations: { "datums.roadCrown": 1 } }, ctx.rulesFile));
   return {
     missingInputs: [],
     cases: grid(ctx, (key, _ic, plot) => {

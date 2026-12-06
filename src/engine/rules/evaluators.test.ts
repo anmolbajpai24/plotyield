@@ -126,3 +126,29 @@ describe("road of unknown public status (bounding cases)", () => {
     expect(rule(run(s, base), "R11").status).toBe("Conditional");
   });
 });
+
+describe("public-road crown default (rules.json datums.roadCrown.publicRoad)", () => {
+  const noCrown: SiteInput = { ...site, datums: { ...site.datums, roadCrownAboveSiteGrade: {} } };
+  const withDefault = rules.toleranceDefaults.some((d) => d.input === "datums.roadCrown.publicRoad");
+
+  it("a public road without an entered crown uses the assumed bound and caps R11 to Conditional", () => {
+    const r11 = rule(run(noCrown, base), "R11");
+    expect(r11.status).toBe(withDefault ? "Conditional" : "Unknown");
+    if (withDefault) {
+      const d = r11.inputsDisclosed.find((i) => i.input === "datums.roadCrown.r1")!;
+      expect(d.provenance.source).toBe("assumed");
+      expect(d.tolerance.value).toBe(0.5);
+    }
+  });
+
+  it("an entered crown overrides the default (no assumed-crown disclosure)", () => {
+    const r11 = rule(run(site, base), "R11");
+    expect(r11.inputsDisclosed.find((i) => i.input === "datums.roadCrown.r1")!.provenance.source).not.toBe("assumed");
+  });
+
+  it("the envelope places the plane with lowerBy = the assumed tolerance", () => {
+    const env = engine.envelope(noCrown, defaultSelection());
+    if ("errors" in env) throw new Error("rejected");
+    if (withDefault) expect(env.roadHeightPlanes[0]).toMatchObject({ roadId: "r1", lowerBy_m: 0.5 });
+  });
+});

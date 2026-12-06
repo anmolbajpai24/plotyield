@@ -250,23 +250,43 @@ export function farLineOffset(rd: SiteInput["roads"][number], W: number): number
 }
 
 /**
- * Assumed crown bound for a road of UNKNOWN public status whose crown is unknown: rules.json
- * toleranceDefaults entry "datums.roadCrown.unknownStatusRoad" (nominal 0 = site grade, +/- its
- * value). Absent entry -> no assumption (the crown reading is Unknown).
+ * Assumed crown bounds (rules.json toleranceDefaults; nominal 0 = site grade, +/- the value) for a
+ * road whose crown level is not given. Both are user-approved project assumptions, never surveys:
+ *   "datums.roadCrown.unknownStatusRoad"  roads of unknown public status
+ *   "datums.roadCrown.publicRoad"         public roads
+ * A crown entered for the road (SiteInput.datums.roadCrownAboveSiteGrade) always overrides them.
+ * Absent entry -> no assumption (the road-crown reading is Unknown).
  */
 export const UNKNOWN_ROAD_CROWN_DEFAULT = "datums.roadCrown.unknownStatusRoad";
-export function assumedCrownTol(rf: { toleranceDefaults: { input: string; tolerance: { value: number } }[] }): number | null {
-  return rf.toleranceDefaults.find((d) => d.input === UNKNOWN_ROAD_CROWN_DEFAULT)?.tolerance.value ?? null;
+export const PUBLIC_ROAD_CROWN_DEFAULT = "datums.roadCrown.publicRoad";
+type TolDefaults = { toleranceDefaults: { input: string; tolerance: { value: number } }[] };
+const isRulesLike = (x: unknown): x is TolDefaults => typeof x === "object" && x !== null && "toleranceDefaults" in x;
+/** Assumed crown tolerance for a road of this public status (default "unknown"); null = none approved. */
+export function assumedCrownTol(rf: TolDefaults, publicStatus: SiteInput["roads"][number]["publicStatus"] = "unknown"): number | null {
+  const key = publicStatus === "unknown" ? UNKNOWN_ROAD_CROWN_DEFAULT : publicStatus === "public" ? PUBLIC_ROAD_CROWN_DEFAULT : null;
+  return key === null ? null : (rf.toleranceDefaults.find((d) => d.input === key)?.tolerance.value ?? null);
 }
-
-/** Road crown above site grade at an input case; null = unknown. */
-export function crownAt(site: SiteInput, roadId: string, ic: InputCase, assumedTol: number | null = null): number | null {
+/** True when a road's crown comes from a rules.json default rather than a given value. */
+export function crownIsAssumed(site: SiteInput, roadId: string, rf: TolDefaults): boolean {
   const m = site.datums.roadCrownAboveSiteGrade[roadId];
   const rd = site.roads.find((r) => r.id === roadId);
-  if ((!m || m.value === null) && rd?.publicStatus === "unknown" && assumedTol !== null)
-    return (ic.perturbations["datums.roadCrown"] ?? 0) * assumedTol;
-  if (!m || m.value === null) return null;
+  return (!m || m.value === null) && !!rd && assumedCrownTol(rf, rd.publicStatus) !== null;
+}
+
+/**
+ * Road crown above site grade at an input case; null = unknown.
+ * `assumed`: pass the RulesFile to apply the per-status defaults; a bare number (legacy) applies
+ * only to roads of unknown public status.
+ */
+export function crownAt(site: SiteInput, roadId: string, ic: InputCase, assumed: number | null | TolDefaults = null): number | null {
+  const m = site.datums.roadCrownAboveSiteGrade[roadId];
+  const rd = site.roads.find((r) => r.id === roadId);
   const k = ic.perturbations["datums.roadCrown"] ?? 0;
+  if (!m || m.value === null) {
+    if (!rd) return null;
+    const tol = isRulesLike(assumed) ? assumedCrownTol(assumed, rd.publicStatus) : rd.publicStatus === "unknown" ? assumed : null;
+    return tol === null ? null : k * tol;
+  }
   return m.value + k * absTol(m);
 }
 

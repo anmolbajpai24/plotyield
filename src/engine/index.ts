@@ -88,10 +88,10 @@ function roadDisclosures(r: RuleDef, site: SiteInput): RuleResult["inputsDisclos
     if (r.approximateInputs.includes("roads.*.continuity")) out.push({ input: `roads.${rd.id}.continuity`, value: rd.continuity.value, unit: "m", tolerance: rd.continuity.tolerance, provenance: rd.continuity.provenance });
     if (r.approximateInputs.includes("datums.roadCrown")) {
       const c = site.datums.roadCrownAboveSiteGrade[rd.id];
-      const tol = rd.publicStatus === "unknown" && (!c || c.value === null) ? assumedCrownTol(rules) : null;
+      const tol = !c || c.value === null ? assumedCrownTol(rules, rd.publicStatus) : null;
       if (c && c.value !== null) out.push({ input: `datums.roadCrown.${rd.id}`, value: c.value, unit: "m", tolerance: c.tolerance, provenance: c.provenance });
       else if (tol !== null)
-        out.push({ input: `datums.roadCrown.${rd.id}`, value: 0, unit: "m", tolerance: { kind: "absolute", value: tol, unit: "m", basis: "rule-default", note: "rules.json datums.roadCrown.unknownStatusRoad" }, provenance: { source: "assumed", note: "Crown assumed at site grade (approved project default); never surveyed" } });
+        out.push({ input: `datums.roadCrown.${rd.id}`, value: 0, unit: "m", tolerance: { kind: "absolute", value: tol, unit: "m", basis: "rule-default", note: `rules.json ${rd.publicStatus === "public" ? "datums.roadCrown.publicRoad" : "datums.roadCrown.unknownStatusRoad"}` }, provenance: { source: "assumed", note: "Crown assumed at site grade (approved project default); never surveyed" } });
     }
   }
   return out;

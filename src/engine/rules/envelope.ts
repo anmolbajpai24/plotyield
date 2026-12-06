@@ -93,7 +93,7 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
     // rules.json assumed bound around site grade (crown 0 for geometry); otherwise no lowerBy.
     const c = site.datums.roadCrownAboveSiteGrade[rd.id];
     const known = c && c.value !== null;
-    const assumed = !known && rd.publicStatus === "unknown" ? assumedCrownTol(rf) : null;
+    const assumed = !known ? assumedCrownTol(rf, rd.publicStatus) : null;
     if (!known && assumed === null) return { widthUsed_m: w, nearLineOffset_m: gap };
     const crown = known ? c!.value! : 0;
     const ct = known ? (c!.tolerance.kind === "absolute" ? c!.tolerance.value : Math.abs(crown) * c!.tolerance.value) : assumed!;
@@ -105,14 +105,16 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
     roadHeightPlanes.push({ roadId: rd.id, ratio, datum: "roadCrown", ruleId: "R11", ...placement(rd) });
     const c = site.datums.roadCrownAboveSiteGrade[rd.id];
     if (!c || c.value === null) {
-      worst.push("Unknown");
-      notes.push(`Road ${rd.id}: road crown level relative to site grade unknown; the plane cannot be placed.`);
+      if (assumedCrownTol(rf, "public") === null) {
+        worst.push("Unknown");
+        notes.push(`Road ${rd.id}: road crown level relative to site grade unknown; the plane cannot be placed.`);
+      } else notes.push(`Road ${rd.id}: crown not given; assumed at site grade ±${assumedCrownTol(rf, "public")} m (rules.json datums.roadCrown.publicRoad, never surveyed).`);
     }
   }
   for (const rd of site.roads.filter((r) => r.publicStatus === "unknown" && r.plotEdgeIndices.length > 0)) {
     if (ratio !== null) roadHeightPlanes.push({ roadId: rd.id, ratio, datum: "roadCrown", ruleId: "R11", ...placement(rd), conditionalOnPublic: true });
     const cr = site.datums.roadCrownAboveSiteGrade[rd.id];
-    if ((!cr || cr.value === null) && assumedCrownTol(rf) === null) {
+    if ((!cr || cr.value === null) && assumedCrownTol(rf, "unknown") === null) {
       worst.push("Unknown");
       notes.push(`Road ${rd.id}: public status and crown level unknown, and no assumed crown bound is approved; the plane cannot be placed.`);
     }
