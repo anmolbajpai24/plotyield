@@ -272,13 +272,14 @@ const toleranceDefaults = [
 // gm-rules read the Gazette scans in docs/sources/gazette/ (saved by the user; identity checked
 // against each masthead). A citation is marked confirmed only when every clause it names was
 // read there and agrees with the ASA consolidated text. Parallel MR7 / MR41 citations are
-// noted as unchecked. MR33 cl. 29/1 confirmed against MR69 (read 2026-12-06). Not confirmed: MR55 cl. 48
-// (2543 text differs in structure from the consolidated text), MR41 cl. 4, NEQA, aviation.
+// noted as unchecked. MR33 cl. 29/1 confirmed against MR69 (read 2026-12-06). MR55 cl. 48(1)(ค)
+// confirmed against the MR61 replacement text (read 2026-12-06). Not confirmed: MR41 cl. 4, NEQA, aviation.
 const GZ = {
   mr33: "mr33-1992.pdf sha256 69bb04d266e2660c986b4700024399817c599b96ac8ed68ca4a69db3bf5027f2 (vol. 109 pt. 11, 17 Feb 2535)",
   mr50: "mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)",
   mr55: "mr55-2000.pdf sha256 714c0b2db79f74ea54f86b6468ce67594cbe7331485423a35595b3545f5e45a7 (vol. 117 pt. 75 Kor, 7 Aug 2543)",
   mr69: "mr69-2021.pdf sha256 41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b (vol. 138 pt. 38 Kor, 4 Jun 2564)",
+  mr61: "mr61.pdf sha256 2192f323666cea58947ff8451c5d18c29a140701c2fd2f59dab187c8bbdf98d9 (vol. 124 pt. 17 Kor, 26 Mar 2550)",
   mr68: "mr68-2020.pdf sha256 e115e7ad2683fec76189f4f812e5ae7f56031050d28eb460dd107f462f0d7e7d (vol. 137 pt. 98 Kor, 3 Dec 2563)",
   bylaw: "bkk-bylaw-2001.pdf sha256 b8fcbee692ecc706118e7046e2aa61c6ff5f57cbf06b10b877647b63891c3278 (vol. 118 special pt. 75 Ngor, 3 Aug 2544)",
 };
@@ -315,6 +316,7 @@ const CONFIRM = new Map([
   [`${BYLAW}|cl. 5(62), 84(16)`, `Bylaw Gazette pp. 27, 85.`],
   [`${BYLAW}|cl. 5(62); MR33 cl. 1 'พื้นที่อาคาร'`, `Bylaw Gazette p. 27; MR33 definition as replaced by MR50 cl. 2, Gazette p. 57 (${GZ.mr50}).`],
   [`${BYLAW}|cl. 5(36); same definition in MR55 cl. 1 and MR33 cl. 1`, `Bylaw Gazette p. 23; MR33 definition as replaced by MR50 cl. 4, p. 58. MR55 cl. 1 definition not read.`],
+  [`${MR55}|cl. 48(1)(ค)`, `MR61 cl. 2 replacement of MR55 cl. 48, Gazette pp. 29–30 (${GZ.mr61}): opening walls/balconies of two buildings over 9 m and under 23 m high must be at least 6 m apart. MR61 replaces cl. 48 wholesale; no later cl. 48 amendment was found in the reviewed MR68 or MR66 texts.`],
   [`${MR55}|cl. 33(1)`, `MR55 Gazette p. 25 (${GZ.mr55}).` + MR55_AMEND],
   [`${MR55}|cl. 45, 46`, `MR55 Gazette pp. 28–29.` + MR55_AMEND],
   [`${MR55}|cl. 45, 46; bylaw cl. 49`, `MR55 Gazette pp. 28–29; bylaw Gazette p. 53 (${GZ.bylaw}).` + MR55_AMEND],

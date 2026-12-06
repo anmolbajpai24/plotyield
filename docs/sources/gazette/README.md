@@ -67,3 +67,26 @@ The director checked that each file is a PDF (%PDF- header). Rules verifies that
 | `mr69-2021.pdf` | 972,263 | `41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b` |
 
 Saved by the user Sun 6 Dec 17:39 IST. The %PDF- header is checked. Rules verifies the masthead.
+
+### Overlay and amendment batch received
+
+Official Gazette/CAAT files:
+
+| File | Bytes | sha256 |
+|---|---:|---|
+| `bkk-retail-bylaw-2548.pdf` | 2,090,959 | `7283ecb07753b933f2e289d1a5d30322c033de1d4091584387a64f92bde133a5` |
+| `bkk-signs-bylaw-2549.pdf` | 369,621 | `e128b92035b71d1b75cd07bb3f556f1db292ec83e1542c6cff42b2774d59ca89` |
+| `caat-obstacle-guidance.pdf` | 662,694 | `3fe2f7c073d5b669e73df791d9e35c5133ef2e691c61c43924b674fe83ffd70f` |
+| `mr61.pdf` | 75,859 | `2192f323666cea58947ff8451c5d18c29a140701c2fd2f59dab187c8bbdf98d9` |
+| `mr64-2012.pdf` | 57,057 | `4a90aae6f36c343b32c4d66ad092dae03d4ef3fd50583f2be10b69b24539bf3b` |
+
+Unofficial copies (secondary evidence at most):
+
+| File | Bytes | sha256 |
+|---|---:|---|
+| `mr7-1974-unofficial.pdf` | 279,232 | `88eb68dff1710b8a3b55d9e9fafda233bae51b9c96b352516cb8cfe533190593` |
+| `mr41-1994-unofficial.pdf` | 54,589 | `d05f5559ce44252bab47058356bd7fe59aa97018e756a1cb0f9d1f0a6e02eb35` |
+| `mr58-unofficial.pdf` | 31,517 | `9cdaf05e03c97b60ada9b0d9188398b269a3a3eca44e0845940f79fc74705aef` |
+| `mr66-unofficial.pdf` | 46,162 | `f6537785529e5e263b0ab8d6006707d1ab5cd202bf0982f9cf590f155d99f567` |
+
+Checked Sun 6 Dec 2026: each file is a PDF. The official BMA retail and signs PDFs have text-layer mastheads matching the cited Gazette volume/part/date. The CAAT document is guidance, not the air-navigation-zone instrument in force. MR61 and MR64 have text-layer Gazette mastheads; the unofficial copies are not evidence above `secondary` even where their text matches.
