@@ -141,6 +141,19 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - **Unknown:** R15. Being re-encoded as Pass on the confirmed plan cl. 17, capped Conditional because the plan's general provisions are unreviewed (director approved).
 - **Design notes:** C's tower column grid needs transfer beams at up to 7 columns per floor. `generateConcepts` returns [C, B, A] (57ff559). A production-sourced matrix with live map inputs is still to come.
 
+## G2 evidence from production (ui, Sun 6 Dec ~18:40 IST; real map inputs, candidate A, auto-generated)
+
+- Deployed 7482e84; evidence generated at 57ff559. Production e2e passes signed out, 15/15, including "C and B on candidate A have zero Fail".
+- **C (podium tower):** 60.10 m; 20 storeys (8 parking floors plus the tower); 142 units; GFA 31,010 m²; FAR 3.74 nominal, 4.32 at the contracted bound. Parking: 261 validated stalls against 259 required. Statuses: 16 Pass, 6 Conditional, 4 Unknown, 0 Fail.
+- **B (slab):** 21 m; 6 storeys; 49 units; FAR 1.36 at the contracted bound; 103 stalls against 82 required. Statuses: 17 Pass, 5 Conditional, 4 Unknown, 0 Fail.
+- **The 4 Unknowns:**
+  - R15: since resolved to Conditional by a28ba0f.
+  - R18: aviation, not checked on real inputs.
+  - R19: bylaws 7.1 and 7.2 present but their texts unread.
+  - R26: the worst of its components.
+  - The overall status is therefore Unknown on production until the bylaw and CAAT texts arrive.
+- Evidence files (designs.json and screenshots) are in ui's scratchpad. Copy them into the repo before submission.
+
 ## G1 closed early, Sun 6 Dec ~17:30 IST (scheduled 20:00)
 
 - **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
@@ -156,6 +169,11 @@ Note on times: sessions were paused about 03:35–14:15 IST on Sun 6 Dec. Entry 
 - **Incident 3 (~03:12):** the shared `node_modules` was emptied. Both the director and geometry had run clean-HEAD checks in temporary worktrees with `node_modules` junctioned to the project's, and `git worktree remove --force` deleted through the junction. The director's removal ran at about 03:12:3x, just before commit 0faf1c1, so it very likely caused this, possibly together with geometry's. Geometry restored it with `npm ci` from the lockfile (exact pins) and verified tsc 0, vitest 167 passed and 4 skipped, and vite build. No source or git state was affected.
 - **Rules from now on:** (1) Before pushing, confirm that a clean `git worktree` of the commit passes `tsc -b` and `vitest`; never commit code that depends on another owner's uncommitted files. (2) Deploy only from a clean worktree of pushed HEAD, after tsc, vitest and e2e pass there (ui owns deploys).
   - Non-blocking documentation notes for a later version: the header still says the freeze rule is "ack v1"; `trafficFeatures` has two doc-comment blocks.
+- **v3 FROZEN, Sun 6 Dec 2026 ~18:45 IST** at committed `src/contracts/engine.ts` sha256 `8d0feb349a2edb93dcbda90c2e6fb58bcbea5c4cc633dd66dab7f9de5f4c2d15` (commit **8502fac**; verify with `git show 8502fac:src/contracts/engine.ts | sha256sum`).
+  - Additive over v2: `specialControlArea.value.areas[]`, `fireAccess.fireBrigadeInlet`, `DesignInput.pedestrianEntrances` and `DesignInput.conditions`, which are display-only and never change a status. Design is in `src/contracts/V3-DRAFT.md`.
+  - All five acks were given on the committed bytes, each reviewing `git diff 57ff559 8502fac`: rules, director, map, geometry and ui.
+  - R14's inlet field is disclosure only. MR33 cl. 29/1(1) states no distance, so R14 stays Conditional unless the user approves a maximum-distance interpretation.
+  - The shared working copy of engine.ts had CRLF bytes (4c36ebc0…). The committed LF bytes are canonical.
 - Any change from here is v2, following the CLAUDE.md process: rules sends the diff and reason to all owners, increments `contractVersion`, the director logs it, and every owner acks.
 
 ## User decisions, Sun 6 Dec ~02:45 IST
