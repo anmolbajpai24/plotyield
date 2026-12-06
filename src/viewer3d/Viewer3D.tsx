@@ -72,7 +72,8 @@ export default function Viewer3D() {
   const sunDate = useMemo(() => bangkokDate(isoDate, hour), [isoDate, hour]);
   const primaryId = model.selectedDesignId;
   const secondaryId = model.designs.find((d) => d.id !== primaryId)?.id ?? null;
-  const options = { view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate, explore };
+  const imagery = plotSource !== 'user-entered';
+  const options = { view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate, explore, imagery };
 
   useEffect(() => {
     let cancelled = false;
@@ -112,7 +113,7 @@ export default function Viewer3D() {
     engineRef.current?.setOptions(options);
     if (engineRef.current) setStats(engineRef.current.stats());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate, explore]);
+  }, [view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate, explore, imagery]);
 
   // Full-screen explore mode: the URL keeps it (#explore) so the view can be shared; Esc leaves it.
   useEffect(() => {

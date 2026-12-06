@@ -29,6 +29,8 @@ export interface ViewerOptions {
   sunDate: Date;
   /** Full-screen presentation: aerial photo ground at full strength, context drawn as a city. */
   explore?: boolean;
+  /** False for a plot with no real map location: no aerial photo is drawn under it. */
+  imagery?: boolean;
 }
 
 export interface ViewerStats {
@@ -260,6 +262,7 @@ export class ViewerEngine {
     this.contextGroup.visible = opts.showContext;
     this.applySun();
     if (viewChanged) this.applyView();
+    this.loadImagery();
     this.updateLoop();
     this.requestRender();
   }
@@ -485,7 +488,7 @@ export class ViewerEngine {
   /** Aerial photo under the site, loaded once per site. */
   private loadImagery() {
     const m = this.model;
-    const key = m?.frame && m.plot ? m.siteKey : '';
+    const key = m?.frame && m.plot && this.opts.imagery !== false ? m.siteKey : '';
     if (key === this.imageryKey) return;
     this.imageryKey = key;
     this.imageryAbort?.abort();
