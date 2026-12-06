@@ -59,4 +59,15 @@ describe('viewer context', () => {
     expect(roads[0]!.line).toHaveLength(3);
     expect(roads[1]).toMatchObject({ width_m: DEFAULT_ROAD_WIDTH_M, widthKnown: false });
   });
+  it('retains the shipped OSM heightSource distinction between storey estimates and height tags', () => {
+    const geometry = { type: 'Polygon', coordinates: [square(centre[0] + 100, centre[1])] };
+    const b = buildingsFromGeoJSON({ features: [
+      { geometry, properties: { height_m: 18, heightSource: 'osm-levels', levels: 6 } },
+      { geometry, properties: { height_m: 18, heightSource: 'osm-height' } },
+      { geometry, properties: { height_m: null, heightSource: 'unknown' } },
+    ] }, frame, plot, 'osm', centre);
+    expect(b.map((x) => [x.heightBasis, x.estimated])).toEqual([
+      ['storeys-times-three', true], ['recorded-height', false], ['placeholder', true],
+    ]);
+  });
 });

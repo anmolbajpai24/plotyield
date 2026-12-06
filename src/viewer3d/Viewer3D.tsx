@@ -196,7 +196,8 @@ export default function Viewer3D() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteKey, candidateId, plotSource]);
 
-  const storeyCount = shownContext.buildings.filter((b) => b.heightBasis === 'storeys-times-three').length;
+  const storeyCount = shownContext.buildings.filter((b) => b.heightBasis === 'storeys-times-three' && b.source === 'bma-2008').length;
+  const osmStoreyCount = shownContext.buildings.filter((b) => b.heightBasis === 'storeys-times-three' && b.source === 'osm').length;
   const placeholderCount = shownContext.buildings.filter((b) => b.heightBasis === 'placeholder').length;
   const recordedHeightCount = shownContext.buildings.filter((b) => b.heightBasis === 'recorded-height').length;
   const fallbackRoadCount = context.roads.filter((r) => !r.widthKnown).length;
@@ -294,7 +295,7 @@ export default function Viewer3D() {
                 {contextState === 'loading' && 'Loading neighbours and roads… '}
                 {contextState === 'ready' && (
                   <>
-                    {context.buildings.length} context buildings: {recordedHeightCount} with OSM-recorded heights, {storeyCount} estimated from BMA 2008 storeys × 3 m, {placeholderCount} with unknown heights drawn as 3 m placeholders (not surveyed).{' '}
+                    {context.buildings.length} context buildings: {recordedHeightCount} with OSM-provided heights, {storeyCount} estimated from BMA 2008 storeys × 3 m, {osmStoreyCount} estimated from OSM storeys × 3 m, {placeholderCount} with unknown heights drawn as 3 m placeholders (not surveyed).{' '}
                     {context.roads.length} BMA road segments: {context.roads.length - fallbackRoadCount} with recorded widths, {fallbackRoadCount} with unknown widths drawn using a 6 m placeholder.{' '}
                     {onPlotCount > 0 && `${onPlotCount} structures recorded on the plot are drawn as red ghosts (the designs assume they are cleared). `}
                   </>
