@@ -14,7 +14,7 @@ import { loadCandidates, type Candidate } from './candidates';
 import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
 import { boundsToGeoJSON } from './boundsLayer';
 import { edgeFeatures, edgeHoverText, nearestSegment } from './edgeLabels';
-import { chooseBearing, type ContextBuilding } from './camera';
+import { captureCamera, chooseBearing, type CameraSnapshot, type ContextBuilding } from './camera';
 import { checkZoneAtBound } from './zoneBound';
 import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
@@ -33,6 +33,14 @@ const ENVELOPE_MIN_GAP_MS = 100;
 const OSM_BUILDINGS_ATTR = 'OpenStreetMap buildings © OpenStreetMap contributors (ODbL)';
 
 type Mode = 'idle' | 'draw' | 'edit';
+
+interface DrawingInteractionState {
+  dragRotate: boolean;
+  touchPitch: boolean;
+  touchZoomRotationDisabled: boolean;
+  keyboardRotationDisabled: boolean;
+  compass: { button: HTMLButtonElement; disabled: boolean }[];
+}
 
 /** What the current plot came from, so edits keep honest provenance. */
 interface PlotOrigin {
@@ -91,6 +99,9 @@ export function MapView({ className }: MapViewProps) {
     lastKey.current[id] = key;
   };
   const framing = useRef<{ id: string; userMoved: boolean } | null>(null);
+  const drawingCamera = useRef<CameraSnapshot | null>(null);
+  const drawingInteractions = useRef<DrawingInteractionState | null>(null);
+  const drawingPlanReady = useRef(false);
   const [statusOpen, setStatusOpen] = useState(false);
   /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
   const [toolsReady, setToolsReady] = useState(false);
@@ -214,6 +225,7 @@ export function MapView({ className }: MapViewProps) {
       cooperativeGestures: true,
     });
     mapRef.current = map;
+    map.on('move', enforceDrawingPlanView);
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: [BMA_ZONING_ATTRIBUTION, BMA_BUILDINGS_ATTR, OSM_ATTR] }), 'bottom-right');
@@ -391,6 +403,7 @@ export function MapView({ className }: MapViewProps) {
 
       draw.on('finish', (id, ctx) => {
         if (ctx.mode === 'polygon') {
+          restoreDrawingCamera();
           // One plot at a time: a newly drawn plot replaces the previous one.
           for (const f of draw.getSnapshot()) if (f.id !== id) draw.removeFeatures([f.id as string]);
           const ring = featureRing(draw.getSnapshotFeature(id));
@@ -412,6 +425,54 @@ export function MapView({ className }: MapViewProps) {
       });
     });
 
+    const escapeDraw = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || drawRef.current?.getMode() !== 'polygon') return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+      cancelDraw();
+    };
+    document.addEventListener('keydown', escapeDraw);
+    const relockDrawingRotations = () => {
+      if (mapRef.current && drawingCamera.current) lockDrawingRotations(mapRef.current);
+    };
+    document.addEventListener('mouseup', relockDrawingRotations);
+    document.addEventListener('pointerup', relockDrawingRotations);
+    document.addEventListener('touchend', relockDrawingRotations);
+    const blockDrawingCompassInput = (event: Event) => {
+      if (!drawingCamera.current) return;
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('.maplibregl-ctrl-compass')) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('pointerdown', blockDrawingCompassInput, true);
+    window.addEventListener('mousedown', blockDrawingCompassInput, true);
+    window.addEventListener('touchstart', blockDrawingCompassInput, true);
+    window.addEventListener('click', blockDrawingCompassInput, true);
+
+    // Terra Draw treats any pointer-up on its canvas as a click, even when the press began on
+    // a map control. Only a release whose press began on the canvas may reach Terra Draw.
+    const canvasPresses = new Set<number>();
+    const guardCanvasPointerInput = (event: PointerEvent) => {
+      const canvas = mapRef.current?.getCanvas();
+      if (!canvas) return;
+      if (event.type === 'pointerdown') {
+        if (event.target === canvas) canvasPresses.add(event.pointerId);
+        return;
+      }
+      if (event.type !== 'pointerup' && event.type !== 'pointercancel') return;
+      const pressedOnCanvas = canvasPresses.has(event.pointerId);
+      canvasPresses.delete(event.pointerId);
+      if (event.target === canvas && !pressedOnCanvas) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener('pointerdown', guardCanvasPointerInput, true);
+    window.addEventListener('pointerup', guardCanvasPointerInput, true);
+    window.addEventListener('pointercancel', guardCanvasPointerInput, true);
+
     loadCandidates(ctl.signal)
       .then((cs) => {
         setCandidates(cs);
@@ -428,6 +489,17 @@ export function MapView({ className }: MapViewProps) {
     return () => {
       ctl.abort();
       zoneAbort.current?.abort();
+      document.removeEventListener('keydown', escapeDraw);
+      document.removeEventListener('mouseup', relockDrawingRotations);
+      document.removeEventListener('pointerup', relockDrawingRotations);
+      document.removeEventListener('touchend', relockDrawingRotations);
+      window.removeEventListener('pointerdown', blockDrawingCompassInput, true);
+      window.removeEventListener('mousedown', blockDrawingCompassInput, true);
+      window.removeEventListener('touchstart', blockDrawingCompassInput, true);
+      window.removeEventListener('click', blockDrawingCompassInput, true);
+      window.removeEventListener('pointerdown', guardCanvasPointerInput, true);
+      window.removeEventListener('pointerup', guardCanvasPointerInput, true);
+      window.removeEventListener('pointercancel', guardCanvasPointerInput, true);
       window.clearTimeout(debounce.current);
       drawRef.current?.stop();
       drawRef.current = null;
@@ -577,16 +649,91 @@ export function MapView({ className }: MapViewProps) {
   }, [selectedCandidateId, candidates]);
 
   /* ------------------------------------------------------------------ toolbar actions */
+  const lockDrawingRotations = (map: MLMap) => {
+    if (!drawingInteractions.current) {
+      drawingInteractions.current = {
+        dragRotate: map.dragRotate.isEnabled(),
+        touchPitch: map.touchPitch.isEnabled(),
+        touchZoomRotationDisabled: map.touchZoomRotate._rotationDisabled,
+        keyboardRotationDisabled: map.keyboard._rotationDisabled,
+        compass: Array.from(map.getContainer().querySelectorAll<HTMLButtonElement>('.maplibregl-ctrl-compass')).map((button) => ({
+          button,
+          disabled: button.disabled,
+        })),
+      };
+    }
+    map.dragRotate.disable();
+    map.touchPitch.disable();
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    for (const c of drawingInteractions.current.compass) {
+      c.button.disabled = true;
+    }
+  };
+  const unlockDrawingRotations = (map: MLMap) => {
+    const state = drawingInteractions.current;
+    if (!state) return;
+    drawingInteractions.current = null;
+    if (state.dragRotate) map.dragRotate.enable();
+    if (state.touchPitch) map.touchPitch.enable();
+    if (!state.touchZoomRotationDisabled) map.touchZoomRotate.enableRotation();
+    if (!state.keyboardRotationDisabled) map.keyboard.enableRotation();
+    for (const c of state.compass) {
+      c.button.disabled = c.disabled;
+    }
+  };
+  const enforceDrawingPlanView = () => {
+    const map = mapRef.current;
+    if (!map || !drawingCamera.current || !drawingPlanReady.current) return;
+    if (map.getPitch() !== 0 || map.getBearing() !== 0) map.jumpTo({ pitch: 0, bearing: 0 });
+  };
+  const flattenForDrawing = () => {
+    const map = mapRef.current;
+    if (!map || drawingCamera.current) return;
+    drawingCamera.current = captureCamera(map);
+    lockDrawingRotations(map);
+    drawingPlanReady.current = map.getPitch() === 0 && map.getBearing() === 0;
+    if (drawingPlanReady.current) return;
+    map.easeTo({ pitch: 0, bearing: 0, duration: 450 });
+    map.once('moveend', () => {
+      if (!drawingCamera.current) return;
+      drawingPlanReady.current = true;
+      enforceDrawingPlanView();
+    });
+  };
+  const restoreDrawingCamera = () => {
+    const map = mapRef.current;
+    const camera = drawingCamera.current;
+    if (!map || !camera) return;
+    drawingCamera.current = null;
+    drawingPlanReady.current = false;
+    map.easeTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch, bearing: camera.bearing, duration: 450 });
+    unlockDrawingRotations(map);
+  };
+  const cancelDraw = () => {
+    const draw = drawRef.current;
+    if (!draw || draw.getMode() !== 'polygon') return;
+    draw.setMode('select');
+    setModeState('idle');
+    setNotice('Drawing canceled.');
+    restoreDrawingCamera();
+  };
   const startDraw = () => {
     const draw = drawRef.current;
     if (!draw) return;
+    if (draw.getMode() === 'polygon') {
+      cancelDraw();
+      return;
+    }
+    flattenForDrawing();
     draw.setMode('polygon');
     setModeState('draw');
-    setNotice('Click to add corners; click the first corner (or double-click) to close the plot.');
+    setNotice('Click to add corners; click the first corner (or double-click) to close the plot. Press Esc or Cancel drawing to cancel.');
   };
   const startEdit = () => {
     const draw = drawRef.current;
     if (!draw) return;
+    restoreDrawingCamera();
     draw.setMode('select');
     const f = draw.getSnapshot()[0];
     if (f) draw.selectFeature(f.id as string);
@@ -594,6 +741,7 @@ export function MapView({ className }: MapViewProps) {
     setNotice('Drag corners to move them, drag a midpoint to add a corner, right-click a corner to delete it.');
   };
   const clearAll = () => {
+    restoreDrawingCamera();
     drawRef.current?.clear();
     drawRef.current?.setMode('select');
     zoneAbort.current?.abort();
@@ -613,6 +761,7 @@ export function MapView({ className }: MapViewProps) {
     const draw = drawRef.current;
     const map = mapRef.current;
     if (!draw || !map) return;
+    restoreDrawingCamera();
     draw.clear();
     draw.setMode('select');
     const id = crypto.randomUUID();
@@ -646,7 +795,7 @@ export function MapView({ className }: MapViewProps) {
     <div className={`gm-map ${className ?? ''}`} data-testid="map-view">
       <div ref={container} className="gm-map__canvas" data-testid="map-canvas" />
       <div className="gm-map__toolbar" role="toolbar" aria-label="Plot tools">
-        <button type="button" onClick={startDraw} disabled={!toolsReady} aria-pressed={mode === 'draw'} data-testid="map-draw">Draw plot</button>
+        <button type="button" onClick={startDraw} disabled={!toolsReady} aria-pressed={mode === 'draw'} data-testid="map-draw">{mode === 'draw' ? 'Cancel drawing' : 'Draw plot'}</button>
         <button type="button" onClick={startEdit} disabled={!toolsReady} aria-pressed={mode === 'edit'} data-testid="map-edit">Edit</button>
         <button type="button" onClick={clearAll} data-testid="map-clear">Clear</button>
         <span className="gm-map__sep" />
