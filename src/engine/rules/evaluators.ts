@@ -729,10 +729,11 @@ const R19: Evaluator = (ctx) => {
     const top = ctx.design.top.value_m;
     const over = areas.filter((a) => a.maxHeight && a.maxHeight.datum === "siteGrade" && top !== null && top > a.maxHeight.value_m);
     if (over.length) return { cases: all("Fail", `Height ${r2(top!)} m exceeds the limit of ${over.map((a) => `${a.id} (${a.maxHeight!.value_m} m)`).join(", ")}`), missingInputs: [] };
-    const matching = areas.filter((a) => a.restrictsUse === ctx.site.buildingType);
+    const uses = new Set<string>([ctx.site.buildingType, ...ctx.design.plates.map((p) => p.use)]);
+    const matching = areas.filter((a) => a.restrictsUse && uses.has(a.restrictsUse));
     const unencoded = areas.filter((a) => !a.restrictsUse);
     if (!matching.length && !unencoded.length)
-      return { cases: all("Pass", `Inside ${areas.length} special control area(s), but none restricts a ${ctx.site.buildingType}: ${areas.map((a) => a.id).join(", ")}`), missingInputs: [] };
+      return { cases: all("Pass", `Inside ${areas.length} special control area(s), but none restricts a ${ctx.site.buildingType}: ${areas.map((a) => a.id).join(", ")}`), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "user-declared" }, provenance: o.provenance }] };
     const unread = [...matching, ...unencoded];
     return { cases: all("Unknown", `Inside special control area(s) ${unread.map((a) => a.id).join(", ")}; their restrictions are not encoded for a ${ctx.site.buildingType}`), missingInputs: [] };
   }
