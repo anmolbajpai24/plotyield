@@ -29,7 +29,7 @@ import type {
   RulesFile,
   SiteInput,
 } from "../../contracts/engine";
-import { buildEnvelope, type EnvelopeRegime } from "../rules/envelope";
+import { buildEnvelope, roadSetbackFromRoadLine, type EnvelopeRegime } from "../rules/envelope";
 import { parkingDemand } from "./demand";
 import { crownAt, needsSinglePiece, plotAt, plotErrors, roadSegs, roadWidthAt, type PlotBoundOk } from "../rules/model";
 import {
@@ -269,7 +269,13 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
   const cu = norm([cb[0] - ca[0], cb[1] - ca[1]]);
   const t = (entrance[0] - ca[0]) * cu[0] + (entrance[1] - ca[1]) * cu[1];
   const onC: XY = [ca[0] + cu[0] * t, ca[1] + cu[1] * t];
-  const setback = num(rf.rules.find((r) => r.id === "R10"), "highRiseAllParts");
+  const r9 = rf.rules.find((r) => r.id === "R9"), r10 = rf.rules.find((r) => r.id === "R10");
+  let setback = ctx.regime === 'lowrise' ? num(r10, "aroundOver15m") : num(r10, "highRiseAllParts");
+  if (ctx.regime === 'lowrise' && r9 && road.width.value !== null) {
+    const W = road.width.value;
+    const tolerance = road.width.tolerance.kind === "absolute" ? road.width.tolerance.value : W * road.width.tolerance.value;
+    setback = Math.max(setback, ...[W - tolerance, W, W + tolerance].map((w) => roadSetbackFromRoadLine(r9, w) ?? Infinity));
+  }
   const rampTop: XY = [onC[0] + inward[0] * (setback + 0.05), onC[1] + inward[1] * (setback + 0.05)];
   const L1 = Math.ceil(BASEMENT_F2F_M / RAMP_SLOPE), L2 = L1;
   const buildable = ctx.section(0).flatMap((r) => insetUniform(r, MARGIN_M));

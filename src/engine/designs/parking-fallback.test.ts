@@ -31,6 +31,19 @@ describe('custom plots retain honest parking diagnostics', () => {
     }, 120000);
   }
 
+  it.each([
+    [42, 38],
+    [43, 37.2],
+    [41, 39],
+  ])('keeps a second low-rise design on a realistic about-40 m rectangular plot (%i x %i m)', (w, h) => {
+    const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
+    site.plot = { outer: [[0, 0], [w, 0], [w, h], [0, h]] };
+    site.roads = site.roads.map((r) => ({ ...r, width: { ...r.width, value: 30 } }));
+    const result = generateConcepts(site, rules, defaultSelection(), 120000);
+    expect(result.designs.length, result.notes.join(' | ')).toBeGreaterThanOrEqual(2);
+    expect(result.designs.some((d) => d.id === 'concept-A')).toBe(true);
+  }, 120000);
+
   it('validates the driveway and ramp on a 40 x 40 m plot with a full Soi 53 frontage', () => {
     const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
     site.plot = { outer: [[0, 0], [40, 0], [40, 40], [0, 40]] };
@@ -58,6 +71,7 @@ describe('custom plots retain honest parking diagnostics', () => {
     site.plot = { outer: [[0, 0], [39.7, 0], [39.7, 20], [0, 20]] };
     const result = generateConcepts(site, rules, defaultSelection(), 120000);
     expect(result.designs.length).toBeGreaterThan(0);
+    expect(result.notes.join(' ')).toMatch(/Small buildable envelope:.*about 249 m².*about 148 m²/s);
     expect(result.notes.join(' ')).not.toMatch(/Cannot read properties|No preset design fits these inputs/i);
   }, 120000);
   it('keeps a diagnostic concept when no detected public street can serve it', () => {

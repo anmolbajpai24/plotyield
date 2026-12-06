@@ -335,7 +335,15 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     stage(1);
     // B may have exhausted its share; use the reserved final stage for a small
     // diagnostic instead of losing every otherwise-fitting design at that boundary.
-    if (!B) { const diagnostic = diagnosticMassing(layoutCtx, accessIssue); if (diagnostic) designs.push(diagnostic); }
+    if (!B) {
+      const diagnostic = diagnosticMassing(layoutCtx, accessIssue);
+      if (diagnostic) {
+        designs.push(diagnostic);
+        const gradeArea = Math.max(0, ...layoutCtx.section(0).map((r) => netArea([r])));
+        const envelopeArea = Math.max(0, ...layoutCtx.section(0).flatMap((r) => insetUniform(r, MARGIN_LOW_M)).map((r) => netArea([r])));
+        notes.push(`Small buildable envelope: after the plot tolerance, setbacks and height planes, the largest conservative low-rise footprint at grade is about ${Math.round(gradeArea)} m². After the generator's additional ${MARGIN_LOW_M} m design clearance, about ${Math.round(envelopeArea)} m² remains. The compact diagnostic uses the largest simple piece of that envelope; this is not proof that no compliant bespoke design exists.`);
+      }
+    }
     const A = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planA(layoutCtx, a, n, lv), 30, 2));
     if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
     check("A");
