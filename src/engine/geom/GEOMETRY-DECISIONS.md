@@ -259,3 +259,24 @@ Requested by rules and the director on 2026-12-06 for concept C. No mechanical s
   - **`rampZone: 'outside'`** (on hold for site A, which has no spare footprint):
     - The floor plates exclude the ramp zone, and each level is the plate ∪ its landings and return aisle. The ramp zone overlapping the plate is an error.
     - A 50 × 40 m plate with the zone beside it gives 73 stalls per floor.
+- **Performance pass (2026-12-06, late evening):**
+  - `layoutFor` no longer calls Clipper on the stall-row geometry. Aisles, stalls and columns are frame-aligned boxes, kept as a box list and tested exactly by an analytic strip scan (`freeIntervalsXFast` / `YFast`, `boxIsFree` in strips.ts).
+    - Clipper remains for the one free-region difference per orientation, and for the column-core overlap after a bbox prefilter.
+    - Parity with the Clipper scan is within 1e-4 m on more than 3000 bands of two irregular fixtures (strips.test.ts). Stall corners are identical to 7e-15 m on the 54 × 36 m benchmark.
+    - `fitRect` uses the same scan.
+  - The validator runs one batched Clipper test per check per level before its per-stall tests:
+    - each stall's area outside the level ≤ the stalls' combined area outside it;
+    - any pair's overlap ≤ Σ stall area − area of the union;
+    - each stall's overlap with obstacles ≤ the overlap of all stalls with all obstacles;
+    - each manoeuvre box ≤ all of them together, for both the box outside the aisles and the box on obstacles.
+
+    A batch within tolerance proves every per-stall check passes. Otherwise the per-stall tests run unchanged, with the same issues in the same order. This saves about 10%.
+  - **Timing, 54 × 36 m, 6 floors, edge core:**
+
+    | Run | Before | After |
+    |---|---|---|
+    | packStack, no grid | 1.4 s | 0.3 s |
+    | packStack, fixed grid | 55 ms | 35–45 ms |
+    | searchGridOrigin | 16 s | 1.0–1.3 s |
+
+    Same stalls (38/39 and 36/37 per floor). The independent Shapely recheck finds 0 issues on all 12 floors.

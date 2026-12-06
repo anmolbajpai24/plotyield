@@ -229,16 +229,48 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
     const sBoxes = stalls.map((s) => bbox(s.corners));
     const realObstacles = (obstaclesBy.get(ref) ?? []).map((o) => o.polygon.outer);
 
+    // Batched pre-checks (one Clipper call per test for the whole level). Each is a bound: when
+    // the batch total is within tolerance, every per-stall value is too, and the per-stall test
+    // is skipped; otherwise the per-stall tests run exactly as before (same issues, same order).
+    const rings = stalls.map((s) => s.corners as unknown as XY[]);
+    const allInside = outside(rings, [lv.polygon.outer], f) <= AREA_EPS_M2; // each stall's outside ⊆ the union's
+    // Σ area − area(∪) ≥ the overlap of any one pair (count ≥ 2 there).
+    const noOverlaps = rings.reduce((t, r) => t + Math.abs(netArea([r])), 0) - netArea(union(rings, f)) <= AREA_EPS_M2;
+    const allClear = overlap(rings, obstacles.map((o) => o.ring), f) <= AREA_EPS_M2;
+    const fronts: XY[][] = [];
+    for (const [i, st] of stalls.entries()) {
+      if (st.kind === 'mechanical' || (st.angle_deg !== 90 && st.angle_deg !== 0)) continue;
+      const rect = rectOf(rings[i]!);
+      const e = rect && entryOf(rings[i]!, rect, st.angle_deg);
+      if (e) fronts.push(frontBox(e.a, e.b, e.n, stallRequirement(st.angle_deg, L).aisle));
+    }
+    const frontsInAisles = fronts.length > 0 && outside(fronts, aisleUnion, f) <= AREA_EPS_M2;
+    const frontsClear = !realObstacles.length || (fronts.length > 0 && overlap(fronts, realObstacles, f) <= AREA_EPS_M2);
+    function entryOf(ring: XY[], rect: NonNullable<ReturnType<typeof rectOf>>, angle: number) {
+      const centre = lerp(ring[0]!, ring[2]!, 0.5);
+      const candidates = rect.sides.filter(([a, b]) => {
+        const l = len(sub(b, a));
+        return angle === 0 ? Math.abs(l - rect.l) <= 1e-6 * rect.l : Math.abs(l - rect.w) <= 1e-6 * rect.l;
+      });
+      for (const [a, b] of candidates) {
+        const n = outward(a, b, centre);
+        const probes = [0.02, 0.5, 0.98].map((t) => { const p = lerp(a, b, t); return [p[0] + n[0] * ENTRY_GAP_M, p[1] + n[1] * ENTRY_GAP_M] as XY; });
+        const hits = probes.map((p) => aisles.filter((ai) => pointInRing(p, ai.polygon.outer)).map((ai) => ai.id));
+        if (hits.every((h) => h.length)) return { served: new Set(hits.flat()), a, b, n };
+      }
+      return null;
+    }
+
     stalls.forEach((s, i) => {
       const ring = s.corners as unknown as XY[];
       // inside
-      if (outside([ring], [lv.polygon.outer], f) > AREA_EPS_M2) fail('stallsInsideLevels', `stall ${s.id} extends outside level ${ref}`);
+      if (!allInside && outside([ring], [lv.polygon.outer], f) > AREA_EPS_M2) fail('stallsInsideLevels', `stall ${s.id} extends outside level ${ref}`);
       // non-overlapping (pairs once)
-      for (let j = i + 1; j < stalls.length; j++)
+      if (!noOverlaps) for (let j = i + 1; j < stalls.length; j++)
         if (boxesMeet(sBoxes[i]!, sBoxes[j]!) && overlap([ring], [stalls[j]!.corners as unknown as XY[]], f) > AREA_EPS_M2)
           fail('stallsNonOverlapping', `stalls ${s.id} and ${stalls[j]!.id} overlap`);
       // clear of columns, cores, walls, aisles, ramps
-      obstacles.forEach((o, k) => {
+      if (!allClear) obstacles.forEach((o, k) => {
         if (boxesMeet(sBoxes[i]!, oBoxes[k]!) && overlap([ring], [o.ring], f) > AREA_EPS_M2)
           fail('stallsClearOfColumnsCoresObstacles', `stall ${s.id} overlaps ${o.what} ${o.id}`);
       });
@@ -250,19 +282,8 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
       if (rect.w + LEN_EPS_M < L.stallW || rect.l + LEN_EPS_M < req.length)
         fail('stallDimensionsOk', `stall ${s.id} is ${rect.w.toFixed(3)} × ${rect.l.toFixed(3)} m; needs ≥ ${L.stallW} × ${req.length} m at ${s.angle_deg}°`);
       // entry side: short sides (long sides for parallel stalls), lying on an aisle
-      const centre = lerp(ring[0]!, ring[2]!, 0.5);
-      const candidates = rect.sides.filter(([a, b]) => {
-        const l = len(sub(b, a));
-        return s.angle_deg === 0 ? Math.abs(l - rect.l) <= 1e-6 * rect.l : Math.abs(l - rect.w) <= 1e-6 * rect.l;
-      });
-      let served: Set<string> | null = null;
-      let entry: { a: XY; b: XY; n: XY } | null = null;
-      for (const [a, b] of candidates) {
-        const n = outward(a, b, centre);
-        const probes = [0.02, 0.5, 0.98].map((t) => { const p = lerp(a, b, t); return [p[0] + n[0] * ENTRY_GAP_M, p[1] + n[1] * ENTRY_GAP_M] as XY; });
-        const hits = probes.map((p) => aisles.filter((ai) => pointInRing(p, ai.polygon.outer)).map((ai) => ai.id));
-        if (hits.every((h) => h.length)) { served = new Set(hits.flat()); entry = { a, b, n }; break; }
-      }
+      const entry = entryOf(ring, rect, s.angle_deg);
+      const served = entry?.served ?? null;
       if (!served || !entry) { fail('everyStallReachesAisle', `stall ${s.id} has no entry side on an aisle`); return; }
       servedBy.set(s.id, served);
       // aisle width for this angle: declared, and physically clear in front of 90° and parallel stalls
@@ -273,8 +294,8 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
       }
       if (s.angle_deg === 90 || s.angle_deg === 0) {
         const box = frontBox(entry.a, entry.b, entry.n, req.aisle);
-        if (outside([box], aisleUnion, f) > AREA_EPS_M2) fail('aisleWidthsOk', `stall ${s.id}: the ${req.aisle} m manoeuvre space in front of it is not all aisle`);
-        else if (realObstacles.length && overlap([box], realObstacles, f) > AREA_EPS_M2) fail('aisleWidthsOk', `stall ${s.id}: an obstacle stands in its ${req.aisle} m manoeuvre space`);
+        if (!frontsInAisles && outside([box], aisleUnion, f) > AREA_EPS_M2) fail('aisleWidthsOk', `stall ${s.id}: the ${req.aisle} m manoeuvre space in front of it is not all aisle`);
+        else if (!frontsClear && realObstacles.length && overlap([box], realObstacles, f) > AREA_EPS_M2) fail('aisleWidthsOk', `stall ${s.id}: an obstacle stands in its ${req.aisle} m manoeuvre space`);
       }
     });
   }

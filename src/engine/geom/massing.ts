@@ -12,7 +12,7 @@
 import { difference, frameFor, intersection, netArea } from './clip';
 import type { EnvelopeSectioner } from './envelope';
 import type { XY } from './projection';
-import { bboxOf, freeIntervalsX, fromF, rectF, rotFor, toF } from './strips';
+import { bboxOf, freeIntervalsXFast, fromF, rectF, rotFor, toF } from './strips';
 import type { GeomError } from './validate';
 
 /** Area outside a container below this is Clipper grid noise (1 cm²). */
@@ -70,7 +70,6 @@ export function fitRect(region: readonly XY[][], o: FitRectOptions): FitRect | n
   for (const deg of o.anglesDeg ?? edgeAngles(region)) {
     const rot = rotFor((deg * Math.PI) / 180, origin);
     const regF = region.map((r) => r.map((p) => toF(rot, p)));
-    const f = frameFor(regF[0]!);
     const bb = bboxOf(regF);
     const nearF = o.near ? toF(rot, o.near) : null;
     const ys = new Set<number>();
@@ -79,7 +78,7 @@ export function fitRect(region: readonly XY[][], o: FitRectOptions): FitRect | n
     if (nearF) ys.add(Math.min(Math.max(nearF[1] - o.depth_m / 2, bb.y0), bb.y1 - o.depth_m));
     for (const y0 of ys) {
       if (y0 < bb.y0 - 1e-9) continue;
-      for (const [a, b] of freeIntervalsX(regF, f, y0, y0 + o.depth_m, bb.x0 - 1, bb.x1 + 1)) {
+      for (const [a, b] of freeIntervalsXFast(regF, y0, y0 + o.depth_m, bb.x0 - 1, bb.x1 + 1)) {
         const L = Math.min(b - a, maxL);
         if (L + 1e-9 < o.minLength_m) continue;
         const cx = nearF ? Math.min(Math.max(nearF[0], a + L / 2), b - L / 2) : (a + b) / 2;

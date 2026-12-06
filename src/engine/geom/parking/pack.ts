@@ -15,7 +15,7 @@
  */
 import type { LayoutValidation, ParkingAisle, ParkingLayout, ParkingObstacle, ParkingRamp, ParkingStall, Vec2 } from '../../../contracts/engine';
 import { difference, frameFor, intersection, netArea, type Frame } from '../clip';
-import { bboxOf, freeIntervalsX, freeIntervalsY, fromF, rectF, toF, type Interval, type Rot } from '../strips';
+import { bboxOf, boxIsFree, boxOf, freeIntervalsXFast, freeIntervalsYFast, fromF, rectF, toF, type Box, type Interval, type Rot } from '../strips';
 import type { XY } from '../projection';
 import { COUNT_ONLY } from './countOnly';
 import { validateParkingLayout, type ParkingEntrance, type ParkingLevel, type ParkingLimits } from './validate';
@@ -111,12 +111,12 @@ function layoutFor(
   let spineX: number, spineY: Interval;
   if (mode.kind === 'spineAtAccess') {
     spineX = mode.shift;
-    const ys = freeIntervalsY(freeF, f, spineX - half, spineX + half, -1, bboxF.y1 + 1).find(([a, b]) => a <= 0.05 && b > 0.05);
+    const ys = freeIntervalsYFast(freeF, spineX - half, spineX + half, -1, bboxF.y1 + 1).find(([a, b]) => a <= 0.05 && b > 0.05);
     if (!ys) return null;
     spineY = [Math.max(ys[0], 0), ys[1]];
   } else {
     spineX = mode.spineX;
-    const ys = freeIntervalsY(freeF, f, spineX - half, spineX + half, bboxF.y0 - 1, bboxF.y1 + 1).find(([a, b]) => a <= offset - half + EPS && b >= offset + half - EPS);
+    const ys = freeIntervalsYFast(freeF, spineX - half, spineX + half, bboxF.y0 - 1, bboxF.y1 + 1).find(([a, b]) => a <= offset - half + EPS && b >= offset + half - EPS);
     if (!ys) return null;
     spineY = ys;
   }
@@ -127,21 +127,24 @@ function layoutFor(
   for (let k = kMin; k <= kMax; k++) {
     const yc = offset + k * period, y0 = yc - half, y1 = yc + half;
     if (y0 < spineY[0] - EPS || y1 > spineY[1] + EPS) continue; // must meet the spine over its full width
-    const iv = freeIntervalsX(freeF, f, y0, y1, bboxF.x0 - 1, bboxF.x1 + 1).find(([a, b]) => a <= spineX - half + EPS && b >= spineX + half - EPS);
+    const iv = freeIntervalsXFast(freeF, y0, y1, bboxF.x0 - 1, bboxF.x1 + 1).find(([a, b]) => a <= spineX - half + EPS && b >= spineX + half - EPS);
     if (!iv) continue;
     bands.push({ y0, y1, x: iv });
     aisles.push({ ring: rectF(iv[0], y0, iv[1], y1), width: A });
   }
   if (bands.length === 0 && mode.kind === 'bayAtAccess') return null;
-  // Space left for stalls: free minus every aisle.
-  const stallFree = difference(freeF, aisles.map((a) => a.ring), f);
+  // Space left for stalls: free minus every aisle. Aisles, stalls and columns are frame-aligned
+  // boxes, so they are kept as a box list and tested exactly by the strip scan (no Clipper).
+  const aisleBoxes: Box[] = aisles.map((a) => boxOf(a.ring));
+  const overlaps = (p: Box, q: Box) => Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) > 1e-6 && Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) > 1e-6;
+  const coreBoxes = coreF.map((r) => ({ r, b: boxOf(r) }));
   const pitch = cols ? cols.perBay * W + cols.size : W;
   const gap = cols ? cols.size : 0;
   const gx = grid ? grid.gx : bboxF.x0;
   const stalls: XY[][] = [];
   const backLines = new Map<number, Interval[]>(); // y of a back line -> x ranges of stalls touching it
   const addRow = (ya: number, yb: number, front: Interval, back: number) => {
-    const ivs = freeIntervalsX(stallFree, f, ya, yb, front[0], front[1]);
+    const ivs = freeIntervalsXFast(freeF, ya, yb, front[0], front[1], aisleBoxes);
     const j0 = Math.floor((front[0] - gx) / pitch) - 1, j1 = Math.ceil((front[1] - gx) / pitch) + 1;
     for (let j = j0; j <= j1; j++) {
       const per = cols ? cols.perBay : 1;
@@ -170,9 +173,10 @@ function layoutFor(
     for (let j = jMin; j <= jMax; j++) for (let m = mMin; m <= mMax; m++) {
       const cx = gx + j * pitch, cy = grid.oy + m * period;
       const sq = rectF(cx, cy - s / 2, cx + s, cy + s / 2);
-      if (netArea(difference([sq], [levelF], f)) > 1e-6) continue; // at or beyond the edge: carried by the perimeter
-      if (coreF.length && netArea(intersection([sq], coreF, f)) > 1e-6) continue; // carried by the core
-      const clash = netArea(difference([sq], stallFree, f)) > 1e-6 || stalls.some((st) => netArea(intersection([sq], [st], f)) > 1e-6);
+      const sb = boxOf(sq);
+      if (!boxIsFree([levelF], sb)) continue; // at or beyond the edge: carried by the perimeter
+      if (coreBoxes.some((c) => overlaps(c.b, sb) && netArea(intersection([sq], [c.r], f)) > 1e-6)) continue; // carried by the core
+      const clash = !boxIsFree(freeF, sb, aisleBoxes) || stalls.some((st) => overlaps(boxOf(st), sb));
       if (clash) conflicts.push([cx + s / 2, cy]);
       else columns.push(sq);
     }
@@ -187,13 +191,13 @@ function layoutFor(
         const near = xs.some(([a, b]) => Math.abs(a - (cx + s)) < 1e-6 || Math.abs(b - cx) < 1e-6);
         if (!near) continue;
         const sq = rectF(cx, yb - s / 2, cx + s, yb + s / 2);
-        if (netArea(difference([sq], stallFree, f)) <= 1e-6) columns.push(sq);
+        if (boxIsFree(freeF, boxOf(sq), aisleBoxes)) columns.push(sq);
       }
     }
   }
   // Stall rows along both sides of the spine and of pre-placed aisles (ramp landings, return
   // aisles), where they are frame-aligned rectangles at least one aisle wide.
-  let free2 = difference(stallFree, [...stalls, ...columns], f);
+  const taken: Box[] = [...aisleBoxes, ...stalls.map(boxOf), ...columns.map(boxOf)];
   const isRect = (r: XY[]) => { const bb = bboxOf([r]); return Math.abs(Math.abs(netArea([r])) - (bb.x1 - bb.x0) * (bb.y1 - bb.y0)) < 1e-4 ? bb : null; };
   for (const ring of [aisles[0]!.ring, ...preF]) {
     const bb = isRect(ring);
@@ -201,13 +205,13 @@ function layoutFor(
     const vertical = bb.y1 - bb.y0 >= bb.x1 - bb.x0;
     const rows: [number, number][] = vertical ? [[bb.x0 - D, bb.x0], [bb.x1, bb.x1 + D]] : [[bb.y0 - D, bb.y0], [bb.y1, bb.y1 + D]];
     for (const [r0, r1] of rows) {
-      const ivs = vertical ? freeIntervalsY(free2, f, r0, r1, bb.y0, bb.y1) : freeIntervalsX(free2, f, r0, r1, bb.x0, bb.x1);
+      const ivs = vertical ? freeIntervalsYFast(freeF, r0, r1, bb.y0, bb.y1, taken) : freeIntervalsXFast(freeF, r0, r1, bb.x0, bb.x1, taken);
       const added: XY[][] = [];
       for (const [a, b] of ivs) for (let k = 0; a + (k + 1) * W <= b + EPS; k++) {
         const t0 = a + k * W, t1 = t0 + W;
         added.push(vertical ? rectF(r0, t0, r1, t1) : rectF(t0, r0, t1, r1));
       }
-      if (added.length) { stalls.push(...added); free2 = difference(free2, added, f); }
+      if (added.length) { stalls.push(...added); taken.push(...added.map(boxOf)); }
     }
   }
   return { orientationDeg, rot, stalls, aisles, columns, conflicts };
