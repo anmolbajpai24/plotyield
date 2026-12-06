@@ -41,15 +41,19 @@ export interface ViewerStats {
 }
 
 const STATUS_COLOUR: Record<Status, number> = { Pass: 0x2f8f5b, Conditional: 0xd08a00, Unknown: 0x7d8796, Fail: 0xc0392b };
+// The selected design is the hero: warm whites and sand, against faded grey neighbours.
 const USE_COLOUR: Record<string, number> = {
-  residential: 0xf4f0e8,
-  parking: 0xa9b3bf,
-  retail: 0xe6d2ad,
-  amenity: 0xe6d2ad,
-  lobby: 0xe6d2ad,
-  'roof-structure': 0x8a94a1,
+  residential: 0xfff7ea,
+  parking: 0xe9d3ae,
+  retail: 0xf0b97a,
+  amenity: 0xf0b97a,
+  lobby: 0xf0b97a,
+  'roof-structure': 0xd59a5c,
 };
-const DEFAULT_USE_COLOUR = 0xeae5dc;
+const DEFAULT_USE_COLOUR = 0xfaecd6;
+const FLOOR_LINE_COLOUR = 0x9a6b3c;
+const CONTEXT_COLOUR = 0xd3cdc3;
+const CONTEXT_FADED_OPACITY = 0.45;
 
 /** Contract frame (x east, y north, z up) to three.js (x east, y up, z south). */
 const v3 = (p: XY, h: number) => new THREE.Vector3(p[0], h, -p[1]);
@@ -138,6 +142,9 @@ export class ViewerEngine {
   private siteGroup = new THREE.Group();
   private envelopeGroup = new THREE.Group();
   private designNodes: DesignNode[] = [];
+  private contextMaterial: THREE.MeshStandardMaterial | null = null;
+  private envelopeShell: THREE.Mesh | null = null;
+  private envelopeEdges: THREE.LineSegments | null = null;
   private model: SceneModel | null = null;
   private context: ContextData = { buildings: [], roads: [], notes: [] };
   private opts: ViewerOptions;
@@ -201,12 +208,14 @@ export class ViewerEngine {
     this.context = ctx;
     disposeGroup(this.contextGroup);
     disposeGroup(this.roadGroup);
+    this.contextMaterial = null;
     const existing = ctx.buildings.filter((b) => !b.onPlot);
     const onPlot = ctx.buildings.filter((b) => b.onPlot);
     const mk = (list: typeof existing) => merged(list.map((b) => prismGeometry({ outer: b.outer, holes: [], base: 0, top: b.height_m })));
     const g = mk(existing);
     if (g) {
-      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xd3cdc3, roughness: 0.92 }));
+      this.contextMaterial = new THREE.MeshStandardMaterial({ color: CONTEXT_COLOUR, roughness: 0.92 });
+      const mesh = new THREE.Mesh(g, this.contextMaterial);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.contextGroup.add(mesh);
@@ -229,6 +238,8 @@ export class ViewerEngine {
     this.model = model;
     disposeGroup(this.siteGroup);
     disposeGroup(this.envelopeGroup);
+    this.envelopeShell = null;
+    this.envelopeEdges = null;
     for (const n of this.designNodes) { disposeGroup(n.group); this.scene.remove(n.group); n.label.remove(); }
     this.designNodes = [];
 
@@ -252,8 +263,10 @@ export class ViewerEngine {
         const colour = STATUS_COLOUR[model.envelope.status];
         const shell = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
         shell.renderOrder = 2;
-        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: 0.3 }));
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: 0.3, depthWrite: false }));
         edges.renderOrder = 3;
+        this.envelopeShell = shell;
+        this.envelopeEdges = edges;
         this.envelopeGroup.add(shell, edges);
       }
     }
@@ -280,14 +293,14 @@ export class ViewerEngine {
     for (const [colour, geoms] of byUse) {
       const g = merged(geoms);
       if (!g) continue;
-      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: colour, roughness: 0.6, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.12, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       group.add(mesh);
     }
     // Floor lines: the slab edge at the top of every plate, plus the ground-floor outline.
     const rings = d.plates.flatMap((p) => [{ ring: p.outer, z: p.top }, ...(p.base <= 0.01 ? [{ ring: p.outer, z: 0.02 }] : [])]);
-    group.add(new THREE.LineSegments(ringSegments(rings), new THREE.LineBasicMaterial({ color: 0x4d5764 })));
+    group.add(new THREE.LineSegments(ringSegments(rings), new THREE.LineBasicMaterial({ color: FLOOR_LINE_COLOUR })));
     this.scene.add(group);
 
     const label = document.createElement('div');
@@ -409,6 +422,7 @@ export class ViewerEngine {
     const h = this.renderer.domElement.clientHeight || this.host.clientHeight;
     const [a, b] = this.shown();
     const panes: { node: DesignNode | null; x: number; width: number }[] = this.opts.compare && b ? [{ node: a, x: 0, width: w / 2 }, { node: b, x: w / 2, width: w / 2 }] : [{ node: a, x: 0, width: w }];
+    this.emphasise(panes.some((p) => p.node));
     this.renderer.setScissorTest(panes.length > 1);
     let triangles = 0;
     for (const n of this.designNodes) n.label.style.display = 'none';
@@ -428,6 +442,17 @@ export class ViewerEngine {
     this.triangles = triangles;
   }
   private triangles = 0;
+
+  /** With a design on screen: neighbours fade and the envelope becomes a light outline. */
+  private emphasise(hasDesign: boolean) {
+    if (this.contextMaterial) {
+      if (this.contextMaterial.transparent !== hasDesign) this.contextMaterial.needsUpdate = true;
+      this.contextMaterial.transparent = hasDesign;
+      this.contextMaterial.opacity = hasDesign ? CONTEXT_FADED_OPACITY : 1;
+    }
+    if (this.envelopeShell) this.envelopeShell.visible = !hasDesign;
+    if (this.envelopeEdges) (this.envelopeEdges.material as THREE.LineBasicMaterial).opacity = hasDesign ? 0.22 : 0.3;
+  }
 
   private placeLabel(n: DesignNode, x: number, width: number, h: number) {
     const v = n.labelPos.clone().project(this.camera);
