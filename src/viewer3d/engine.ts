@@ -50,6 +50,7 @@ export interface ViewerStats {
   envelopeVisible: boolean;
   cameraDistance_m: number;
   cameraMoving: boolean;
+  designHeights: { id: string; drawn_m: number; checked_m: number }[];
   sun: SunPosition;
   imagery: 'none' | 'loading' | 'ready' | 'failed';
 }
@@ -87,19 +88,6 @@ function prismGeometry(pr: Prism, storey = pr.top - pr.base): THREE.BufferGeomet
   for (let i = 0; i < n.count; i++) if (Math.abs(n.getZ(i)) > 0.9) uv.setXY(i, 0.5, capV);
   g.rotateX(-Math.PI / 2);
   g.translate(0, pr.base, 0);
-  return g;
-}
-
-/** Thin vertical walls standing on a ring (a roof parapet). */
-function parapet(ring: XY[], z: number, h: number): THREE.BufferGeometry {
-  const pos: number[] = [];
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
-    pos.push(a[0], z, -a[1], b[0], z, -b[1], b[0], z + h, -b[1], a[0], z, -a[1], b[0], z + h, -b[1], a[0], z + h, -a[1]);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
   return g;
 }
 
@@ -397,16 +385,7 @@ export class ViewerEngine {
       mesh.receiveShadow = true;
       group.add(mesh);
     }
-    // Parapets on every roof: plates with nothing standing on them.
-    const roofs = d.plates.filter((p) => p.use !== 'roof-structure' && !d.plates.some((q) => q !== p && Math.abs(q.base - p.top) < 0.05));
-    if (roofs.length) {
-      const pg = merged(roofs.map((p) => parapet(p.outer, p.top, 1.1)));
-      if (pg) {
-        const wall = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: 0xf7f1e6, roughness: 0.8, side: THREE.DoubleSide }));
-        wall.castShadow = true;
-        group.add(wall);
-      }
-    }
+    // Draw only evaluated plates: decorative parapets would add unchecked height and shadows.
     // Floor lines: the slab edge at the top of every plate, plus the ground-floor outline.
     const rings = d.plates.flatMap((p) => [{ ring: p.outer, z: p.top }, ...(p.base <= 0.01 ? [{ ring: p.outer, z: 0.02 }] : [])]);
     group.add(new THREE.LineSegments(ringSegments(rings), new THREE.LineBasicMaterial({ color: FLOOR_LINE_COLOUR, transparent: true, opacity: 0.55 })));
@@ -692,6 +671,7 @@ export class ViewerEngine {
       envelopeVisible: this.envelopeGroup.visible,
       cameraDistance_m: this.camera.position.distanceTo(this.controls.target),
       cameraMoving: !!this.flight || this.interacting,
+      designHeights: this.designNodes.map((n) => ({ id: n.design.id, drawn_m: new THREE.Box3().setFromObject(n.group).max.y, checked_m: n.design.topHeight_m })),
       sun: this.sunPos,
       imagery: this.imagery,
     };
