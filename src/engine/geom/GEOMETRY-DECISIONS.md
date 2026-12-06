@@ -344,3 +344,19 @@ Requested by rules and the director on 2026-12-06 for concept C. No mechanical s
   - Candidates B and C fixtures are copied unchanged from public/data/candidates.json (sha256 08b8688f…, commit b886f9b).
   - Speed: a 2000-corner ring takes under 0.2 s per bound.
   - The fuzz test checks the bound properties for every valid hostile plot.
+
+## G-13 Setback zone by erosion; ring checks with box prefilters (requested by rules, 2026-12-06)
+
+- **Problem:** `zones.setbackZone` unioned one round strip per edge. At 2000 corners a single call took about 80 s (rules' profile of generateConcepts on circles), and 4 s of 6.6 s at 600 corners.
+- **Fast path (when every setback is > 0):** with dMin = the smallest edge setback,
+  - plot minus the union of round strips of radius dMin is the erosion of the plot by a disk of radius dMin. It is computed as one Clipper inflate of −(dMin + GRID_GROW_M) with round joins.
+  - An eroded boundary has arcs only at reflex corners; there Clipper's chords sag inward, so a disc of radius dMin + DISC_GROW_M is cut out at each reflex corner (the same conservative growth the strips path uses).
+  - Edges with a setback above dMin still cut their own strip (`edgeStrips` at the extra distance), exactly as before.
+  - `dropFlatClusters` then removes a vertex only when it has a neighbour within 1 mm and lies within 1 µm of the segment joining its neighbours (arc steps at tangent points). The boundary moves by under 1 µm; without it near-collinear fuzz plots gave DUPLICATE_VERTEX pieces.
+  - Setbacks of 0 on any edge keep the original strips path unchanged.
+- **Unchanged results:** the zones tests against Shapely pass at their existing tolerances. All 248 geometry tests, the fuzz suite and the full repo suite (442 tests) pass. Site A's generated parking layouts (3 concepts, 496 stalls) are byte-identical to HEAD.
+- **ringProblems prefilter:** duplicate-vertex pairs are skipped when their coordinates differ by more than the tolerance in x or y. Edge pairs are skipped when their bounding boxes, grown by the tolerance, are apart. Both tests are exact (with a 1e-9 relative guard), so the same problems are reported in the same order.
+- **Timings (this machine, single run):**
+  - computeEnvelope on a circle: n = 200 0.15 s, n = 600 0.38 s, n = 2000 2.7 s (was about 36–80 s).
+  - plotBounds at 2000 corners about 0.1 s per bound.
+  - ringProblems: 20 ms at 2000 vertices, 140 ms at 4000.

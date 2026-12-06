@@ -124,17 +124,68 @@ function edgeStrips(ring: readonly XY[], distances: readonly EdgeDistance[], f: 
 const copyRing = (ring: readonly XY[]): Ring => ring.map(([x, y]) => [x, y] as XY);
 
 /**
+ * The erosion's round join at a near-collinear plot corner leaves two tangent points well under
+ * 1 mm apart (a plot ring would fail the 1 mm simplicity test with them). Drop such a vertex only
+ * when that moves the boundary by under 1 µm, which the 2 µm grid growth already covers, so the
+ * zone stays conservative; a genuine small feature is kept.
+ */
+function dropFlatClusters(p: PathD): PathD {
+  let q = p;
+  for (let changed = true; changed && q.length > 3; ) {
+    changed = false;
+    for (let i = 0; i < q.length && q.length > 3; i++) {
+      const a = q[(i - 1 + q.length) % q.length]!, v = q[i]!, c = q[(i + 1) % q.length]!;
+      if (Math.hypot(v.x - a.x, v.y - a.y) >= 1e-3 && Math.hypot(c.x - v.x, c.y - v.y) >= 1e-3) continue;
+      if (segDistD(v, a, c) >= 1e-6) continue;
+      q = [...q.slice(0, i), ...q.slice(i + 1)];
+      changed = true;
+      i--;
+    }
+  }
+  return q;
+}
+
+/**
  * The part of the plot at least `distanceM` (Euclidean) from each listed edge. Several entries
  * for one edge are allowed; the largest governs (the strips are unioned). Unlisted edges impose
  * nothing. Result may be several pieces, or none if nothing is left.
  */
 export function setbackZone(ring: readonly XY[], distances: readonly EdgeDistance[]): ZoneResult {
   const f = frameOf(ring);
-  const strips = edgeStrips(ring, distances, f);
+  const n = ring.length;
+  const d = new Array<number>(n).fill(0);
+  for (const { edgeIndex, distanceM } of distances) {
+    if (!Number.isInteger(edgeIndex) || edgeIndex < 0 || edgeIndex >= n) throw new RangeError(`edge ${edgeIndex} does not exist on a ${n}-corner plot`);
+    if (!(distanceM >= 0) || !Number.isFinite(distanceM)) throw new RangeError(`edge ${edgeIndex}: distance must be a finite number ≥ 0`);
+    d[edgeIndex] = Math.max(d[edgeIndex]!, distanceM);
+  }
+  const dMin = Math.min(...d);
   const plot = [toPath(ring, f)];
-  if (!strips.length) return { ok: true, pieces: [copyRing(ring)] };
-  const cut = unionD(strips, [], FillRule.NonZero, PRECISION_DECIMALS);
-  return piecesOrError(differenceD(plot, cut, FillRule.NonZero, PRECISION_DECIMALS), f, 'The setback zone');
+  if (dMin <= 0) {
+    const strips = edgeStrips(ring, distances, f);
+    if (!strips.length) return { ok: true, pieces: [copyRing(ring)] };
+    const cut = unionD(strips, [], FillRule.NonZero, PRECISION_DECIMALS);
+    return piecesOrError(differenceD(plot, cut, FillRule.NonZero, PRECISION_DECIMALS), f, 'The setback zone');
+  }
+  // Every edge has a setback: the plot minus every edge's round strip at dMin IS the erosion of
+  // the plot by a disc of radius dMin: one Clipper offset instead of n strips (seconds to
+  // minutes on large plots). Grown like the strips: straight parts by the 1 µm grid; the arcs
+  // (only around reflex corners) are made conservative by subtracting the same grown corner
+  // disc the strips use. Only edges set back further than dMin need their own strips.
+  const P0 = plot[0]!;
+  const ccw = pathArea2(P0) > 0;
+  const base = inflatePathsD([ccw ? P0 : [...P0].reverse()], -(dMin + GRID_GROW_M), JoinType.Round, EndType.Polygon, 2, PRECISION_DECIMALS, ARC_TOLERANCE_M);
+  if (!base.length) return { ok: true, pieces: [] };
+  const cutters: PathsD = [];
+  for (let i = 0; i < n; i++) {
+    const a = P0[(i - 1 + n) % n]!, v = P0[i]!, c = P0[(i + 1) % n]!;
+    const turn = (v.x - a.x) * (c.y - v.y) - (v.y - a.y) * (c.x - v.x);
+    if (ccw ? turn < 0 : turn > 0) cutters.push(...inflatePathsD([[v]], dMin + DISC_GROW_M, JoinType.Round, EndType.Round, 2, PRECISION_DECIMALS, ARC_TOLERANCE_M));
+  }
+  const extra = d.flatMap((x, edgeIndex) => (x > dMin ? [{ edgeIndex, distanceM: x }] : []));
+  if (extra.length) cutters.push(...edgeStrips(ring, extra, f));
+  const out = cutters.length ? differenceD(base, unionD(cutters, [], FillRule.NonZero, PRECISION_DECIMALS), FillRule.NonZero, PRECISION_DECIMALS) : base;
+  return piecesOrError(out.map(dropFlatClusters), f, 'The setback zone');
 }
 
 /** Same distance from every edge. */

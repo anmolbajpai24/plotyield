@@ -166,10 +166,14 @@ export function ringProblems(P: readonly (readonly [number, number])[], tol: num
   const nv = P.length;
   const pt = (i: number) => P[((i % nv) + nv) % nv]!;
 
+  // Exact prefilters (same results, same order): two points further apart than tol on either
+  // axis are not within tol; two edges whose boxes, grown by tol, are apart neither cross nor
+  // come within tol. Keeps large rings (bounds, 2000 corners) from O(n²) distance work.
+  const m = tol * (1 + 1e-9) + 1e-12;
   // Duplicate vertices (consecutive = zero-length edge; non-consecutive = ring touches itself).
   for (let i = 0; i < nv; i++)
     for (let j = i + 1; j < nv; j++)
-      if (dist(pt(i), pt(j)) <= tol) {
+      if (Math.abs(P[i]![0] - P[j]![0]) <= m && Math.abs(P[i]![1] - P[j]![1]) <= m && dist(pt(i), pt(j)) <= tol) {
         const consecutive = j === i + 1 || (i === 0 && j === nv - 1);
         errors.push({
           code: 'DUPLICATE_VERTEX',
@@ -197,9 +201,16 @@ export function ringProblems(P: readonly (readonly [number, number])[], tol: num
   }
 
   // Non-adjacent edges: crossing, or touching within tolerance.
+  const bx0 = new Float64Array(nv), by0 = new Float64Array(nv), bx1 = new Float64Array(nv), by1 = new Float64Array(nv);
+  for (let i = 0; i < nv; i++) {
+    const a = pt(i), b = pt(i + 1);
+    bx0[i] = Math.min(a[0], b[0]) - m; bx1[i] = Math.max(a[0], b[0]) + m;
+    by0[i] = Math.min(a[1], b[1]) - m; by1[i] = Math.max(a[1], b[1]) + m;
+  }
   for (let i = 0; i < nv; i++)
     for (let j = i + 1; j < nv; j++) {
       if (j === i + 1 || (i === 0 && j === nv - 1)) continue; // adjacent: share a vertex
+      if (bx0[j]! > bx1[i]! || bx0[i]! > bx1[j]! || by0[j]! > by1[i]! || by0[i]! > by1[j]!) continue;
       const a = pt(i), b = pt(i + 1), c = pt(j), d = pt(j + 1);
       if (properCross(a, b, c, d)) {
         const x = crossPoint(a, b, c, d);
