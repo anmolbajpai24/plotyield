@@ -211,6 +211,7 @@ export function MapView({ className }: MapViewProps) {
       pitch: 40,
       maxPitch: 75,
       attributionControl: false,
+      cooperativeGestures: true,
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');

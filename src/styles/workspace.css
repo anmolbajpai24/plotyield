@@ -338,6 +338,9 @@ summary:focus-visible,
 .workspace .result-bar > div:first-child { min-width: 0; }
 .workspace .result-bar strong { max-width: 100%; }
 .workspace .x-ui { font-family: 'Jost', 'Noto Sans Thai', system-ui, sans-serif; }
+.workspace .maplibregl-popup-content { font-size: 14px; line-height: 1.5; padding: 10px 12px; }
+.workspace .v3d--explore .v3d-label strong { font-size: 13px; }
+.workspace .maplibregl-cooperative-gesture-screen { font: 14px/1.5 'Noto Sans Thai', sans-serif; }
 @media (max-width: 760px) {
   .workspace .workspace-mode button { font-size: 9px; padding: 5px 7px; }
 }

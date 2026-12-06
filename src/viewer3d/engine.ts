@@ -45,6 +45,10 @@ export interface ViewerStats {
   triangles: number;
   lastRenderMs: number;
   frames: number;
+  contextVisible: boolean;
+  roadsVisible: boolean;
+  envelopeVisible: boolean;
+  cameraDistance_m: number;
   sun: SunPosition;
   imagery: 'none' | 'loading' | 'ready' | 'failed';
 }
@@ -176,6 +180,9 @@ export class ViewerEngine {
   private glowMaterials: THREE.MeshStandardMaterial[] = [];
   private flight: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; start: number; orbitAfter: boolean } | null = null;
   private interacting = false;
+  // Plain wheel gestures belong to the page; Ctrl/Cmd+wheel explicitly zooms the scene.
+  private wheelIntent = (e: WheelEvent) => { this.controls.enableZoom = e.ctrlKey || e.metaKey; };
+  private pointerIntent = () => { this.controls.enableZoom = true; };
   private settleUntil = 0;
   private contextGroup = new THREE.Group();
   private roadGroup = new THREE.Group();
@@ -229,6 +236,8 @@ export class ViewerEngine {
     this.scene.add(ground, this.roadGroup, this.contextGroup, this.siteGroup, this.envelopeGroup);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.renderer.domElement.addEventListener('wheel', this.wheelIntent, { capture: true, passive: true });
+    this.renderer.domElement.addEventListener('pointerdown', this.pointerIntent, true);
     // Street view looks up at the building from eye height, so the camera may sit below its
     // target; the ground is enforced by keeping the camera at least 1.2 m up instead.
     this.controls.maxPolarAngle = Math.PI * 0.92;
@@ -677,6 +686,10 @@ export class ViewerEngine {
       triangles: this.triangles,
       lastRenderMs: this.lastRenderMs,
       frames: this.frames,
+      contextVisible: this.contextGroup.visible,
+      roadsVisible: this.roadGroup.visible,
+      envelopeVisible: this.envelopeGroup.visible,
+      cameraDistance_m: this.camera.position.distanceTo(this.controls.target),
       sun: this.sunPos,
       imagery: this.imagery,
     };
@@ -688,6 +701,8 @@ export class ViewerEngine {
     this.renderer.setAnimationLoop(null);
     this.resizeObs.disconnect();
     this.controls.dispose();
+    this.renderer.domElement.removeEventListener('wheel', this.wheelIntent, true);
+    this.renderer.domElement.removeEventListener('pointerdown', this.pointerIntent, true);
     for (const n of this.designNodes) { disposeGroup(n.group); n.label.remove(); }
     disposeGroup(this.scene);
     this.renderer.dispose();
