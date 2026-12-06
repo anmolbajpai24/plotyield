@@ -54,6 +54,7 @@ const DEFAULT_USE_COLOUR = 0xfaecd6;
 const FLOOR_LINE_COLOUR = 0x9a6b3c;
 const CONTEXT_COLOUR = 0xd3cdc3;
 const CONTEXT_FADED_OPACITY = 0.45;
+const MIN_EYE_M = 1.2;
 
 /** Contract frame (x east, y north, z up) to three.js (x east, y up, z south). */
 const v3 = (p: XY, h: number) => new THREE.Vector3(p[0], h, -p[1]);
@@ -180,10 +181,15 @@ export class ViewerEngine {
     this.scene.add(ground, this.roadGroup, this.contextGroup, this.siteGroup, this.envelopeGroup);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.01;
+    // Street view looks up at the building from eye height, so the camera may sit below its
+    // target; the ground is enforced by keeping the camera at least 1.2 m up instead.
+    this.controls.maxPolarAngle = Math.PI * 0.92;
     this.controls.minDistance = 3;
     this.controls.maxDistance = 3000;
-    this.controls.addEventListener('change', () => this.requestRender());
+    this.controls.addEventListener('change', () => {
+      if (this.camera.position.y < MIN_EYE_M) this.camera.position.y = MIN_EYE_M;
+      this.requestRender();
+    });
     this.controls.addEventListener('start', () => {
       if (this.opts.view === 'orbit') this.controls.autoRotate = false;
     });
