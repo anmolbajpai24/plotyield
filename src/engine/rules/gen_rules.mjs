@@ -197,8 +197,8 @@ const rules = [
     { inputs: ["site.roads[].width", "site.roads[].continuity", "site.roads[].plotEdgeIndices", "site.plot", "design.plates"], approximateInputs: ["plot", "roads.*.width", "roads.*.continuity"], areaMeasures: ["bcaFloorArea"] }),
   R("R14", "Fire-access road and appliance bays", "high-rise",
     "A road with traffic surface ≥ 6 m wide, uncovered, all round the building for fire appliances (may lie in setback zones). Also a fire-appliance standing bay ≥ 3 × 10 m (open, not under a link bridge) and an ambulance bay ≥ 2.40 × 7 m with ≥ 2.85 m clearance within 60 m walk of the fire lift/exit.", "when R12 high-rise or extra-large",
-    { roadWidth: p(6, "m", mr33("cl. 3")), fireBayW: p(3, "m", mr33("cl. 29/1(1)")), fireBayL: p(10, "m", mr33("cl. 29/1(1)")), ambulanceW: p(2.4, "m", mr33("cl. 29/1(2)")), ambulanceL: p(7, "m", mr33("cl. 29/1(2)")), ambulanceClear: p(2.85, "m", mr33("cl. 29/1(2)")) },
-    { inputs: ["design.fireRoute", "design.plates", "design.basements"], approximateInputs: ["plot"], notes: ["Appliance and ambulance bays have no DesignInput field in contract v1: until a later version adds one, that part reports Unknown and the rule cannot Pass."] }),
+    { roadWidth: p(6, "m", mr33("cl. 3")), fireBayW: p(3, "m", mr33("cl. 29/1(1)")), fireBayL: p(10, "m", mr33("cl. 29/1(1)")), ambulanceW: p(2.4, "m", mr33("cl. 29/1(2)")), ambulanceL: p(7, "m", mr33("cl. 29/1(2)")), ambulanceClear: p(2.85, "m", mr33("cl. 29/1(2)")), ambulanceWalkMax: p(60, "m", mr33("cl. 29/1(2)")) },
+    { inputs: ["design.fireRoute", "design.plates", "design.basements", "design.fireAccess"], approximateInputs: ["plot"], notes: ["Bays come from DesignInput.fireAccess (contract v2); absent -> Unknown. Bays must be rectangles; a non-rectangular bay is Unknown, not measured.", "The ambulance walking distance is design-declared, not measured by the engine."] }),
   R("R15", "Comprehensive-plan general road-width conditions", "zoning",
     "Any general plan clause tying building size/type to fronting road width.", "always",
     { y10Clause17: p("No road-width condition for multi-family residential in cl. 17", undefined, conf("cl. 17")),
@@ -239,7 +239,7 @@ const rules = [
   R("R23", "Vehicle entrance location", "parking",
     "Entrance centreline not at a junction and ≥ 20 m from the start of a public junction's curve; ≥ 50 m from the foot of a bridge ramp; car parks with ≥ 15 spaces connect to a public way ≥ 6 m wide continuing to a wider road.", "when parking layout present",
     { fromJunction: p(20, "m", bylaw("cl. 89; MR7 cl. 8(1)")), fromBridgeRamp: p(50, "m", bylaw("cl. 91; MR7 cl. 8(2)")), accessRoadMin: p(6, "m", bylaw("cl. 90")), accessRoadTrigger: p(15, "count", bylaw("cl. 90")) },
-    { inputs: ["design.parking.ramps", "site.roads"], approximateInputs: ["plot", "roads.*.width"], notes: ["Junction and bridge-ramp positions have no SiteInput field in contract v1: until a later version adds one, those distances report Unknown and the rule cannot Pass."] }),
+    { inputs: ["design.vehicleEntrances", "site.trafficFeatures", "site.roads", "design.parking"], approximateInputs: ["plot", "roads.*.width"], notes: ["Distances are straight-line from the entrance centre to the junction curve start / ramp foot, shortened by the point tolerance (stricter than measuring along the kerb).", "Junction points whose provenance note starts \"PUBLIC STATUS UNKNOWN:\" can only make the result Conditional, never Fail.", "trafficFeatures.state unknown, or no vehicle entrances -> Unknown."] }),
   R("R24", "EIA requirement", "process",
     "Residential building with ≥ 80 units or ≥ 4,000 m² floor area requires an approved EIA: best status Conditional.", "always",
     { unitThreshold: p(80, "count", unv(NEQA, "residential building category", recall)), areaThreshold: p(4000, "m2", unv(NEQA, "residential building category", recall)) },
@@ -261,7 +261,7 @@ const toleranceDefaults = [
 ];
 
 // Rules with an evaluator in src/engine/rules/evaluators.ts.
-for (const r of rules) if (["R4", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R17", "R18", "R19", "R26"].includes(r.id)) r.impl = "implemented";
+for (const r of rules) if (["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26"].includes(r.id)) r.impl = "implemented";
 
 const file = { contractVersion: 2, zone: "Y.10", evaluatedBuildingTypes: CONDO, toleranceDefaults, areaMeasures, interpretations, rules };
 writeFileSync(process.argv[2], JSON.stringify(file, null, 2) + "\n");

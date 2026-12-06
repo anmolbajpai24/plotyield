@@ -86,7 +86,11 @@ function implementedResult(r: RuleDef, site: SiteInput, design: DesignInput, sel
   const out = EVALUATORS[r.id]!({ site, design, rule: r, rulesFile: rules, keys, cases });
   const disclosed = [...(r.approximateInputs.includes("plot") ? [plotDisclosure(site)] : []), ...(out.disclosed ?? [])];
   const assumed = [...disclosed.filter((d) => d.provenance.source === "assumed").map((d) => d.input), ...(out.unverified ?? [])];
-  const agg = aggregateRule(r, keys, cases, out.cases, narrowedQuestionSources(r, selection), assumed);
+  // A design-fact non-application (no basement, one building) is not capped by legal sources.
+  const na = out.notApplicable === true && out.cases.every((c) => c.status === "Pass");
+  const agg = na
+    ? aggregateRule({ ...r, params: {}, requiresExternalApproval: false }, keys, cases, out.cases, [], assumed)
+    : aggregateRule(r, keys, cases, out.cases, narrowedQuestionSources(r, selection), assumed);
   return {
     ruleId: r.id,
     title: r.title,

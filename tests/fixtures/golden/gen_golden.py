@@ -95,7 +95,7 @@ S = {"Pass": [], "Conditional": [], "Unknown": [], "Fail": []}
 expected_status = {
   "R1": "Pass", "R2": "Conditional", "R3": "Conditional", "R4": "Pass", "R5": "Pass", "R6": "Pass", "R7": "Pass",
   "R8": "Conditional", "R9": "Conditional", "R10": "Conditional", "R11": "Conditional", "R12": "Conditional",
-  "R13": "Conditional", "R14": "Conditional", "R15": "Unknown", "R16": "Pass", "R17": "Conditional", "R18": "Conditional",
+  "R13": "Conditional", "R14": "Conditional", "R15": "Unknown", "R16": "Pass", "R17": "Pass", "R18": "Conditional",
   "R19": "Conditional", "R20": "Unknown", "R21": "Unknown", "R22": "Unknown", "R23": "Unknown", "R24": "Conditional",
   "R25": "Conditional", "R26": "Conditional",
 }
@@ -116,7 +116,7 @@ why = {
   "R14": "Not applicable (not high-rise), applicability rests on a secondary source.",
   "R15": "General plan road-width clauses not yet reviewed (param null).",
   "R16": "Single building on the plot.",
-  "R17": "No basement; capped by its secondary sources (not-applicable cap policy still open).",
+  "R17": "No basement: not applicable as a design fact, so no source cap (statusPolicy).",
   "R18": "Overlay absent is assumed for the synthetic site; source unverified.",
   "R19": "Overlay absent is assumed for the synthetic site; source unverified.",
   "R20": "68 spaces required; no physical layout -> Unknown ('Unverified: layout not established' after Mon 12:00). Gross area never counts.",

@@ -661,7 +661,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ],
@@ -702,7 +702,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium",
         "rental-apartment",
@@ -746,7 +746,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
@@ -865,7 +865,7 @@
         "planGFA"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ],
@@ -1559,6 +1559,20 @@
             "verifiedOn": "2026-12-06",
             "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
           }
+        },
+        "ambulanceWalkMax": {
+          "value": 60,
+          "unit": "m",
+          "provenance": {
+            "instrument": "Ministerial Regulation No. 33 B.E. 2535 (1992) under the Building Control Act, as amended by Nos. 42, 50, 69",
+            "clause": "cl. 29/1(2)",
+            "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
+            "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
+            "verification": "secondary",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+          }
         }
       },
       "interpretations": [
@@ -1567,7 +1581,8 @@
       "inputs": [
         "design.fireRoute",
         "design.plates",
-        "design.basements"
+        "design.basements",
+        "design.fireAccess"
       ],
       "approximateInputs": [
         "plot"
@@ -1580,7 +1595,8 @@
         "condominium"
       ],
       "notes": [
-        "Appliance and ambulance bays have no DesignInput field in contract v1: until a later version adds one, that part reports Unknown and the rule cannot Pass."
+        "Bays come from DesignInput.fireAccess (contract v2); absent -> Unknown. Bays must be rectangles; a non-rectangular bay is Unknown, not measured.",
+        "The ambulance walking distance is design-declared, not measured by the engine."
       ]
     },
     {
@@ -1664,7 +1680,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
@@ -1914,7 +1930,7 @@
         "bcaFloorArea"
       ],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ],
@@ -2065,7 +2081,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
@@ -2199,7 +2215,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
@@ -2272,8 +2288,10 @@
         "I-road-width"
       ],
       "inputs": [
-        "design.parking.ramps",
-        "site.roads"
+        "design.vehicleEntrances",
+        "site.trafficFeatures",
+        "site.roads",
+        "design.parking"
       ],
       "approximateInputs": [
         "plot",
@@ -2282,12 +2300,14 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ],
       "notes": [
-        "Junction and bridge-ramp positions have no SiteInput field in contract v1: until a later version adds one, those distances report Unknown and the rule cannot Pass."
+        "Distances are straight-line from the entrance centre to the junction curve start / ramp foot, shortened by the point tolerance (stricter than measuring along the kerb).",
+        "Junction points whose provenance note starts \"PUBLIC STATUS UNKNOWN:\" can only make the result Conditional, never Fail.",
+        "trafficFeatures.state unknown, or no vehicle entrances -> Unknown."
       ]
     },
     {
@@ -2332,7 +2352,7 @@
         "bcaFloorArea"
       ],
       "requiresExternalApproval": true,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
@@ -2398,7 +2418,7 @@
       "datums": [],
       "areaMeasures": [],
       "requiresExternalApproval": false,
-      "impl": "skeleton",
+      "impl": "implemented",
       "buildingTypes": [
         "condominium"
       ]
