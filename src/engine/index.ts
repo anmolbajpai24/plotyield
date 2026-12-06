@@ -132,6 +132,7 @@ function areaLedger(site: SiteInput, design: DesignInput, selection: Interpretat
   const r4 = rules.rules.find((r) => r.id === "R4")!;
   const gfaKeys = interpretationKeys(r4, rules.interpretations, selection);
   const exact = { kind: "absolute", value: 0, unit: "m2", basis: "user-declared", note: "Design geometry; exact" } as const;
+  const fireRoad = (selection["I-permeable-fire-road"] ?? ["no"]).includes("yes") && !(selection["I-permeable-fire-road"] ?? []).includes("no");
   const overBasement = (selection["I-permeable-over-basement"] ?? ["no"]).includes("yes") && !(selection["I-permeable-over-basement"] ?? []).includes("no");
   for (const ic of cases) {
     const p = plotAt(site, ic);
@@ -145,7 +146,7 @@ function areaLedger(site: SiteInput, design: DesignInput, selection: Interpretat
     }
     const open = openSpace(p.ring, foot);
     out.push(v("plotArea", p.area), v("footprint", footArea), v("planOpenSpace", open), v("bcaOpenSpace", open));
-    out.push(v("permeableArea", permeable(design, p.ring, foot, overBasement), "default", overBasement ? "Ground over basements counted" : "Ground over basements not counted"));
+    out.push(v("permeableArea", permeable(design, p.ring, foot, overBasement, fireRoad), "default", `${overBasement ? "Ground over basements counted" : "Ground over basements not counted"}; ${fireRoad ? "fire road counted" : "fire road not counted"}`));
     out.push(v("bcaFloorArea", bcaFloorArea(design)));
     for (const k of gfaKeys) out.push(v("planGFA", planGFA(design, Object.fromEntries(k === "default" ? [] : k.split(";").map((x) => x.split("=") as [string, string]))), k));
     out.push(v("saleableArea", null, "default", "Not modelled; never used by a legal rule"));

@@ -150,14 +150,14 @@ export function openSpace(plot: Ring, foot: readonly Ring[]): number {
 
 /**
  * Permeable planted ground inside the plot at the case, not under the building, and (when
- * I-permeable-over-basement=no) not over a basement.
+ * I-permeable-over-basement=no) not over a basement, and (when I-permeable-fire-road=no) not on the fire route.
  */
-export function permeable(d: DesignInput, plot: Ring, foot: readonly Ring[], overBasementCounts: boolean): number | null {
+export function permeable(d: DesignInput, plot: Ring, foot: readonly Ring[], overBasementCounts: boolean, fireRoadCounts = false): number | null {
   if (d.permeableGround === null) return null;
   if (d.permeableGround.length === 0) return 0;
   const f = frameFor(plot);
   let g = intersection(union(d.permeableGround.map(ring), f), [plot], f);
-  const remove = [...foot, ...(overBasementCounts ? [] : d.basements.map((b) => ring(b.polygon)))];
+  const remove = [...foot, ...(overBasementCounts ? [] : d.basements.map((b) => ring(b.polygon))), ...(fireRoadCounts ? [] : (d.fireRoute ?? []).map(ring))];
   if (remove.length) g = difference(g, remove, f);
   return areaOf(g);
 }

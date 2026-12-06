@@ -147,7 +147,7 @@ const R7: Evaluator = (ctx) => {
     missingInputs: [],
     cases: grid(ctx, (key, _ic, plot) => {
       const rd = parseKey(key);
-      const perm = permeable(ctx.design, plot, foot, rd["I-permeable-over-basement"] === "yes")!;
+      const perm = permeable(ctx.design, plot, foot, rd["I-permeable-over-basement"] === "yes", rd["I-permeable-fire-road"] === "yes")!;
       const open = openSpace(plot, foot);
       const basis = rd["I-permeable-basis"] ?? "provided";
       const base = basis === "required" ? (minOSR / 100) * gfaMax : open;

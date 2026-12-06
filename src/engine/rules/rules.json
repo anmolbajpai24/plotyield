@@ -381,6 +381,38 @@
       }
     },
     {
+      "id": "I-permeable-fire-road",
+      "question": "Does the fire-access road (R14) count as permeable planting where it is grass-crete or similar?",
+      "ruleIds": [
+        "R7"
+      ],
+      "options": [
+        {
+          "id": "no",
+          "label": "No",
+          "rationale": "The fire road is a traffic surface for appliances; not planting. Conservative."
+        },
+        {
+          "id": "yes",
+          "label": "Yes",
+          "rationale": "A permeable (e.g. reinforced-grass) fire road could count; neither the bylaw nor MR33 says so. Unconfirmed."
+        }
+      ],
+      "defaultApplicable": [
+        "no"
+      ],
+      "source": {
+        "instrument": "Bangkok Comprehensive Plan Ministerial Regulation B.E. 2556 (2013)",
+        "clause": "cl. 17 para. 3 (2)",
+        "edition": "Royal Gazette vol. 130 part 41 Kor, 16 May 2556 (2013)",
+        "url": "https://drive.google.com/file/d/18fi25DtOw0jSB4JhfAClQVLF3kRzA9eP/view",
+        "verification": "confirmed",
+        "verifiedBy": "gm-rules",
+        "verifiedOn": "2026-12-06",
+        "note": "Text read from BMA-published extract linked as LAW_URL by BMA GI_Platform BMAGI_Planing/MapServer/1 (Y.10 features, fetched 2026-12-05); PDF sha256 96fd067c2cc6438c155fb954e9cb835ce126b607b24f875d5eb4657abd673280. In force: BMA service still serves the 2556 plan; draft 4th revision (Plan4BKK) excluded. Royal Gazette scan not cross-checked. Text says 'water-permeable area for planting'; whether a fire road may be permeable planting is not addressed. Default no approved by the user 2026-12-06 (relayed by director)."
+      }
+    },
+    {
       "id": "I-road-width",
       "question": "Which road width drives road-dependent rules?",
       "ruleIds": [
@@ -971,7 +1003,8 @@
       },
       "interpretations": [
         "I-permeable-basis",
-        "I-permeable-over-basement"
+        "I-permeable-over-basement",
+        "I-permeable-fire-road"
       ],
       "inputs": [
         "design.permeableGround",

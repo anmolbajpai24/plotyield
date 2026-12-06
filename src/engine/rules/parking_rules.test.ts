@@ -190,3 +190,17 @@ describe("R21 / R22 physical layout", () => {
     expect(rule(site, { ...base, parking: validated(10), vehicleEntrances: ent }, "R21").status).toBe("Fail");
   });
 });
+
+/* ------------------------------------------- R7 fire road vs planting */
+describe("R7 fire road is not planting unless I-permeable-fire-road = yes", () => {
+  const withRoute: DesignInput = { ...base, permeableGround: [R(0, 0, 40, 50)], fireRoute: [R(0, 0, 40, 6)] };
+  const area = (sel: Record<string, string[]>) => {
+    const ev = engine.evaluate(site, withRoute, { ...defaultSelection(), ...sel });
+    if ("errors" in ev) throw new Error("rejected");
+    return ev.areas.find((a) => a.id === "permeableArea" && a.inputCase === "nominal")!.value_m2!;
+  };
+  it("subtracts the fire route by default and counts it only when the user says yes", () => {
+    expect(area({})).toBeLessThan(area({ "I-permeable-fire-road": ["yes"] }));
+    expect(area({ "I-permeable-fire-road": ["yes"] }) - area({})).toBeCloseTo(240, 0);
+  });
+});
