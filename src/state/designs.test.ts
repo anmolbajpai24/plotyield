@@ -43,6 +43,20 @@ describe('concept designs', () => {
     expect(s().result.designs[0]!.metrics.find((m) => m.id === 'stalls')!.value).toBe('Unverified: layout not established');
   });
 
+  it('counts a retained parking diagnostic as a visible failure', () => {
+    loadGoldenSite();
+    const diagnostic: DesignInput = {
+      ...designA,
+      id: 'diagnostic-b',
+      conditions: [{ id: 'parking-failed', text: 'Parking = Fail. No continuous street-to-parking route is provided in this design.', ruleIds: ['R20', 'R21', 'R22'] }],
+    };
+    s().setDesigns([designA, diagnostic]);
+    const normal = s().result.designs.find((d) => d.id === designA.id)!;
+    const failed = s().result.designs.find((d) => d.id === 'diagnostic-b')!;
+    expect(failed.counts.Fail).toBe(normal.counts.Fail + 1);
+    expect(failed.overall).toBe('Fail');
+  });
+
   it('dropping designs returns the checklist to the rule catalogue', () => {
     loadGoldenSite();
     s().setDesigns([designA]);

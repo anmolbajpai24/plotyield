@@ -341,7 +341,12 @@ export function evaluateDesigns(
     }
     const e = ev as DesignEvaluation;
     const rows = toRows(e.results);
-    views.push({ id: d.id, label: d.label, overall: e.overall, counts: countStatuses(rows), metrics: designMetrics(d, e), checklist: rows, evaluation: e, design: d });
+    const counts = countStatuses(rows);
+    const parkingFailed = d.conditions?.some((c) => c.id === 'parking-failed') ?? false;
+    // A retained parking diagnostic is a design-level failure even when its physical absence
+    // means the encoded parking rules themselves can only be Unknown/Conditional.
+    if (parkingFailed) counts.Fail += 1;
+    views.push({ id: d.id, label: d.label, overall: parkingFailed ? 'Fail' : e.overall, counts, metrics: designMetrics(d, e), checklist: rows, evaluation: e, design: d });
   }
   return { views, errors };
 }
