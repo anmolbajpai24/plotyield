@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T09:05:39+00:00",
+ "generatedAt": "2026-12-06T12:38:55+00:00",
  "candidates": [
   {
    "id": "A-skv53",
@@ -435,11 +435,12 @@
      "note": "Junctions within 120 m of the plot from BMA kerb lines (2008) and ROAD_BMA centrelines. Bridge ramps: no public road bridge or flyover in OSM within ~280 m (only BTS skywalk footways/steps and private driveway ramps, ways 1150855630, 1390857844, 1390858263, ~350 m away)."
     }
    },
+   "osmContext": true,
    "provenance": {
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/303716617 (v11)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-06T09:05:39+00:00",
+    "capturedAt": "2026-12-06T12:38:55+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   },
@@ -612,11 +613,12 @@
      "note": "Not sourced for this candidate (showcase is site A)."
     }
    },
+   "osmContext": false,
    "provenance": {
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/1251549807 (v4)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-06T09:05:39+00:00",
+    "capturedAt": "2026-12-06T12:38:55+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   },
@@ -752,11 +754,12 @@
      "note": "Not sourced for this candidate (showcase is site A)."
     }
    },
+   "osmContext": false,
    "provenance": {
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/1551100462 (v1)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-06T09:05:39+00:00",
+    "capturedAt": "2026-12-06T12:38:55+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   }

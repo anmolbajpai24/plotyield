@@ -146,7 +146,7 @@ def main(cid):
                           "properties": {"osm": f"{el['type']}/{el['id']}", "height_m": height, "heightSource": src,
                                          "levels": lv, "overlapBma2008": round(overlap, 2),
                                          **{k.replace(":", "_"): tags[k] for k in KEEP_TAGS if k in tags and k not in ("height", "building:levels")}},
-                          "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ll]]}})
+                          "geometry": {"type": "Polygon", "coordinates": [[[round(p[0], 6), round(p[1], 6)] for p in ll]]}})
     out = {"type": "FeatureCollection",
            "source": {"ref": f"OpenStreetMap via Overpass ({ep}); way/relation[building] in {bma['source']['envelope']}; "
                              f"kept where < {int(OVERLAP_MAX * 100)}% of the footprint overlaps a BMA 2008 building",

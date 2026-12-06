@@ -133,6 +133,8 @@ def main():
                            "provenance": {"source": "derived", "note": why}}
     for c in cands:
         c["traffic"] = traffic_a if c["id"] == "A-skv53" else unknown("Not sourced for this candidate (showcase is site A).")
+        # Only candidates with an extracted OSM newer-buildings file; the app skips the request otherwise.
+        c["osmContext"] = (ROOT / "public/data/context" / f"osm_buildings_{c['id']}.geojson").exists()
     for c in cands:
         c["provenance"] = {"source": "osm", "ref": f"https://www.openstreetmap.org/{c['osm']} (v{c['osmVersion']})",
                            "licence": ODBL, "capturedAt": now,

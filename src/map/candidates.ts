@@ -18,6 +18,8 @@ export interface Candidate {
   onSite: { hideBma2008: boolean; checkedAt: string; statement: string };
   /** Contract v2 trafficFeatures with lng/lat points; convert with trafficToFrame once the plot frame is set. */
   traffic: RawTrafficFeatures;
+  /** An OSM newer-buildings file exists for this candidate (public/data/context/osm_buildings_<id>.geojson). */
+  osmContext: boolean;
 }
 
 export async function loadCandidates(signal?: AbortSignal): Promise<Candidate[]> {

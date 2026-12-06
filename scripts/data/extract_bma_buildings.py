@@ -19,6 +19,25 @@ FIELDS = ["OBJECTID", "BL_NSTOREY", "UPDATE_YEAR"]
 # BMA fills unknown storeys with sentinels (999, 9998 seen). Bangkok's tallest buildings are under
 # 100 storeys, so anything above is treated as "storeys unknown", never as a height.
 MAX_PLAUSIBLE_STOREYS = 100
+# Display-size trimming (context only, never a rule input): coordinates to 6 decimals (~0.11 m), and
+# footprints under MIN_AREA_M2 (sheds, kiosks) dropped. Both are disclosed in the file's source block.
+COORD_DP = 6
+MIN_AREA_M2 = 12.0
+
+
+def quantise(geom):
+    def q(c):
+        return [round(c[0], COORD_DP), round(c[1], COORD_DP)] if isinstance(c[0], (int, float)) else [q(x) for x in c]
+    return {"type": geom["type"], "coordinates": q(geom["coordinates"])}
+
+
+def footprint_m2(geom):
+    import math
+    ring = geom["coordinates"][0] if geom["type"] == "Polygon" else geom["coordinates"][0][0]
+    lat = ring[0][1]
+    mx, my = 111320 * math.cos(math.radians(lat)), 110574
+    pts = [(x * mx, y * my) for x, y in ring]
+    return abs(sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))) / 2
 UA = {"User-Agent": "y10-feasibility-research/0.1"}
 RADIUS_DEG = 0.0040  # ~430 m half-width box around the candidate
 
@@ -51,7 +70,7 @@ def main():
                 break
             offset += len(batch)
             time.sleep(0.3)
-        clean, sentinels = [], 0
+        clean, sentinels, tiny, years = [], 0, 0, set()
         for f in feats:
             props = f.get("properties") or {}
             extra = set(props) - set(FIELDS)
@@ -63,12 +82,17 @@ def main():
             if isinstance(n, (int, float)) and n > MAX_PLAUSIBLE_STOREYS:
                 sentinels += 1
                 n = None
-            clean.append({"type": "Feature", "id": props["OBJECTID"], "geometry": f["geometry"],
-                          "properties": {"id": props["OBJECTID"], "storeys": n if isinstance(n, (int, float)) and n > 0 else None,
-                                         "surveyYearBE": props.get("UPDATE_YEAR")}})
+            if footprint_m2(f["geometry"]) < MIN_AREA_M2:
+                tiny += 1
+                continue
+            years.add(props.get("UPDATE_YEAR"))
+            clean.append({"type": "Feature", "geometry": quantise(f["geometry"]),
+                          "properties": {"id": props["OBJECTID"], "storeys": n if isinstance(n, (int, float)) and n > 0 else None}})
         fc = {"type": "FeatureCollection",
               "source": {"ref": f"{LAYER} (fields {', '.join(FIELDS)} only)", "credit": "สำนักผังเมืองกรุงเทพมหานคร (surveyed 2008)",
                          "licence": "not stated by BMA (risk R-1)", "capturedAt": now, "envelope": env,
+                         "surveyYearBE": sorted(y for y in years if y),
+                         "trimmed": f"coordinates rounded to {COORD_DP} decimals; {tiny} footprints under {MIN_AREA_M2:g} m2 dropped",
                          "storeySentinels": f"{sentinels} with BL_NSTOREY > {MAX_PLAUSIBLE_STOREYS} (BMA no-data codes such as 999) set to unknown"},
               "features": clean}
         path = out_dir / f"buildings_{c['id']}.geojson"

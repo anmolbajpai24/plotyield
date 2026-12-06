@@ -439,6 +439,7 @@ export function MapView({ className }: MapViewProps) {
       const osmSrc = map.getSource('osm-buildings') as GeoJSONSource | undefined;
       osmSrc?.setData({ type: 'FeatureCollection', features: [] });
       setNewer(null);
+      if (!candidates.find((c) => c.id === id)?.osmContext) return; // no file extracted: don't request a 404
       fetch(`${import.meta.env.BASE_URL}data/context/osm_buildings_${id}.geojson`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : null))
         .then((fc) => {
