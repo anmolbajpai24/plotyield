@@ -109,6 +109,12 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
   - Plan: concept C, a point tower on a podium with 6 parking floors. A and B stay as fallback. Geometry builds the multi-level podium packer and column-grid bays (about 4.5 h).
 - **User decision (~17:30): `I-permeable-fire-road` default NO.** A fire road never counts as planted or permeable ground unless the user explicitly selects the other reading, which is shown as disclosed. Rules also fixes a defect: the fire route is now subtracted from permeable ground.
 
+- **Revised (rules, ~17:55):** site A's envelope tapers hard. The largest podium rectangle at 24 m is about 54×36 (1,944 m²), and a 1,000 m² plate fits only up to about 45 m. The earlier "1,000 m² to 80 m" was wrong. A 22–24-storey tower is not possible on A under any reading.
+  - Concept C is a 54×36 podium with 6 parking floors and a stepped tower to about 60 m: about 17 storeys and about 125 units. Demand is about 213 stalls (area-bound).
+  - Measured supply (geometry): about 44–50 per floor without the tower grid, and about 30 with it. So the grid is usable only if the phase search recovers about 6 per floor.
+- **Showcase pair (director):** C (podium tower) + B (6-storey linear slab), both on site A, provided C passes. A stays the site: B's standing sports hall and C's unconfirmed frontage are worse problems than A's taper.
+- **Contract v3, approved in principle (director), additive only:** `fireAccess.fireBrigadeInlet?: Vec2 | null`, which R14 needs to reach Pass for a high-rise (MR33 cl. 29/1(1), confirmed via MR69), and optional `specialControlArea.value.areas[]`, replacing the " ; " convention. Drafted after C's first validated pass; frozen before the Mon 14:30 feature freeze.
+
 ## G1 closed early, Sun 6 Dec ~17:30 IST (scheduled 20:00)
 
 - **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
