@@ -292,3 +292,24 @@ Requested by rules and the director on 2026-12-06 for concept C. No mechanical s
   - The aisle union is one piece on every level.
   - The checker does not test connectivity or ramps; the TS validator does, and reports all checks true.
   - Site A's zone, overlays and crowns are TEST-ONLY assumptions (see build_site.ts). This recheck is about physical layout only.
+- **Envelope cost on large plots and the fuzz harness (2026-12-06, evening):**
+  - Found by the new fuzz test (`fuzz.test.ts`): a 2000-corner plot never finished computeEnvelope. The cause was `heightPlaneZone` recomputing the plot diameter with an O(n²) loop on every call, hundreds of times per envelope.
+  - Fixes, with the envelope output byte-identical to HEAD b7f6106 on site A, three synthetic rings and every envelope scenario (948 KB of JSON compared):
+    - the exact diameter is computed once per ring object (WeakMap);
+    - the Evaluator memoises the height-plane zone and the footprint per (setback key, planes, z).
+
+    | Corners | Before | After (unloaded) |
+    |---|---|---|
+    | 200 | 1.1 s | 0.3 s |
+    | 400 | 15 s | 0.6 s |
+    | 1000 | — | about 5 s |
+    | 2000 | — | about 35 s |
+
+    The 1000- and 2000-corner cases are Clipper setback unions and removals; plots under 100 corners take 70–100 ms.
+  - A first attempt replaced the diameter with the bbox diagonal. It was numerically equivalent (band areas within 1e-4 m²) but changed how removal pieces were split, so it was dropped in favour of the exact cached value.
+  - `packParking` no longer validates candidates that have no stalls.
+  - **Fuzz harness** (`fuzz.test.ts`), seeded and run read-only through the public pipeline (validatePlot → engine.envelope → computeEnvelope through the UI's envelopeInput → generateConcepts → engine.evaluate):
+    - **Inputs:** 18 hostile shape families plus a site A control, each run CCW, CW, with a duplicate vertex, unclosed and with lat/lon swapped, plus 11 literal bad inputs.
+    - **Properties checked:** no throw; nothing non-finite; four statuses only; no Pass on an assumed input; invalid plots rejected with located errors; inputs deep-frozen and never reshaped; envelope pieces simple, with non-negative areas.
+    - **Default run:** about 10 s. `FUZZ=1` (with `FUZZ_N`, `FUZZ_SEED`) runs every case through every stage.
+    - **Seed 20261206:** 102 cases, 0 property violations.

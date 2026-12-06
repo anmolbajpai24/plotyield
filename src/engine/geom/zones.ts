@@ -267,14 +267,22 @@ export interface RoadPlane {
  * road edge is taken as the full LINE (the road continues past the plot), which is the
  * conservative reading at the plot's ends. `heightM` must already be in the plane's datum.
  */
+const REACH = new WeakMap<readonly XY[], number>();
+
 export function heightPlaneZone(ring: readonly XY[], planes: readonly RoadPlane[], heightM: number): ZoneResult {
   const n = ring.length;
   const f = frameOf(ring);
   const P = ring.map(([x, y]) => [x - f.o[0], y - f.o[1]] as const);
   const area2 = P.reduce((s, p, i) => s + p[0] * P[(i + 1) % n]![1] - P[(i + 1) % n]![0] * p[1], 0);
   const orient = Math.sign(area2);
-  let reach = 0;
-  for (const p of P) for (const q of P) reach = Math.max(reach, Math.hypot(p[0] - q[0], p[1] - q[1]));
+  // The plot's diameter is O(n²) and the envelope asks for many heights of the same ring: it is
+  // computed once per ring object (same value, so the cut rectangles and results are unchanged).
+  let reach = REACH.get(ring);
+  if (reach === undefined) {
+    reach = 0;
+    for (const p of P) for (const q of P) reach = Math.max(reach, Math.hypot(p[0] - q[0], p[1] - q[1]));
+    REACH.set(ring, reach);
+  }
   const cuts: PathsD = [];
   for (const plane of planes) {
     if (!(plane.ratio > 0) || !(plane.roadWidthM >= 0)) throw new RangeError('road plane needs ratio > 0 and width ≥ 0');

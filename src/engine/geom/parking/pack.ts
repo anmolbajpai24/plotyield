@@ -329,7 +329,8 @@ export function packParking(input: PackInput): PackResult {
     return { layout, stalls: c ? c.stalls.length : 0, candidates: cands.length, orientationDeg: c?.orientationDeg ?? 0, gridConflicts: c ? c.conflicts.map((p) => fromF(c.rot, p) as XY) : [], notes };
   }
   // Validate best-first; a few tries cover any candidate the cheap count over-estimated.
-  for (const c of cands.slice(0, 6)) {
+  // A candidate with no stalls is never the answer: not worth a validation.
+  for (const c of cands.filter((x) => x.stalls.length > 0).slice(0, 6)) {
     const layout = build(c);
     if (passes(layout.validation)) {
       if (c.conflicts.length) notes.push(`${c.conflicts.length} grid node(s) fall in aisles, ramps or landings: no column placed there (needs a transfer structure).`);
