@@ -13,7 +13,11 @@
 .gm-map__status {
   position: absolute; left: 8px; bottom: 28px; max-width: min(560px, 70%); padding: 6px 8px; border-radius: 4px;
   background: rgba(255, 255, 255, 0.94); font: 12px/1.4 system-ui, sans-serif; color: #1d2733; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  max-height: 55%; overflow-y: auto;
 }
+.gm-map__toggle { float: right; margin: 0 0 4px 8px; font: inherit; font-size: 11px; cursor: pointer; }
+/* Collapsed: keep the zone line, errors, warnings and notices; hide the source detail lines (still in the DOM and in the inputs table). */
+.gm-map__status--collapsed > :not(.gm-map__toggle):not([data-testid='map-zone']):not(.gm-map__errors):not(.gm-map__warn):not(.gm-map__notice) { display: none; }
 .gm-map__errors { margin: 4px 0 0; padding-left: 16px; color: #b00020; }
 .gm-map__warn { color: #8a5300; }
 .gm-map__notice { color: #44505c; margin-top: 2px; }

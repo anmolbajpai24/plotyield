@@ -75,6 +75,9 @@ export function MapView({ className }: MapViewProps) {
   const [frontage, setFrontage] = useState<'idle' | 'detecting' | 'ok' | 'none' | string>('idle');
   const [context, setContext] = useState<{ count: number; withStoreys: number; hiddenOnSite: number; onSite: string } | null>(null);
   const [overlayState, setOverlayState] = useState<{ status: 'none' | 'checking' } | { status: 'done'; o: Overlays } | { status: 'error'; message: string }>({ status: 'none' });
+  const [statusOpen, setStatusOpen] = useState(true);
+  /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
+  const [toolsReady, setToolsReady] = useState(false);
   const [newer, setNewer] = useState<{ count: number; withHeight: number; maxHeight: number | null } | null>(null);
 
   const selectedCandidateId = useFeasibility((s) => s.selectedCandidateId);
@@ -304,6 +307,7 @@ export function MapView({ className }: MapViewProps) {
       draw.start();
       draw.setMode('select');
       drawRef.current = draw;
+      setToolsReady(true);
 
       draw.on('finish', (id, ctx) => {
         if (ctx.mode === 'polygon') {
@@ -347,6 +351,7 @@ export function MapView({ className }: MapViewProps) {
       window.clearTimeout(debounce.current);
       drawRef.current?.stop();
       drawRef.current = null;
+      setToolsReady(false);
       map.remove();
       mapRef.current = null;
     };
@@ -519,17 +524,20 @@ export function MapView({ className }: MapViewProps) {
     <div className={`gm-map ${className ?? ''}`} data-testid="map-view">
       <div ref={container} className="gm-map__canvas" data-testid="map-canvas" />
       <div className="gm-map__toolbar" role="toolbar" aria-label="Plot tools">
-        <button type="button" onClick={startDraw} aria-pressed={mode === 'draw'} data-testid="map-draw">Draw plot</button>
-        <button type="button" onClick={startEdit} aria-pressed={mode === 'edit'} data-testid="map-edit">Edit</button>
+        <button type="button" onClick={startDraw} disabled={!toolsReady} aria-pressed={mode === 'draw'} data-testid="map-draw">Draw plot</button>
+        <button type="button" onClick={startEdit} disabled={!toolsReady} aria-pressed={mode === 'edit'} data-testid="map-edit">Edit</button>
         <button type="button" onClick={clearAll} data-testid="map-clear">Clear</button>
         <span className="gm-map__sep" />
         {candidates.map((c) => (
-          <button key={c.id} type="button" onClick={() => pickCandidate(c)} aria-pressed={selectedCandidateId === c.id} data-testid={`map-candidate-${c.id}`} title={c.notes.join(' ')}>
+          <button key={c.id} type="button" onClick={() => pickCandidate(c)} disabled={!toolsReady} aria-pressed={selectedCandidateId === c.id} data-testid={`map-candidate-${c.id}`} title={toolsReady ? c.notes.join(' ') : 'Map is still loading'}>
             {c.label}
           </button>
         ))}
       </div>
-      <div className="gm-map__status" aria-live="polite" data-testid="map-status">
+      <div className={`gm-map__status${statusOpen ? '' : ' gm-map__status--collapsed'}`} aria-live="polite" data-testid="map-status">
+        <button type="button" className="gm-map__toggle" onClick={() => setStatusOpen((o) => !o)} aria-expanded={statusOpen} data-testid="map-status-toggle">
+          {statusOpen ? 'Hide source details' : 'Show source details'}
+        </button>
         <div data-testid="map-zone">{zoneText}</div>
         {site.plotProvenance && site.plotTolerance && (
           <div data-testid="map-plot-source">
