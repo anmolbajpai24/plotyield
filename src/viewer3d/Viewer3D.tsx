@@ -32,6 +32,8 @@ export default function Viewer3D() {
   const roads = useFeasibility((s) => s.site.roads);
   const candidateId = useFeasibility((s) => s.selectedCandidateId);
   const plotSource = useFeasibility((s) => s.site.plotProvenance?.source ?? null);
+  const zone = useFeasibility((s) => s.site.zone);
+  const zoneLabel = !zone ? 'zone not checked' : zone.code === null ? 'outside Y.10' : `${zone.code}${zone.subzone ? ` (${zone.subzone})` : ''}`;
   const envelope = useFeasibility((s) => s.result.envelope);
   const designs = useFeasibility((s) => s.result.designs);
   const selectedDesignId = useFeasibility((s) => s.result.selectedDesignId);
@@ -222,7 +224,7 @@ export default function Viewer3D() {
           <header className="x-glass x-top">
             <div className="x-site">
               <b>{siteName.replace(/^[A-C] · /, '')}</b>
-              {plotArea > 0 && <span>Plot {Math.round(plotArea).toLocaleString('en-GB')} m² · Y.10</span>}
+              {plotArea > 0 && <span>Plot {Math.round(plotArea).toLocaleString('en-GB')} m² · {zoneLabel}</span>}
             </div>
             <ModeSwitch testIdPrefix="x-mode" className="x-mode" />
             <nav className="x-views" aria-label="Camera view">{views}</nav>
