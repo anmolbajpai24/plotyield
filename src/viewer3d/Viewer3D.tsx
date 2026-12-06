@@ -33,7 +33,7 @@ export default function Viewer3D() {
   const candidateId = useFeasibility((s) => s.selectedCandidateId);
   const plotSource = useFeasibility((s) => s.site.plotProvenance?.source ?? null);
   const zone = useFeasibility((s) => s.site.zone);
-  const zoneLabel = !zone ? 'zone not checked' : zone.code === null ? 'outside Y.10' : `${zone.code}${zone.subzone ? ` (${zone.subzone})` : ''}`;
+  const zoneLabel = !zone ? 'zone not checked' : zone.code === null ? 'outside Y.10' : zone.code;
   const envelope = useFeasibility((s) => s.result.envelope);
   const designs = useFeasibility((s) => s.result.designs);
   const selectedDesignId = useFeasibility((s) => s.result.selectedDesignId);
@@ -220,7 +220,7 @@ export default function Viewer3D() {
         <div className="v3d-labels" ref={labelsRef} />
         {!model.plot && <div className="v3d-empty">Pick a candidate or draw a plot in Edit plot to see it in 3D.</div>}
         {error && <div className="v3d-empty" data-testid="v3d-error">{error}</div>}
-        <div className="x-ui" data-testid="x-ui">
+        <div className={`x-ui${panel === 'checklist' ? ' x-ui--sheet' : ''}`} data-testid="x-ui">
           <header className="x-glass x-top">
             <div className="x-site">
               <b>{siteName.replace(/^[A-C] · /, '')}</b>
@@ -247,6 +247,7 @@ export default function Viewer3D() {
             ) : (
               <p className="x-none">{model.plot ? 'No designs for this plot yet.' : 'No plot yet.'}</p>
             )}
+            <p className="x-card-site">{siteName.replace(/^[A-C] · /, '')}{plotArea > 0 && ` · Plot ${Math.round(plotArea).toLocaleString('en-GB')} m² · ${zoneLabel}`}</p>
             {primary && <p className="x-name" data-testid="x-name">{primary.title}</p>}
             {primary && (
               <dl className="x-facts" data-testid="x-facts">

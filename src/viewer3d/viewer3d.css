@@ -14,7 +14,7 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
 .v3d--explore .v3d-stage { height: 100vh; height: 100dvh; min-height: 0; border-radius: 0; }
 .v3d--explore .v3d-empty { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
 .v3d--explore .v3d-label { background: rgba(250, 247, 240, 0.9); border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 999px; padding: 4px 11px; align-items: center; backdrop-filter: blur(8px); letter-spacing: 0.08em; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); }
-.v3d--explore .v3d-label strong { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #22302a; }
+.v3d--explore .v3d-label strong { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #22302a; max-width: calc(50vw - 40px); overflow: hidden; text-overflow: ellipsis; }
 .v3d--explore .v3d-label span, .v3d--explore .v3d-label-sub { display: none; }
 .v3d--explore .v3d-label::after { content: ''; position: absolute; left: 50%; bottom: -14px; height: 13px; border-left: 1px solid rgba(255, 255, 255, 0.9); }
 
@@ -64,8 +64,12 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
 .x-pop select { margin-left: auto; font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(31, 42, 38, 0.2); background: #fff; }
 .x-pop p { margin: 2px 0 0; font-size: 11px; line-height: 1.45; color: #5b645f; }
 
-.x-sheet { position: absolute; top: 76px; right: 14px; bottom: 14px; width: min(560px, calc(100vw - 28px)); overflow: auto; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
-.x-sheet > .panel { border: 0; box-shadow: none; }
+.x-sheet { position: absolute; top: 76px; right: 14px; bottom: 76px; width: min(560px, calc(100vw - 28px)); overflow: auto; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.x-sheet { overflow-x: hidden; }
+.x-sheet > .panel { border: 0; box-shadow: none; min-width: 0; }
+.x-sheet table { width: 100%; table-layout: fixed; }
+.x-sheet td, .x-sheet th, .x-sheet li, .x-sheet p, .x-sheet dd { overflow-wrap: anywhere; }
+.x-card-site { display: none; margin: 0; font-size: 11px; color: #6a726d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .x-sheet-close { position: sticky; top: 8px; float: right; margin: 8px 8px 0 0; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #eef0f2; font-size: 18px !important; line-height: 1; z-index: 1; }
 
 .x-credit { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); margin: 0; max-width: calc(100vw - 28px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); pointer-events: none; }
@@ -75,10 +79,12 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
 @media (max-width: 900px) {
   .x-top { grid-template-columns: 1fr auto; }
   .x-site { display: none; }
+  .x-card-site { display: block; }
   .x-mode { justify-self: start; }
   .x-sun { bottom: auto; top: 70px; right: 14px; }
   .x-pop { bottom: auto; top: 120px; }
-  .x-sheet { top: 120px; }
+  .x-sheet { top: 120px; bottom: 14px; }
+  .x-ui--sheet .x-card { display: none; }
   .x-badge { top: 120px; }
 }
 @media (max-width: 560px) {
@@ -87,9 +93,11 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
   .x-sun { top: 112px; left: 14px; right: 14px; justify-content: space-between; }
   .x-sun input[type='range'] { flex: 1; width: auto; min-width: 0; }
   .x-pop, .x-sheet { top: 164px; }
+  .x-sheet { bottom: 34px; }
   .x-badge { top: 164px; }
   .x-facts { grid-template-columns: repeat(2, auto); }
-  .x-card { bottom: 18px; }
+  .x-card { bottom: 30px; }
+  .x-credit { white-space: normal; text-align: center; line-height: 1.25; width: calc(100vw - 28px); }
 }
 @media (max-height: 520px) {
   .x-top { top: 8px; left: 8px; right: 8px; padding-top: 4px; padding-bottom: 4px; }
@@ -98,6 +106,6 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
   .x-sun { top: auto; bottom: 16px; right: 8px; left: auto; }
   .x-sun input[type='range'] { width: 110px; }
   .x-pop { top: auto; bottom: 60px; right: 8px; }
-  .x-sheet { top: 60px; bottom: 8px; right: 8px; }
+  .x-sheet { top: 60px; bottom: 60px; right: 8px; }
   .x-badge { top: 60px; }
 }

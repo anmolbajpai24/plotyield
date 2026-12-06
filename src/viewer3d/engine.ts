@@ -657,7 +657,10 @@ export class ViewerEngine {
     const px = x + ((v.x + 1) / 2) * width, py = ((1 - v.y) / 2) * h;
     if (px < x || px > x + width || py < 0 || py > h) return;
     n.label.style.display = '';
-    n.label.style.transform = `translate(-50%, -100%) translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+    // Keep the whole tag inside its pane, so it is not cut off at the screen or split edge.
+    const half = n.label.offsetWidth / 2 + 6;
+    const cx = half * 2 < width ? Math.min(Math.max(px, x + half), x + width - half) : px;
+    n.label.style.transform = `translate(-50%, -100%) translate(${cx.toFixed(1)}px, ${py.toFixed(1)}px)`;
   }
 
   stats(): ViewerStats {
