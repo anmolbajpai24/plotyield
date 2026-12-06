@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import './styles/workspace.css';
 import { useFeasibility } from './state/store';
 import { isTypeEvaluated } from './state/engineAdapter';
@@ -6,14 +6,21 @@ import { buildingTypeLabel } from './ui/BuildingTypeField';
 import { OwnerSummary } from './ui/OwnerSummary';
 import { DesignSwitcher } from './ui/DesignSwitcher';
 import { WorkspaceDetails, type DetailTab } from './ui/WorkspaceDetails';
+import { ModeSwitch, useWorkspaceMode } from './viewer3d/mode';
 
 const MapView = lazy(() => import('./map').then((m) => ({ default: m.MapView })));
+const Viewer3D = lazy(() => import('./viewer3d/Viewer3D'));
 
 export function App() {
   const result = useFeasibility((s) => s.result);
   const buildingType = useFeasibility((s) => s.site.buildingType);
   const stale = useFeasibility((s) => s.generation.status !== 'idle' && s.result.designs.length > 0);
   const [detail, setDetail] = useState<DetailTab | null>(null);
+  const mode = useWorkspaceMode();
+  const [explored, setExplored] = useState(mode === 'explore');
+  useEffect(() => {
+    if (mode === 'explore') { setExplored(true); setDetail(null); }
+  }, [mode]);
   return (
     <div className="app workspace">
       <header className="topbar">
@@ -56,6 +63,7 @@ export function App() {
                 {result.designs.find((d) => d.id === result.selectedDesignId)?.label ?? 'Explore the site'}
               </strong>
             </div>
+            <ModeSwitch className="workspace-mode" />
           </div>
           <section className="viewport workspace-viewport" aria-label="Map and 3D view">
             <div className="map-stage">
@@ -94,6 +102,7 @@ export function App() {
           <span data-testid="contract-version">{result.contractVersion}</span>
         </span>
       </footer>
+      {explored && <Suspense fallback={null}><Viewer3D /></Suspense>}
     </div>
   );
 }
