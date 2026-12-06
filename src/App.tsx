@@ -1,81 +1,126 @@
+import { lazy, Suspense, useState } from 'react';
+import './styles/workspace.css';
 import { useFeasibility } from './state/store';
-import { InputsPanel } from './ui/InputsPanel';
-import { Checklist } from './ui/Checklist';
-import { Disclosures } from './ui/Disclosures';
-import { EnvelopePanel } from './ui/EnvelopePanel';
-import { AreasPanel } from './ui/AreasPanel';
-import { DesignComparison } from './ui/DesignComparison';
-import { SectionView } from './ui/SectionView';
-import { DesignConditions } from './ui/DesignConditions';
-import { lazy, Suspense } from 'react';
-
-// The map (MapLibre) is the largest piece; the rest of the page does not wait for it.
-const MapView = lazy(() => import('./map').then((m) => ({ default: m.MapView })));
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
+import { SectionView } from './ui/SectionView';
+import { OwnerSummary } from './ui/OwnerSummary';
+import { DesignSwitcher } from './ui/DesignSwitcher';
+import { WorkspaceDetails, type DetailTab } from './ui/WorkspaceDetails';
+
+const MapView = lazy(() => import('./map').then((m) => ({ default: m.MapView })));
 
 export function App() {
   const result = useFeasibility((s) => s.result);
   const buildingType = useFeasibility((s) => s.site.buildingType);
-  // Designs from a previous site stay visible while regenerating, but greyed and never pass-styled.
   const stale = useFeasibility((s) => s.generation.status !== 'idle' && s.result.designs.length > 0);
-  const selectedDesign = result.designs.find((d) => d.id === result.selectedDesignId) ?? null;
-  const emptyMessage =
-    result.engine === 'pending'
-      ? `No rule results yet: the rules engine is not connected (contract ${result.contractVersion}).`
-      : 'No rules apply to the current inputs.';
-
+  const [detail, setDetail] = useState<DetailTab | null>(null);
+  const [view, setView] = useState<'map' | 'section'>('map');
   return (
-    <div className="app">
+    <div className="app workspace">
       <header className="topbar">
-        <div>
-          <h1>Bangkok Y.10 Condo Feasibility</h1>
-          <p className="muted">Zoning envelope and rule checklist for a condominium on a Y.10 plot.</p>
-        </div>
-        <dl className="meta">
-          <div><dt>Rules contract</dt><dd data-testid="contract-version">{result.contractVersion}</dd></div>
-          <div><dt>Engine</dt><dd data-testid="engine-state">{result.engine}</dd></div>
-          <div><dt>Recalculation</dt><dd data-testid="revision">#{result.revision}</dd></div>
-        </dl>
-      </header>
-      <main className="layout">
-        <InputsPanel />
-        <div className="stage">
-          <section className="panel viewport" aria-label="Map and 3D view">
-            <Suspense fallback={<p className="empty" data-testid="map-loading">Loading the map…</p>}>
-              <MapView />
-            </Suspense>
-          </section>
-          {!isTypeEvaluated(buildingType) && (
-            <section className="panel notice" aria-label="Partial check" data-testid="type-notice">
-              <h2>Partial check for {buildingTypeLabel(buildingType)}</h2>
-              <p>
-                The rule set is written for condominiums. Rules not encoded for this type are marked “Not evaluated for this
-                type” and stay Unknown; they are never shown as passing.
-              </p>
-            </section>
-          )}
-          {result.inputErrors.length > 0 && (
-            <section className="panel notice" aria-label="Input problems" data-testid="input-errors">
-              <h2>Before results can be computed</h2>
-              <ul>{result.inputErrors.map((e) => <li key={e}>{e}</li>)}</ul>
-            </section>
-          )}
-          <EnvelopePanel />
-          <Disclosures items={result.disclosures} />
-          <div className={stale ? 'is-stale' : undefined} data-testid="design-results" data-stale={stale}>
-            <DesignComparison />
-            <SectionView />
-            <DesignConditions />
-            <Checklist
-              rows={result.checklist}
-              emptyMessage={emptyMessage}
-              title={selectedDesign ? `Rule checklist: ${selectedDesign.label}` : 'Rule checklist'}
-            />
-            <AreasPanel values={selectedDesign?.evaluation.areas ?? []} designLabel={selectedDesign?.label ?? null} />
+        <div className="brand">
+          <span className="brand__mark" aria-hidden="true">
+            Y.10
+          </span>
+          <div>
+            <h1>Bangkok Y.10 Condo Feasibility</h1>
+            <p className="muted">A clearer view of your plot’s potential.</p>
           </div>
         </div>
+        <nav className="workspace-nav" aria-label="Workspace details">
+          {(['site', 'rules', 'sources', 'activity'] as const).map((tab) => (
+            <button
+              key={tab}
+              className="nav-button"
+              aria-expanded={detail === tab}
+              aria-controls="workspace-details"
+              onClick={() => setDetail(detail === tab ? null : tab)}
+            >
+              {tab === 'site'
+                ? 'Edit site'
+                : tab === 'rules'
+                  ? 'Rules & limits'
+                  : tab === 'sources'
+                    ? 'Sources'
+                    : 'Activity'}
+            </button>
+          ))}
+        </nav>
+      </header>
+      <main className="workspace-body">
+        <OwnerSummary openDetail={setDetail} stale={stale} />
+        <div className="workspace-result">
+          <div className="result-bar">
+            <div>
+              <span className="eyebrow">SITE WORKSPACE</span>
+              <strong>
+                {result.designs.find((d) => d.id === result.selectedDesignId)?.label ?? 'Explore the site'}
+              </strong>
+            </div>
+            <div className="view-switch" role="group" aria-label="Result view">
+              <button aria-pressed={view === 'map'} onClick={() => setView('map')}>
+                Map & massing
+              </button>
+              <button aria-pressed={view === 'section'} onClick={() => setView('section')}>
+                Section
+              </button>
+            </div>
+          </div>
+          <section className="viewport workspace-viewport" aria-label="Map and 3D view">
+            <div
+              className={`map-stage${view === 'map' ? '' : ' map-stage--hidden'}`}
+              aria-hidden={view !== 'map'}
+            >
+              <Suspense
+                fallback={
+                  <p className="empty map-loading" data-testid="map-loading">
+                    Loading the Bangkok map…
+                  </p>
+                }
+              >
+                <MapView />
+              </Suspense>
+            </div>
+            <div className={stale ? 'section-stage is-stale' : 'section-stage'} hidden={view !== 'section'}>
+              {result.designs.length ? (
+                <SectionView />
+              ) : (
+                <div className="section-placeholder">
+                  <span className="eyebrow">SECTION VIEW</span>
+                  <h2>Your building, above and below ground.</h2>
+                  <p>Choose a sample site or draw a plot to generate designs and see their section.</p>
+                  <button className="button" onClick={() => setView('map')}>
+                    Back to the map
+                  </button>
+                </div>
+              )}
+            </div>
+            {!isTypeEvaluated(buildingType) && (
+              <div className="workspace-alert notice" data-testid="type-notice">
+                <strong>Partial check for {buildingTypeLabel(buildingType)}</strong>
+                <p>Not evaluated for this type: unencoded rules stay Unknown, never passing.</p>
+              </div>
+            )}
+          </section>
+          <div
+            className={stale ? 'is-stale switcher-wrap' : 'switcher-wrap'}
+            data-testid="design-results"
+            data-stale={stale}
+          >
+            <DesignSwitcher openDetail={setDetail} />
+          </div>
+        </div>
+        <WorkspaceDetails tab={detail} onTab={setDetail} onClose={() => setDetail(null)} />
       </main>
+      <footer className="workspace-footer">
+        <span>Early-stage feasibility · not a permit approval</span>
+        <span>
+          Live calculations <span data-testid="revision">#{result.revision}</span> ·{' '}
+          <span data-testid="engine-state">{result.engine}</span> · contract{' '}
+          <span data-testid="contract-version">{result.contractVersion}</span>
+        </span>
+      </footer>
     </div>
   );
 }

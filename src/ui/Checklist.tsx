@@ -28,7 +28,7 @@ function List({ label, items, empty }: { label: string; items: string[]; empty: 
   return (
     <div className="row__list">
       <span className="row__list-label">{label}</span>
-      {items.length === 0 ? <span className="muted">{empty}</span> : <ul>{items.map((t) => <li key={t}>{t}</li>)}</ul>}
+      {items.length === 0 ? <span className="muted">{empty}</span> : <ul>{[...new Set(items)].map((t) => <li key={t}>{t}</li>)}</ul>}
     </div>
   );
 }
