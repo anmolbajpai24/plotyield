@@ -41,6 +41,8 @@ export interface ContextData {
   buildings: ContextBuilding[];
   roads: ContextRoad[];
   notes: string[];
+  /** Name of the preset candidate site, when the plot is one. */
+  site?: string;
 }
 
 type LL = [number, number];
@@ -129,17 +131,17 @@ export function roadsFromGeoJSON(fc: FC, frame: LocalFrame, centre: XY, radius =
   return out;
 }
 
-type CandidateFlags = { hideBma2008: boolean; osmContext: boolean; ring: LL[] };
+type CandidateFlags = { label?: string; hideBma2008: boolean; osmContext: boolean; ring: LL[] };
 const candidateFlags = new Map<string, CandidateFlags>();
 
 async function flagsFor(id: string, signal: AbortSignal): Promise<CandidateFlags> {
   const cached = candidateFlags.get(id);
   if (cached) return cached;
   const r = await fetch(`${import.meta.env.BASE_URL}data/candidates.json`, { signal });
-  type Flags = { id: string; onSite?: { hideBma2008?: boolean }; osmContext?: boolean; ring?: LL[] };
+  type Flags = { id: string; label?: string; onSite?: { hideBma2008?: boolean }; osmContext?: boolean; ring?: LL[] };
   const json = (r.ok ? await r.json() : null) as { candidates?: Flags[] } | Flags[] | null;
   const list = Array.isArray(json) ? json : json?.candidates ?? [];
-  for (const c of list) candidateFlags.set(c.id, { hideBma2008: !!c.onSite?.hideBma2008, osmContext: !!c.osmContext, ring: c.ring ?? [] });
+  for (const c of list) candidateFlags.set(c.id, { label: c.label, hideBma2008: !!c.onSite?.hideBma2008, osmContext: !!c.osmContext, ring: c.ring ?? [] });
   return candidateFlags.get(id) ?? { hideBma2008: false, osmContext: false, ring: [] };
 }
 
@@ -215,5 +217,5 @@ export async function loadContext(opts: { candidateId: string | null; frame: Loc
   const roadsFc = await roadsP;
   const roads = roadsFc.flatMap((fc) => (fc ? roadsFromGeoJSON(fc, frame, centre) : []));
   if (roadsFc.every((r) => !r)) notes.push('Roads could not be loaded from BMA.');
-  return { buildings, roads, notes };
+  return { buildings, roads, notes, site: candidateId ? (await flagsFor(candidateId, signal).catch(() => null))?.label : undefined };
 }

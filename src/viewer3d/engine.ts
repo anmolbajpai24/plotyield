@@ -6,10 +6,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Status } from '../contracts/engine';
 import type { ContextData } from './context';
 import type { Prism, SceneDesign, SceneModel, XY } from './sceneModel';
 import { sunPosition, sunVector, type SunPosition } from './sun';
+import { CAP_T, facadeKindOf, facadeMaterial } from './facade';
+import { groundGeometry, loadMosaic, tileRange } from './ground';
+import { makeSky, skyColours } from './sky';
 
 export type ViewKind = 'aerial' | 'street' | 'orbit';
 
@@ -23,6 +27,8 @@ export interface ViewerOptions {
   showEnvelope: boolean;
   showContext: boolean;
   sunDate: Date;
+  /** Full-screen presentation: aerial photo ground at full strength, context drawn as a city. */
+  explore?: boolean;
 }
 
 export interface ViewerStats {
@@ -38,6 +44,7 @@ export interface ViewerStats {
   lastRenderMs: number;
   frames: number;
   sun: SunPosition;
+  imagery: 'none' | 'loading' | 'ready' | 'failed';
 }
 
 const STATUS_COLOUR: Record<Status, number> = { Pass: 0x2f8f5b, Conditional: 0xd08a00, Unknown: 0x7d8796, Fail: 0xc0392b };
@@ -52,20 +59,40 @@ const USE_COLOUR: Record<string, number> = {
 };
 const DEFAULT_USE_COLOUR = 0xfaecd6;
 const FLOOR_LINE_COLOUR = 0x9a6b3c;
-const CONTEXT_COLOUR = 0xd3cdc3;
 const CONTEXT_FADED_OPACITY = 0.45;
+const CONTEXT_STOREY_M = 3;
+const IMAGERY_RADIUS_M = 700;
+const FLIGHT_MS = 1300;
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const MIN_EYE_M = 1.2;
 
 /** Contract frame (x east, y north, z up) to three.js (x east, y up, z south). */
 const v3 = (p: XY, h: number) => new THREE.Vector3(p[0], h, -p[1]);
 
-function prismGeometry(pr: Prism): THREE.BufferGeometry | null {
+/** Extruded prism. Wall UVs are metres (along, 1 - up); caps are pointed at the facade's slab band for `storey`. */
+function prismGeometry(pr: Prism, storey = pr.top - pr.base): THREE.BufferGeometry | null {
   if (pr.top - pr.base <= 0.01 || pr.outer.length < 3) return null;
   const shape = new THREE.Shape(pr.outer.map(([x, y]) => new THREE.Vector2(x, y)));
   for (const h of pr.holes) if (h.length >= 3) shape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
   const g = new THREE.ExtrudeGeometry(shape, { depth: pr.top - pr.base, bevelEnabled: false, curveSegments: 1 });
+  const n = g.getAttribute('normal'), uv = g.getAttribute('uv');
+  const capV = 1 - CAP_T * storey;
+  for (let i = 0; i < n.count; i++) if (Math.abs(n.getZ(i)) > 0.9) uv.setXY(i, 0.5, capV);
   g.rotateX(-Math.PI / 2);
   g.translate(0, pr.base, 0);
+  return g;
+}
+
+/** Thin vertical walls standing on a ring (a roof parapet). */
+function parapet(ring: XY[], z: number, h: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    pos.push(a[0], z, -a[1], b[0], z, -b[1], b[0], z + h, -b[1], a[0], z, -a[1], b[0], z + h, -b[1], a[0], z + h, -a[1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
   return g;
 }
 
@@ -138,6 +165,16 @@ export class ViewerEngine {
   private controls: OrbitControls;
   private sun = new THREE.DirectionalLight(0xfff4e0, 2.6);
   private hemi = new THREE.HemisphereLight(0xdfefff, 0xb9ad98, 1.1);
+  private sky = makeSky(5000);
+  private plainGround: THREE.Mesh;
+  private imageryGroup = new THREE.Group();
+  private imagery: ViewerStats['imagery'] = 'none';
+  private imageryKey = '';
+  private imageryAbort: AbortController | null = null;
+  private glowMaterials: THREE.MeshStandardMaterial[] = [];
+  private flight: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; start: number; orbitAfter: boolean } | null = null;
+  private interacting = false;
+  private settleUntil = 0;
   private contextGroup = new THREE.Group();
   private roadGroup = new THREE.Group();
   private siteGroup = new THREE.Group();
@@ -169,15 +206,21 @@ export class ViewerEngine {
 
     this.scene.background = new THREE.Color(0xd6e6f2);
     this.scene.fog = new THREE.Fog(0xd6e6f2, 900, 2600);
-    this.scene.add(this.hemi, this.sun, this.sun.target);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.35;
+    pmrem.dispose();
+    this.scene.add(this.sky, this.hemi, this.sun, this.sun.target, this.imageryGroup);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.6;
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: 0xe8e3d8, roughness: 1 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: 0xe8e3d8, roughness: 1 }));
     ground.rotateX(-Math.PI / 2);
+    ground.position.y = -0.4;
     ground.receiveShadow = true;
+    this.plainGround = ground;
     this.scene.add(ground, this.roadGroup, this.contextGroup, this.siteGroup, this.envelopeGroup);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -186,12 +229,23 @@ export class ViewerEngine {
     this.controls.maxPolarAngle = Math.PI * 0.92;
     this.controls.minDistance = 3;
     this.controls.maxDistance = 3000;
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.09;
     this.controls.addEventListener('change', () => {
       if (this.camera.position.y < MIN_EYE_M) this.camera.position.y = MIN_EYE_M;
       this.requestRender();
     });
     this.controls.addEventListener('start', () => {
+      this.flight = null;
+      this.interacting = true;
       if (this.opts.view === 'orbit') this.controls.autoRotate = false;
+      this.updateLoop();
+    });
+    this.controls.addEventListener('end', () => {
+      this.interacting = false;
+      // Let the damping glide out, then stop drawing.
+      this.settleUntil = performance.now() + 900;
+      this.updateLoop();
     });
 
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -200,7 +254,7 @@ export class ViewerEngine {
   }
 
   setOptions(opts: ViewerOptions) {
-    const viewChanged = opts.view !== this.opts.view;
+    const viewChanged = opts.view !== this.opts.view || !!opts.explore !== !!this.opts.explore;
     this.opts = opts;
     this.envelopeGroup.visible = opts.showEnvelope;
     this.contextGroup.visible = opts.showContext;
@@ -217,10 +271,12 @@ export class ViewerEngine {
     this.contextMaterial = null;
     const existing = ctx.buildings.filter((b) => !b.onPlot);
     const onPlot = ctx.buildings.filter((b) => b.onPlot);
-    const mk = (list: typeof existing) => merged(list.map((b) => prismGeometry({ outer: b.outer, holes: [], base: 0, top: b.height_m })));
+    this.glowMaterials = this.glowMaterials.filter((m) => m !== this.contextMaterial);
+    const mk = (list: typeof existing) => merged(list.map((b) => prismGeometry({ outer: b.outer, holes: [], base: 0, top: b.height_m }, CONTEXT_STOREY_M)));
     const g = mk(existing);
     if (g) {
-      this.contextMaterial = new THREE.MeshStandardMaterial({ color: CONTEXT_COLOUR, roughness: 0.92 });
+      this.contextMaterial = facadeMaterial('context', CONTEXT_STOREY_M);
+      this.glowMaterials.push(this.contextMaterial);
       const mesh = new THREE.Mesh(g, this.contextMaterial);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -237,6 +293,8 @@ export class ViewerEngine {
       roads.receiveShadow = true;
       this.roadGroup.add(roads);
     }
+    this.roadGroup.visible = this.imagery !== 'ready';
+    this.applySun();
     this.requestRender();
   }
 
@@ -251,11 +309,11 @@ export class ViewerEngine {
 
     if (model.plot) {
       const shape = new THREE.Shape(model.plot.map(([x, y]) => new THREE.Vector2(x, y)));
-      const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: 0xcfe2bf, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: 0xf3e3c3, roughness: 1, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       fill.rotateX(-Math.PI / 2);
       fill.position.y = 0.08;
       fill.receiveShadow = true;
-      const outline = new THREE.LineSegments(ringSegments([{ ring: model.plot, z: 0.25 }]), new THREE.LineBasicMaterial({ color: 0xd9661a }));
+      const outline = new THREE.LineSegments(ringSegments([{ ring: model.plot, z: 0.25 }]), new THREE.LineBasicMaterial({ color: 0xff8a2a }));
       const frontage = new THREE.LineSegments(
         ringSegments(model.frontages.map((f) => ({ ring: [f.a, f.b], z: 0.3 }))),
         new THREE.LineBasicMaterial({ color: 0x1f5fbf }),
@@ -280,33 +338,57 @@ export class ViewerEngine {
     for (const d of model.designs) this.designNodes.push(this.buildDesign(d));
 
     if (model.siteKey !== this.framedKey) {
+      const first = this.framedKey === '';
       this.framedKey = model.siteKey;
-      this.applyView();
+      this.applyView(first ? 'intro' : 'fly');
     }
+    this.loadImagery();
     this.applySun();
     this.requestRender();
   }
 
   private buildDesign(d: SceneDesign): DesignNode {
     const group = new THREE.Group();
-    const byUse = new Map<number, THREE.BufferGeometry[]>();
+    // One material per facade and storey height, so every floor gets exactly one row of windows.
+    const byKey = new Map<string, { mat: () => THREE.MeshStandardMaterial; geoms: THREE.BufferGeometry[] }>();
     for (const p of d.plates) {
-      const g = prismGeometry(p);
+      const storey = Math.round((p.top - p.base) * 20) / 20;
+      const g = prismGeometry(p, storey);
       if (!g) continue;
-      const c = USE_COLOUR[p.use] ?? DEFAULT_USE_COLOUR;
-      byUse.set(c, [...(byUse.get(c) ?? []), g]);
+      const kind = facadeKindOf(p.use);
+      const key = `${kind ?? p.use}:${storey}`;
+      const colour = USE_COLOUR[p.use] ?? DEFAULT_USE_COLOUR;
+      const entry = byKey.get(key) ?? {
+        mat: () => (kind ? facadeMaterial(kind, storey) : new THREE.MeshStandardMaterial({ color: colour, roughness: 0.7 })),
+        geoms: [],
+      };
+      entry.geoms.push(g);
+      byKey.set(key, entry);
     }
-    for (const [colour, geoms] of byUse) {
+    for (const { mat, geoms } of byKey.values()) {
       const g = merged(geoms);
       if (!g) continue;
-      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.12, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+      const m = mat();
+      m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1;
+      if (m.emissiveMap) this.glowMaterials.push(m);
+      const mesh = new THREE.Mesh(g, m);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       group.add(mesh);
     }
+    // Parapets on every roof: plates with nothing standing on them.
+    const roofs = d.plates.filter((p) => p.use !== 'roof-structure' && !d.plates.some((q) => q !== p && Math.abs(q.base - p.top) < 0.05));
+    if (roofs.length) {
+      const pg = merged(roofs.map((p) => parapet(p.outer, p.top, 1.1)));
+      if (pg) {
+        const wall = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: 0xf7f1e6, roughness: 0.8, side: THREE.DoubleSide }));
+        wall.castShadow = true;
+        group.add(wall);
+      }
+    }
     // Floor lines: the slab edge at the top of every plate, plus the ground-floor outline.
     const rings = d.plates.flatMap((p) => [{ ring: p.outer, z: p.top }, ...(p.base <= 0.01 ? [{ ring: p.outer, z: 0.02 }] : [])]);
-    group.add(new THREE.LineSegments(ringSegments(rings), new THREE.LineBasicMaterial({ color: FLOOR_LINE_COLOUR })));
+    group.add(new THREE.LineSegments(ringSegments(rings), new THREE.LineBasicMaterial({ color: FLOOR_LINE_COLOUR, transparent: true, opacity: 0.55 })));
     this.scene.add(group);
 
     const label = document.createElement('div');
@@ -322,6 +404,11 @@ export class ViewerEngine {
     }
     const counts = document.createElement('span');
     counts.className = 'v3d-label-counts';
+    const fact = (id: string) => d.facts.find((f) => f.id === id)?.value.replace(' above site grade', '') ?? '';
+    const sub = document.createElement('em');
+    sub.className = 'v3d-label-sub';
+    sub.textContent = [fact('storeys') && `${fact('storeys')} storeys`, fact('height'), fact('units') && `${fact('units')} units`].filter(Boolean).join(' · ');
+    label.appendChild(sub);
     counts.textContent = `${d.counts.Pass} pass · ${d.counts.Fail} fail · ${d.counts.Conditional} conditional · ${d.counts.Unknown} unknown`;
     label.appendChild(counts);
     this.labels.appendChild(label);
@@ -338,9 +425,10 @@ export class ViewerEngine {
     return [...fs].sort((a, b) => (b.width_m ?? 0) - (a.width_m ?? 0))[0] ?? null;
   }
 
-  applyView() {
+  applyView(mode: 'fly' | 'intro' | 'jump' = 'fly') {
     const m = this.model;
     if (!m) return;
+    const p0 = this.camera.position.clone(), t0 = this.controls.target.clone();
     const [cx, cy] = m.centre;
     const R = m.radius, H = this.maxHeight();
     const f = this.mainFrontage();
@@ -359,20 +447,74 @@ export class ViewerEngine {
       // Look down at about 48° from the road side, high enough to clear the neighbours.
       const target = v3([cx, cy], H * 0.3);
       const dist = R * 2.3 + H * 1.6;
-      const elev = (48 * Math.PI) / 180;
+      const elev = ((this.opts.explore ? 56 : 48) * Math.PI) / 180;
       const dir: XY = [out[0] * 0.8 + along[0] * 0.6, out[1] * 0.8 + along[1] * 0.6];
       const horiz = Math.cos(elev) * dist;
       this.camera.position.copy(v3([cx + dir[0] * horiz, cy + dir[1] * horiz], H * 0.3 + Math.sin(elev) * dist));
       this.controls.target.copy(target);
-      if (this.opts.view === 'orbit') {
-        this.controls.autoRotate = true;
-        this.controls.autoRotateSpeed = 0.9;
-      }
     }
+    this.controls.autoRotateSpeed = 0.9;
+    const orbitAfter = this.opts.view === 'orbit';
+    if (mode !== 'jump') {
+      const p1 = this.camera.position.clone(), t1 = this.controls.target.clone();
+      const from = mode === 'intro' ? t1.clone().add(p1.clone().sub(t1).multiplyScalar(2.6)).setY(p1.y * 3.2) : p0;
+      this.flight = { p0: from, t0: mode === 'intro' ? t1.clone() : t0, p1, t1, start: performance.now(), orbitAfter };
+      this.camera.position.copy(from);
+      this.controls.target.copy(this.flight.t0);
+    } else this.controls.autoRotate = orbitAfter;
     this.camera.updateProjectionMatrix();
     this.controls.update();
     this.updateLoop();
     this.requestRender();
+  }
+
+  /** Advances a camera flight; true while one is running. */
+  private stepFlight(now: number): boolean {
+    const f = this.flight;
+    if (!f) return false;
+    const t = Math.min(1, (now - f.start) / FLIGHT_MS), k = ease(t);
+    this.camera.position.lerpVectors(f.p0, f.p1, k);
+    this.controls.target.lerpVectors(f.t0, f.t1, k);
+    if (t >= 1) {
+      this.flight = null;
+      this.controls.autoRotate = f.orbitAfter && this.opts.view === 'orbit';
+    }
+    return true;
+  }
+
+  /** Aerial photo under the site, loaded once per site. */
+  private loadImagery() {
+    const m = this.model;
+    const key = m?.frame && m.plot ? m.siteKey : '';
+    if (key === this.imageryKey) return;
+    this.imageryKey = key;
+    this.imageryAbort?.abort();
+    disposeGroup(this.imageryGroup);
+    this.imagery = 'none';
+    this.plainGround.visible = true;
+    this.roadGroup.visible = true;
+    if (!key || !m?.frame || typeof document === 'undefined') return;
+    const frame = m.frame, centre = m.centre;
+    const ctl = new AbortController();
+    this.imageryAbort = ctl;
+    this.imagery = 'loading';
+    const near = tileRange(frame, centre, IMAGERY_RADIUS_M, 18);
+    const far = tileRange(frame, centre, 3500, 15);
+    Promise.all([loadMosaic(near, ctl.signal), loadMosaic(far, ctl.signal)]).then(([tn, tf]) => {
+      if (ctl.signal.aborted || this.disposed) { tn?.dispose(); tf?.dispose(); return; }
+      if (!tn) { this.imagery = 'failed'; tf?.dispose(); return; }
+      const mk = (tex: THREE.Texture, r: typeof near, y: number, order: number) => {
+        const mesh = new THREE.Mesh(groundGeometry(frame, r, y), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, color: 0xf2f2f2, polygonOffset: true, polygonOffsetFactor: order, polygonOffsetUnits: order }));
+        mesh.receiveShadow = true;
+        this.imageryGroup.add(mesh);
+      };
+      mk(tn, near, 0, 0);
+      if (tf) mk(tf, far, -0.2, 2);
+      this.imagery = 'ready';
+      this.plainGround.visible = false;
+      this.roadGroup.visible = false;
+      this.requestRender();
+    }).catch(() => { this.imagery = 'failed'; });
   }
 
   private applySun() {
@@ -383,7 +525,16 @@ export class ViewerEngine {
     const [cx, cy] = m?.centre ?? [0, 0];
     const day = this.sunPos.elevationDeg > 0;
     this.sun.visible = day;
-    this.hemi.intensity = day ? 1.1 : 0.55;
+    this.hemi.intensity = day ? 1.1 : 0.22;
+    this.scene.environmentIntensity = day ? 0.35 : 0.06;
+    const sky = skyColours(this.sunPos.elevationDeg);
+    this.sky.material.uniforms.top!.value.copy(sky.top);
+    this.sky.material.uniforms.horizon!.value.copy(sky.horizon);
+    (this.scene.fog as THREE.Fog).color.copy(sky.horizon);
+    (this.scene.background as THREE.Color).copy(sky.horizon);
+    this.sun.color.setHex(this.sunPos.elevationDeg < 12 ? 0xffd2a0 : 0xfff4e0);
+    const glow = this.sunPos.elevationDeg < -2 ? 1 : this.sunPos.elevationDeg < 6 ? 0.4 : 0;
+    for (const mat of this.glowMaterials) mat.emissiveIntensity = glow;
     const extent = (m?.radius ?? 100) + this.maxHeight() * 1.6 + 120;
     const dist = 1500;
     this.sun.position.set(cx + ex * dist, Math.max(up, 0.02) * dist, -(cy + ny * dist));
@@ -395,11 +546,20 @@ export class ViewerEngine {
   }
 
   private loopOn = false;
+  private wantLoop(now: number): boolean {
+    return !!this.flight || this.interacting || now < this.settleUntil || (this.opts.view === 'orbit' && this.controls.autoRotate);
+  }
+
   private updateLoop() {
-    const want = this.opts.view === 'orbit' && this.controls.autoRotate;
-    if (want === this.loopOn) return;
-    this.loopOn = want;
-    this.renderer.setAnimationLoop(want ? () => { this.controls.update(); this.renderNow(); } : null);
+    if (this.disposed || this.loopOn || !this.wantLoop(performance.now())) return;
+    this.loopOn = true;
+    this.renderer.setAnimationLoop(() => {
+      const now = performance.now();
+      this.stepFlight(now);
+      this.controls.update();
+      this.renderNow();
+      if (!this.wantLoop(now)) { this.loopOn = false; this.renderer.setAnimationLoop(null); }
+    });
   }
 
   requestRender() {
@@ -454,7 +614,8 @@ export class ViewerEngine {
     if (this.contextMaterial) {
       if (this.contextMaterial.transparent !== hasDesign) this.contextMaterial.needsUpdate = true;
       this.contextMaterial.transparent = hasDesign;
-      this.contextMaterial.opacity = hasDesign ? CONTEXT_FADED_OPACITY : 1;
+      this.contextMaterial.opacity = hasDesign ? (this.opts.explore ? 0.62 : CONTEXT_FADED_OPACITY) : 1;
+      this.contextMaterial.color.setHex(hasDesign && this.opts.explore ? 0xc4c7c9 : 0xffffff);
     }
     if (this.envelopeShell) this.envelopeShell.visible = !hasDesign;
     if (this.envelopeEdges) (this.envelopeEdges.material as THREE.LineBasicMaterial).opacity = hasDesign ? 0.22 : 0.3;
@@ -484,11 +645,13 @@ export class ViewerEngine {
       lastRenderMs: this.lastRenderMs,
       frames: this.frames,
       sun: this.sunPos,
+      imagery: this.imagery,
     };
   }
 
   dispose() {
     this.disposed = true;
+    this.imageryAbort?.abort();
     this.renderer.setAnimationLoop(null);
     this.resizeObs.disconnect();
     this.controls.dispose();

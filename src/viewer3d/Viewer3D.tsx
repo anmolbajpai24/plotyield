@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFeasibility } from '../state/store';
 import { classifyOnPlot, loadContext, type ContextData } from './context';
 import type { ViewKind, ViewerEngine, ViewerStats } from './engine';
-import { buildSceneModel, siteKeyOf } from './sceneModel';
+import { buildSceneModel, signedArea, siteKeyOf } from './sceneModel';
+import { IMAGERY_CREDIT } from './ground';
 import { bangkokDate, bangkokToday } from './sun';
 import './viewer3d.css';
 
@@ -47,6 +48,7 @@ export default function Viewer3D() {
   );
 
   const [view, setView] = useState<ViewKind>('aerial');
+  const [explore, setExplore] = useState(() => typeof location !== 'undefined' && location.hash === '#explore');
   const [compare, setCompare] = useState(false);
   const [showEnvelope, setShowEnvelope] = useState(true);
   const [showContext, setShowContext] = useState(true);
@@ -70,7 +72,7 @@ export default function Viewer3D() {
   const sunDate = useMemo(() => bangkokDate(isoDate, hour), [isoDate, hour]);
   const primaryId = model.selectedDesignId;
   const secondaryId = model.designs.find((d) => d.id !== primaryId)?.id ?? null;
-  const options = { view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate };
+  const options = { view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate, explore };
 
   useEffect(() => {
     let cancelled = false;
@@ -110,7 +112,18 @@ export default function Viewer3D() {
     engineRef.current?.setOptions(options);
     if (engineRef.current) setStats(engineRef.current.stats());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate]);
+  }, [view, compare, primaryId, secondaryId, showEnvelope, showContext, sunDate, explore]);
+
+  // Full-screen explore mode: the URL keeps it (#explore) so the view can be shared; Esc leaves it.
+  useEffect(() => {
+    const url = `${location.pathname}${location.search}${explore ? '#explore' : ''}`;
+    if (url !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, '', url);
+    document.documentElement.classList.toggle('v3d-exploring', explore);
+    if (!explore) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setExplore(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [explore]);
 
   useEffect(() => {
     engineRef.current?.setContext(shownContext);
@@ -151,13 +164,21 @@ export default function Viewer3D() {
   const onPlotCount = shownContext.buildings.filter((b) => b.onPlot).length;
   const shown = compare && secondaryId ? [primaryId, secondaryId] : [primaryId];
   const titleOf = (id: string | null) => model.designs.find((d) => d.id === id)?.title ?? '';
+  // Picking the view already shown re-frames it.
+  const pickView = (v: ViewKind) => { if (v === view) engineRef.current?.applyView(); else setView(v); };
+  const primary = model.designs.find((d) => d.id === primaryId) ?? null;
+  const fact = (d: typeof primary, id: string) => d?.facts.find((f) => f.id === id)?.value.replace(' above site grade', '') ?? '–';
+  const plotArea = model.plot ? Math.abs(signedArea(model.plot)) : 0;
+  const siteName = context.site ?? (model.plot ? (plotSource === 'user-entered' ? 'Plot entered by coordinates' : 'Hand-drawn plot') : 'No plot yet');
+  const sunText = stats ? (stats.sun.elevationDeg > 0 ? `sun ${stats.sun.elevationDeg.toFixed(0)}° up` : 'after dark') : '';
 
   return (
-    <section className="panel v3d" aria-label="3D result viewer" data-testid="v3d">
+    <section className={`panel v3d${explore ? ' v3d--explore' : ''}`} aria-label="3D result viewer" data-testid="v3d">
       <div className="v3d-toolbar">
+        <button type="button" className="v3d-explore-btn" data-testid="v3d-explore" onClick={() => setExplore(true)}>Explore in 3D ⤢</button>
         <div className="v3d-group" role="group" aria-label="Camera view">
           {(['aerial', 'street', 'orbit'] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} data-testid={`v3d-view-${v}`} onClick={() => { setView(v); engineRef.current?.applyView(); }}>
+            <button key={v} type="button" aria-pressed={view === v} data-testid={`v3d-view-${v}`} onClick={() => pickView(v)}>
               {v === 'aerial' ? 'Aerial' : v === 'street' ? 'Street' : 'Orbit'}
             </button>
           ))}
@@ -195,6 +216,61 @@ export default function Viewer3D() {
         {model.plot && generation === 'updating' && <div className="v3d-badge" data-testid="v3d-updating">Updating designs…</div>}
         {model.plot && generation === 'error' && <div className="v3d-badge v3d-badge--warn">Designs could not be updated for this plot; showing plot and envelope only.</div>}
         {error && <div className="v3d-empty" data-testid="v3d-error">{error}</div>}
+        {explore && (
+          <div className="x-ui" data-testid="x-ui">
+            <header className="x-title">
+              <h2>{siteName.replace(/^[A-C] · /, '')}</h2>
+              <p>Bangkok · Y.10 condominium feasibility{plotArea > 0 && ` · plot ${Math.round(plotArea).toLocaleString('en-GB')} m²`}</p>
+            </header>
+            <nav className="x-glass x-views" aria-label="Camera view">
+              {(['aerial', 'street', 'orbit'] as const).map((v, i) => (
+                <button key={v} type="button" aria-pressed={view === v} data-testid={`x-view-${v}`} onClick={() => pickView(v)}>
+                  <span>0{i + 1}</span>{v === 'aerial' ? 'Aerial' : v === 'street' ? 'Street' : 'Orbit'}
+                </button>
+              ))}
+            </nav>
+            <aside className="x-glass x-card" aria-label="Designs">
+              <p className="x-kicker">Choose a design</p>
+              <h3>{model.designs.length ? <>{model.designs.length} designs, <b>{fact(primary, 'units')} homes</b> in {titleOf(primaryId).replace(/^[A-Z] · /, '').toLowerCase()}</> : 'No designs for this plot yet'}</h3>
+              <div className="x-chips">
+                {model.designs.map((d) => (
+                  <button key={d.id} type="button" aria-pressed={shown.includes(d.id)} data-testid={`x-design-${d.id}`} onClick={() => selectDesign(d.id)} title={d.label}>
+                    {d.title.split(' · ')[0]} <small>{fact(d, 'storeys')} fl</small>
+                  </button>
+                ))}
+                {model.designs.length >= 2 && (
+                  <button type="button" className="x-compare" aria-pressed={compare} data-testid="x-compare" onClick={() => setCompare((c) => !c)}>Compare</button>
+                )}
+              </div>
+              {primary && (
+                <dl className="x-facts">
+                  <div><dt>Height</dt><dd>{fact(primary, 'height')}</dd></div>
+                  <div><dt>Storeys</dt><dd>{fact(primary, 'storeys')}</dd></div>
+                  <div><dt>Floor area</dt><dd>{fact(primary, 'gfa')}</dd></div>
+                  <div><dt>FAR</dt><dd>{fact(primary, 'far')}</dd></div>
+                </dl>
+              )}
+              {primary && (
+                <p className="x-rules">
+                  <i className="x-dot x-dot--pass" />{primary.counts.Pass} pass <i className="x-dot x-dot--fail" />{primary.counts.Fail} fail{' '}
+                  <i className="x-dot x-dot--cond" />{primary.counts.Conditional} conditional <i className="x-dot x-dot--unk" />{primary.counts.Unknown} unknown
+                </p>
+              )}
+            </aside>
+            <div className="x-glass x-bar" role="group" aria-label="Scene">
+              <button type="button" aria-pressed={showEnvelope} onClick={() => setShowEnvelope((v) => !v)}>Envelope</button>
+              <button type="button" aria-pressed={showContext} onClick={() => setShowContext((v) => !v)}>Neighbours</button>
+              <span className="x-sep" />
+              <select value={datePreset} onChange={(e) => setDatePreset(e.target.value)} aria-label="Sun date">
+                {DATE_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+              <input type="range" min={5.5} max={20} step={0.25} value={hour} onChange={(e) => setHour(Number(e.target.value))} aria-label="Time of day (Bangkok)" data-testid="x-hour" />
+              <span className="x-time">{fmtHour(hour)} <small>{sunText}</small></span>
+            </div>
+            <button type="button" className="x-glass x-exit" data-testid="x-exit" onClick={() => setExplore(false)}>Edit plot ↩</button>
+            <p className="x-credit">{IMAGERY_CREDIT} · Buildings: BMA 2008 (heights estimated) and OSM · Designs are massing studies</p>
+          </div>
+        )}
       </div>
       <p className="v3d-footer muted" data-testid="v3d-status">
         {contextState === 'loading' && 'Loading neighbours and roads… '}
