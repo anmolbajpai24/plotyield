@@ -116,8 +116,7 @@ function limitNumberText(row: ChecklistRow, selected: DesignView): string {
   const plotArea = plotAreaConservative(selected);
   if (farLimit === null || plotArea === null) return 'FAR ' + comparison;
   const gfa = metricValue(selected, 'gfa') ?? best!.measured;
-  const far = metricValue(selected, 'far') ?? best!.measured;
-  return 'FAR ' + far + ' of max ' + compactNumbers(best!.limit) + ' · floor area ' + gfa + ' of about ' + formatNumber(plotArea * farLimit, 'm2');
+  return 'FAR ' + compactNumbers(best!.measured) + ' of max ' + compactNumbers(best!.limit) + ' at smallest checked plot · floor area ' + gfa + ' of about ' + formatNumber(plotArea * farLimit, 'm2');
 }
 
 function roadIdFromInputToken(token: string): string | null {
@@ -279,9 +278,9 @@ export function BuilderSummaryPanel({ selected, designs }: { selected: DesignVie
     const plotArea = plotAreaConservative(selected);
     const maxFloorArea = farLimitNumber !== null && plotArea !== null ? formatNumber(plotArea * farLimitNumber, 'm2') : null;
     if (gfa) built.push(gfa + ' gross floor area' + (maxFloorArea ? ' of max about ' + maxFloorArea : ''));
-    const far = metric('far');
+    const far = farCase ? compactNumbers(farCase.measured) : metric('far');
     const farLimit = farCase ? compactNumbers(farCase.limit) : null;
-    if (far) built.push('FAR ' + far + (farLimit ? ' of max ' + farLimit : ''));
+    if (far) built.push('FAR ' + far + (farLimit ? ' of max ' + farLimit : '') + (maxFloorArea ? ' at smallest checked plot' : ''));
     const height = metric('height');
     if (height) built.push('Height: ' + height);
     const stalls = metric('stalls');
