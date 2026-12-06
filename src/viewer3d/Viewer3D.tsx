@@ -28,6 +28,7 @@ export default function Viewer3D() {
   const plot = useFeasibility((s) => s.site.plot);
   const roads = useFeasibility((s) => s.site.roads);
   const candidateId = useFeasibility((s) => s.selectedCandidateId);
+  const plotSource = useFeasibility((s) => s.site.plotProvenance?.source ?? null);
   const envelope = useFeasibility((s) => s.result.envelope);
   const designs = useFeasibility((s) => s.result.designs);
   const selectedDesignId = useFeasibility((s) => s.result.selectedDesignId);
@@ -125,6 +126,12 @@ export default function Viewer3D() {
       setContextState('idle');
       return;
     }
+    if (plotSource === 'user-entered') {
+      // Coordinates typed by hand sit on a placeholder frame, not a real location: no surroundings.
+      setContext({ ...EMPTY_CONTEXT, notes: ['Neighbours and roads are not shown for a plot entered by coordinates: it has no real map location.'] });
+      setContextState('ready');
+      return;
+    }
     const ctl = new AbortController();
     setContextState('loading');
     const t = setTimeout(() => {
@@ -138,7 +145,7 @@ export default function Viewer3D() {
     }, candidateId ? 0 : 600);
     return () => { clearTimeout(t); ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteKey, candidateId]);
+  }, [siteKey, candidateId, plotSource]);
 
   const estimatedCount = shownContext.buildings.filter((b) => b.estimated).length;
   const onPlotCount = shownContext.buildings.filter((b) => b.onPlot).length;
