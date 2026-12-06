@@ -70,7 +70,7 @@ function roadAngleDeg(ctx: SiteContext): number[] {
  * A rear wing attached to the back long face of `front` at one end (an L in plan), as large as
  * `region` allows. Returns the wing ring, or null if none of the tried sizes fit.
  */
-function rearWing(front: Ring, region: Ring[], frontPt: XY): { ring: Ring; w: number; l: number } | null {
+function rearWing(front: Ring, region: Ring[], frontPt: XY, compact = false): { ring: Ring; w: number; l: number } | null {
   const n = front.length;
   const edges = front.map((p, i) => ({ a: p, b: front[(i + 1) % n]!, len: Math.hypot(front[(i + 1) % n]![0] - p[0], front[(i + 1) % n]![1] - p[1]) }));
   const long = [...edges].sort((x, y) => y.len - x.len)[0]!;
@@ -83,7 +83,7 @@ function rearWing(front: Ring, region: Ring[], frontPt: XY): { ring: Ring; w: nu
   const hx = half(ux), hy = half(uy);
   const at = (x: number, y: number): XY => [c[0] + ux[0] * x + uy[0] * y, c[1] + ux[1] * x + uy[1] * y];
   let best: { ring: Ring; w: number; l: number } | null = null;
-  for (const w of [18, 16, 14, 12, 10]) for (let l = 44; l >= 8; l -= 2)
+  for (const w of compact ? [18, 16, 14, 12, 10] : [18, 16, 14, 12]) for (let l = 44; l >= (compact ? 8 : 12); l -= compact ? 2 : 4)
     for (let x0 = -hx - w + 2; x0 <= hx - 2; x0 += 2) {
       if (best && best.w * best.l >= w * l) continue;
       // The wing overlaps the bar by 0.3 m so the two always merge into one building (no hairline gap).
@@ -109,21 +109,35 @@ export function planA(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   let b1 = null;
   let wing = null;
   const wingRegion = allowedAt(ctx, acc, top2 + 4, MARGIN_LOW_M);
-  for (const [region1, near, angles] of [[clearOf(banded), farFrontEnd(ctx, acc), roadAngleDeg(ctx).slice(0, 1)], [clearOf(reg1), acc.rampTop, undefined]] as const) {
-    if (!region1.length) continue;
-    for (const [d, minL] of [[18, 26], [16, 24], [14, 22], [12, 22], [12, 18]] as const) {
-      // The smallest fallback is capped: an overlong perpendicular bar would consume the whole
-      // plot depth and leave no room for the rear wing that makes this concept an L.
-      const bar = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: minL === 18 ? 18 : 44, near, stepM: 1, ...(angles ? { anglesDeg: [...angles] } : {}) });
-      if (!bar) continue;
-      const candidateWing = rearWing(bar.ring, wingRegion, frontPoint(ctx));
-      if (candidateWing) {
-        b1 = bar;
-        wing = candidateWing;
-        break;
+  if (ctx.regime === 'highrise') {
+    // Preserve the established showcase-search behaviour exactly where the conservative
+    // high-rise envelope already leaves room for normal concepts.
+    for (const [region1, near, angles] of [[clearOf(banded), farFrontEnd(ctx, acc), roadAngleDeg(ctx).slice(0, 1)], [clearOf(reg1), acc.rampTop, undefined]] as const) {
+      if (!region1.length) continue;
+      for (const [d, minL] of [[18, 26], [16, 24], [14, 22]] as const) {
+        b1 = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: 44, near, stepM: 1, ...(angles ? { anglesDeg: [...angles] } : {}) });
+        if (b1) break;
       }
+      if (b1) break;
     }
-    if (b1) break;
+    if (b1) wing = rearWing(b1.ring, wingRegion, frontPoint(ctx));
+  } else {
+    // On a small low-rise plot, do not accept the first bar if it consumes the whole depth
+    // and leaves no wing; continue to smaller genuine L-shaped fallbacks.
+    for (const [region1, near, angles] of [[clearOf(banded), farFrontEnd(ctx, acc), roadAngleDeg(ctx).slice(0, 1)], [clearOf(reg1), acc.rampTop, undefined]] as const) {
+      if (!region1.length) continue;
+      for (const [d, minL] of [[18, 26], [16, 24], [14, 22], [12, 22], [12, 18]] as const) {
+        const bar = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: minL === 18 ? 18 : 44, near, stepM: 1, ...(angles ? { anglesDeg: [...angles] } : {}) });
+        if (!bar) continue;
+        const candidateWing = rearWing(bar.ring, wingRegion, frontPoint(ctx), true);
+        if (candidateWing) {
+          b1 = bar;
+          wing = candidateWing;
+          break;
+        }
+      }
+      if (b1) break;
+    }
   }
   if (!b1 || !wing) return null;
   const levels: ConceptPlan["levels"] = [];
