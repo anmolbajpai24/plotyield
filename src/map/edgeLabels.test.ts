@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Candidate } from './candidates';
-import { edgeFeatures, edgeHoverText, LABEL_OFFSET_M } from './edgeLabels';
+import { edgeFeatures, edgeHoverText, LABEL_OFFSET_M, nearestSegment } from './edgeLabels';
 import { toPlotUpdate } from './plotInput';
 import { toUtm } from '../engine/geom';
 
@@ -52,5 +52,13 @@ describe('edgeFeatures', () => {
 
   it('no plot: no features', () => {
     expect(edgeFeatures(null, null).features).toEqual([]);
+  });
+});
+
+
+describe('nearestSegment', () => {
+  it('chooses the cursor-nearest line when hit areas overlap', () => {
+    expect(nearestSegment({ x: 5, y: 1 }, [[{ x: 0, y: 0 }, { x: 10, y: 0 }], [{ x: 0, y: 4 }, { x: 10, y: 4 }]])?.index).toBe(0);
+    expect(nearestSegment({ x: 5, y: 3 }, [[{ x: 0, y: 0 }, { x: 10, y: 0 }], [{ x: 0, y: 4 }, { x: 10, y: 4 }]])?.index).toBe(1);
   });
 });

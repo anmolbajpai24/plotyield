@@ -13,7 +13,7 @@ import { basementSummary, designToGeoJSON, MASSING_COLOUR } from './designLayer'
 import { loadCandidates, type Candidate } from './candidates';
 import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
 import { boundsToGeoJSON } from './boundsLayer';
-import { edgeFeatures, edgeHoverText } from './edgeLabels';
+import { edgeFeatures, edgeHoverText, nearestSegment } from './edgeLabels';
 import { chooseBearing, type ContextBuilding } from './camera';
 import { checkZoneAtBound } from './zoneBound';
 import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
@@ -306,7 +306,16 @@ export function MapView({ className }: MapViewProps) {
       });
       const edgePopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
       map.on('mousemove', 'plot-edges-hit', (e) => {
-        const p = e.features?.[0]?.properties as { label?: string; length_m?: number } | undefined;
+        const cursor = map.project(e.lngLat);
+        let best: { p: { label?: string; length_m?: number }; distance2: number } | undefined;
+        for (const f of e.features ?? []) {
+          if (f.geometry.type !== 'LineString') continue;
+          const c = f.geometry.coordinates as [number, number][];
+          const nearest = nearestSegment(cursor, [[map.project(c[0]!), map.project(c[1]!)]]);
+          const p = f.properties as { label?: string; length_m?: number };
+          if (nearest && (!best || nearest.distance2 < best.distance2)) best = { p, distance2: nearest.distance2 };
+        }
+        const p = best?.p;
         if (!p || p.label === undefined || p.length_m === undefined) return;
         map.getCanvas().style.cursor = 'pointer';
         edgePopup.setLngLat(e.lngLat).setText(edgeHoverText({ label: p.label, length_m: p.length_m })).addTo(map);

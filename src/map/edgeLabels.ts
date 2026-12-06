@@ -44,3 +44,19 @@ export function edgeFeatures(outer: readonly Vec2[] | null, frame: LocalFrame | 
 }
 
 export const edgeHoverText = (p: Pick<EdgeFeatureProps, 'label' | 'length_m'>) => `Edge ${p.label} · ${p.length_m.toFixed(1)} m`;
+
+export interface ProjectedPoint { x: number; y: number }
+
+/** Index and squared pixel distance of the segment nearest the cursor; overlapping hit lines use distance, not render order. */
+export function nearestSegment(point: ProjectedPoint, segments: readonly (readonly [ProjectedPoint, ProjectedPoint])[]): { index: number; distance2: number } | null {
+  let best: { index: number; distance2: number } | null = null;
+  segments.forEach(([a, b], index) => {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / len2));
+    const x = point.x - (a.x + t * dx), y = point.y - (a.y + t * dy);
+    const distance2 = x * x + y * y;
+    if (!best || distance2 < best.distance2) best = { index, distance2 };
+  });
+  return best;
+}
