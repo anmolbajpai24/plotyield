@@ -367,7 +367,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   // ---- footprint, fire ring, basements
   const f = frameFor(ctx.contracted);
   const ground = union([...plates.filter((p) => p.use !== "roof-structure").map((p) => p.polygon.outer as Ring)], f);
-  const body = connectedBody(ctx, [...ground, acc.corridor]);
+  const body = connectedBody(ctx, [...ground, acc.corridor, ...(acc.landing ? [acc.landing] : [])]);
   const bodyOuter = outerRings(body);
   if (bodyOuter.length !== 1) throw new Error(`Building and ramp corridor form ${bodyOuter.length} pieces; expected one`);
   const bodyRing = tidy(bodyOuter[0]!);
@@ -380,7 +380,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   if (top < num(R12, "highRise_m")) {
     // Spread the basement toward the setback line, but only as far as extra-large (10,000 m²) allows:
     // try a few extensions round the building and its corridor, widest first.
-    const base = [...ground, acc.corridor];
+    const base = [...ground, acc.corridor, ...(acc.landing ? [acc.landing] : [])];
     const r1 = (x: number) => Math.round(x * 10) / 10;
     for (const ext of [Infinity, 40, 25, 14, 7]) {
       const key = JSON.stringify([base.map((q) => q.map((p) => [r1(p[0]), r1(p[1])])), ext]);
@@ -417,7 +417,9 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   const cached = PACK_CACHE.get(packKey);
   const pack1 = cached?.pack1 ?? packParking({ level: levels[0]!, limits, contextLevels: levels,
     access: { point: acc.ramp1.foot, inward: acc.rampDir, width_m: acc.rampWidth_m },
-    ...(acc.landing && two ? { ramps: [ramp1, ramp2!], preAisles: [{ id: 'B1-landing', levelRef: 'B1', polygon: poly(acc.landing), width_m: ctx.limits.drivewayTwoWay, oneWay: false }] } : { ramp: ramp1, obstacles: two ? [{ ...rampObs("RP2-plan", acc.ramp2.ring), levelRef: "B1" }] : [] }), validatedAt: stamp });
+    ...(acc.landing
+      ? { ramps: two ? [ramp1, ramp2!] : [ramp1], preAisles: [{ id: 'B1-landing', levelRef: 'B1', polygon: poly(acc.landing), width_m: ctx.limits.drivewayTwoWay, oneWay: false }], obstacles: [] }
+      : { ramp: ramp1, obstacles: two ? [{ ...rampObs("RP2-plan", acc.ramp2.ring), levelRef: "B1" }] : [] }), validatedAt: stamp });
   const pack2 = !two ? null : (cached?.pack2 ?? packParking({ level: levels[1]!, limits, contextLevels: levels, assumeConnected: [ramp2!.id], access: { point: acc.ramp2.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp2!, validatedAt: stamp }));
   if (PACK_CACHE.size >= 120) PACK_CACHE.clear(); // bounded: a long-lived worker sees many edits
   PACK_CACHE.set(packKey, { pack1, pack2 });

@@ -413,6 +413,8 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
   for (const [sid, aisleIds] of servedBy)
     if (![...aisleIds].some((id) => reached.has(id))) fail('circulationConnectedToStreet', `stall ${sid} is on aisles not connected to the street`);
   for (const r of layout.ramps) if (!reached.has(r.id)) fail('circulationConnectedToStreet', `ramp ${r.id} is not connected to the street`);
+  if (input.allowEmpty && layout.ramps.length && !layout.aisles.some((a) => reached.has(a.id)))
+    fail('circulationConnectedToStreet', 'the ramp does not discharge into a connected aisle or turning area');
 
   // ---- clear height --------------------------------------------------------------------------
   const used = new Set([...layout.stalls, ...layout.aisles].map((x) => x.levelRef));

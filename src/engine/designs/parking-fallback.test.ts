@@ -34,6 +34,7 @@ describe('custom plots retain honest parking diagnostics', () => {
     expect(passing, result.notes.join(' | ')).toBeDefined();
     expect(passing!.parking?.validation?.issues).toEqual([]);
     expect(passing!.parking?.ramps.length).toBeGreaterThan(0);
+    expect(passing!.parking?.aisles.length).toBeGreaterThan(0);
     expect(countableStalls(passing!.parking)).toBe(0); // this compact massing has zero required spaces, but its entrance and ramp are physically validated
     const evaluated = engine.evaluate(site, passing!, defaultSelection());
     if ('errors' in evaluated) throw new Error(JSON.stringify(evaluated.errors));
