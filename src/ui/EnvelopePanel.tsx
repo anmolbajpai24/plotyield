@@ -12,6 +12,12 @@ const KIND_LABEL: Record<EnvelopeConstraint['kind'], string> = {
   opening: 'Openings distance',
 };
 
+function hasDrawableRemoval(c: EnvelopeConstraint) {
+  return c.removed?.some((band) => band.top_m > band.bottom_m && band.pieces.some((ring) =>
+    ring.length >= 3 && Math.abs(ring.reduce((area, p, i) => { const next = ring[(i + 1) % ring.length]!; return area + p[0] * next[1] - next[0] * p[1]; }, 0)) > 1e-8,
+  )) ?? false;
+}
+
 function Removed({ c }: { c: EnvelopeConstraint }) {
   if (!c.hasGeometry) return <p className="muted env__removed">Applies to building faces with openings; checked against each design.</p>;
   const parts = [
@@ -112,7 +118,7 @@ export function EnvelopePanel({ onLocate }: { onLocate?: () => void } = {}) {
                   <p className="env__detail">{c.detail}</p>
                   <Removed c={c} />
                   <RoadParts parts={envelope.constraints.filter((p) => p.partOf === c.id)} onHover={hover} />
-                  {c.hasGeometry && <button type="button" className="text-button" aria-pressed={pinned.current === c.id && highlightedId === c.id} onClick={() => { pinned.current = c.id; setHighlighted(c.id); onLocate?.(); }}>View on map →</button>}
+                  {(envelope.constraints.some((p) => p.partOf === c.id) ? envelope.constraints.filter((p) => p.partOf === c.id) : [c]).some(hasDrawableRemoval) && <button type="button" className="text-button" aria-pressed={pinned.current === c.id && highlightedId === c.id} onClick={() => { pinned.current = c.id; setHighlighted(c.id); onLocate?.(); }}>View on map →</button>}
                 </div>
               </li>
             ))}

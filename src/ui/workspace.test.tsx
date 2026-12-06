@@ -29,6 +29,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 it('keeps an explicitly located rule highlighted after leaving the drawer', () => {
+  const result = useFeasibility.getState().result;
+  const envelope = result.envelope!;
+  const constraint = envelope.constraints.find((c) => !c.partOf && !envelope.constraints.some((p) => p.partOf === c.id))!;
+  act(() => useFeasibility.setState({ result: { ...result, envelope: { ...envelope, constraints: envelope.constraints.map((c) => ({ ...c, removed: c.id === constraint.id ? [{ bottom_m: 0, top_m: 4, pieces: [[[0, 0], [2, 0], [2, 2], [0, 2]]] }] : null })) } } }));
   const locate = vi.fn();
   render(<EnvelopePanel onLocate={locate} />);
   const button = screen.getAllByRole('button', { name: 'View on map →' })[0]!;
@@ -41,6 +45,13 @@ it('keeps an explicitly located rule highlighted after leaving the drawer', () =
   expect(useFeasibility.getState().highlightedConstraintId).toBe(id);
   fireEvent.click(screen.getByText('Clear map highlight'));
   expect(useFeasibility.getState().highlightedConstraintId).toBeNull();
+});
+
+it('does not offer map links before removal bands are drawable', () => {
+  const result = useFeasibility.getState().result;
+  act(() => useFeasibility.setState({ result: { ...result, envelope: { ...result.envelope!, constraints: result.envelope!.constraints.map((c) => ({ ...c, removed: [] })) } } }));
+  render(<EnvelopePanel />);
+  expect(screen.queryByRole('button', { name: 'View on map →' })).toBeNull();
 });
 
 it('switches the selected design and the owner headline together', () => {
