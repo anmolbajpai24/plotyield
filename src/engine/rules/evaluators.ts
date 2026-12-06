@@ -761,7 +761,12 @@ const R20: Evaluator = (ctx) => {
   const mix = u.mix;
   const mixTotal = mix?.reduce((s, m) => s + m.count, 0) ?? null;
   if (mix && u.count !== null && mixTotal !== u.count) return { cases: unknownAll(ctx, `Unit mix sums to ${mixTotal} units but units.count is ${u.count}`), missingInputs: [] };
-  const provided = countableStalls(ctx.design.parking);
+  const validatedCount = countableStalls(ctx.design.parking);
+  const invalidLayout = ctx.design.parking?.validation &&
+    (ctx.design.parking.validation.issues.length > 0 || Object.values(ctx.design.parking.validation.checks).some((ok) => ok !== true));
+  // An explicitly invalid physical layout provides no validated stalls. That is a measured
+  // zero for the quantity rule, not merely an unknown layout.
+  const provided = validatedCount ?? (invalidLayout ? 0 : null);
   const missing: string[] = [];
   if (u.count === null && !mix) missing.push("design.units.count");
   if (provided === null) missing.push("design.parking");
