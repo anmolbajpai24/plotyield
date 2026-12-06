@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SiteInput, DesignInput } from '../contracts/engine';
 import siteJson from '../../tests/fixtures/golden/rect-40x50/site.json';
 import designJson from '../../tests/fixtures/golden/rect-40x50/design-lowrise.json';
@@ -8,6 +8,7 @@ import { OwnerSummary } from './OwnerSummary';
 import { DesignSwitcher } from './DesignSwitcher';
 import { WorkspaceDetails, type DetailTab } from './WorkspaceDetails';
 import { useState } from 'react';
+import { EnvelopePanel } from './EnvelopePanel';
 
 beforeEach(() => {
   const site = siteJson as unknown as SiteInput;
@@ -26,6 +27,21 @@ beforeEach(() => {
   s.setDesigns([design, { ...design, id: 'alternative', label: 'Alternative concept' }]);
 });
 afterEach(cleanup);
+
+it('keeps an explicitly located rule highlighted after leaving the drawer', () => {
+  const locate = vi.fn();
+  render(<EnvelopePanel onLocate={locate} />);
+  const button = screen.getAllByRole('button', { name: 'View on map →' })[0]!;
+  const item = button.closest('li')!;
+  fireEvent.click(button);
+  const id = useFeasibility.getState().highlightedConstraintId;
+  expect(id).not.toBeNull();
+  expect(locate).toHaveBeenCalledOnce();
+  fireEvent.mouseLeave(item);
+  expect(useFeasibility.getState().highlightedConstraintId).toBe(id);
+  fireEvent.click(screen.getByText('Clear map highlight'));
+  expect(useFeasibility.getState().highlightedConstraintId).toBeNull();
+});
 
 it('switches the selected design and the owner headline together', () => {
   render(

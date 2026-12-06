@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { formatNumber } from '../state/format';
 import type { EnvelopeConstraint } from '../state/envelopeView';
 import { useFeasibility } from '../state/store';
@@ -46,11 +47,14 @@ function RoadParts({ parts, onHover }: { parts: EnvelopeConstraint[]; onHover: (
  * The constraints that shape the allowed envelope, each with a show/hide toggle and what it
  * removes. Hiding a constraint only changes the picture: rule statuses never depend on it.
  */
-export function EnvelopePanel() {
+export function EnvelopePanel({ onLocate }: { onLocate?: () => void } = {}) {
   const envelope = useFeasibility((s) => s.result.envelope);
   const setVisible = useFeasibility((s) => s.setEnvelopeLayerVisible);
   const showAll = useFeasibility((s) => s.showAllEnvelopeLayers);
   const setHighlighted = useFeasibility((s) => s.setHighlightedConstraint);
+  const highlightedId = useFeasibility((s) => s.highlightedConstraintId);
+  const pinned = useRef<string | null>(null);
+  const hover = (id: string | null) => setHighlighted(id ?? pinned.current);
 
   return (
     <section className="panel envelope" aria-label="Allowed envelope" data-testid="envelope-panel">
@@ -80,14 +84,15 @@ export function EnvelopePanel() {
             Switch a rule off to see the space without it. This only changes the picture: rule results in the checklist stay the
             same. Overlapping rules remove some of the same space, so the amounts don't add up to the total.
           </p>
+          {pinned.current && <button type="button" className="text-button" onClick={() => { pinned.current = null; setHighlighted(null); }}>Clear map highlight</button>}
           <ul className="env__list">
             {envelope.constraints.filter((c) => !c.partOf).map((c) => (
               <li
                 key={c.id}
                 className={`env__item${c.visible ? '' : ' env__item--off'}`}
                 data-testid={`env-${c.id}`}
-                onMouseEnter={() => setHighlighted(c.id)}
-                onMouseLeave={() => setHighlighted(null)}
+                onMouseEnter={() => hover(c.id)}
+                onMouseLeave={() => hover(null)}
               >
                 <label className="env__toggle">
                   <input
@@ -106,7 +111,8 @@ export function EnvelopePanel() {
                   </div>
                   <p className="env__detail">{c.detail}</p>
                   <Removed c={c} />
-                  <RoadParts parts={envelope.constraints.filter((p) => p.partOf === c.id)} onHover={setHighlighted} />
+                  <RoadParts parts={envelope.constraints.filter((p) => p.partOf === c.id)} onHover={hover} />
+                  {c.hasGeometry && <button type="button" className="text-button" aria-pressed={pinned.current === c.id && highlightedId === c.id} onClick={() => { pinned.current = c.id; setHighlighted(c.id); onLocate?.(); }}>View on map →</button>}
                 </div>
               </li>
             ))}

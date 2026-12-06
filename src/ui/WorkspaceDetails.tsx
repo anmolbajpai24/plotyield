@@ -121,7 +121,7 @@ export function WorkspaceDetails({
             )}
             {id === 'rules' && (
               <>
-                <EnvelopePanel />
+                <EnvelopePanel onLocate={onClose} />
                 <div className={stale ? 'is-stale' : undefined}>
                   <Checklist
                     rows={result.checklist}
