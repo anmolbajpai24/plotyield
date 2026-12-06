@@ -128,7 +128,20 @@ export default function Viewer3D() {
         if (sib !== el && !sib.inert) { sib.inert = true; inert.push(sib); }
       }
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setExplore(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExplore(false);
+      if (e.key !== 'Tab') return;
+      // Wrap focus at the ends so Tab never leaves Explore.
+      const root = hostRef.current?.closest<HTMLElement>('[data-testid="v3d"]');
+      const els = Array.from(root?.querySelectorAll<HTMLElement>('.x-ui button, .x-ui select, .x-ui input') ?? []);
+      if (!els.length) return;
+      const first = els[0]!, last = els[els.length - 1]!;
+      const at = document.activeElement;
+      if (e.shiftKey ? at === first || !els.includes(at as HTMLElement) : at === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
@@ -217,12 +230,6 @@ export default function Viewer3D() {
       <div className="v3d-stage">
         <div className="v3d-canvas" ref={hostRef} data-testid="v3d-canvas" />
         <div className="v3d-labels" ref={labelsRef} />
-        {compare && secondaryId && (
-          <div className="v3d-compare-tags">
-            <span>{titleOf(primaryId)}</span>
-            <span>{titleOf(secondaryId)}</span>
-          </div>
-        )}
         {!model.plot && <div className="v3d-empty">Pick a candidate or draw a plot to see it in 3D.</div>}
         {model.plot && generation === 'updating' && <div className="v3d-badge" data-testid="v3d-updating">Updating designs…</div>}
         {model.plot && generation === 'error' && <div className="v3d-badge v3d-badge--warn">Designs could not be updated for this plot; showing plot and envelope only.</div>}
@@ -279,7 +286,7 @@ export default function Viewer3D() {
               <span className="x-time">{fmtHour(hour)} <small>{sunText}</small></span>
             </div>
             <button type="button" className="x-glass x-exit" data-testid="x-exit" onClick={() => setExplore(false)}>Edit plot ↩</button>
-            <p className="x-credit">{IMAGERY_CREDIT} · Buildings: BMA 2008 (heights estimated) and OSM · Designs are massing studies</p>
+            <p className="x-credit">{stats?.imagery === 'ready' && `${IMAGERY_CREDIT} · `}Buildings: BMA 2008 (heights estimated) and OSM · Designs are massing studies</p>
           </div>
         )}
       </div>

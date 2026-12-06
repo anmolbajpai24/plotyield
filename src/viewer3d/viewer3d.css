@@ -13,9 +13,6 @@
 .v3d-label { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; background: rgba(255, 255, 255, 0.92); border-left: 3px solid #1f3b5c; border-radius: 3px; font-size: 11.5px; line-height: 1.3; white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
 .v3d-label strong { font-size: 12.5px; }
 .v3d-label-counts { color: #5a6573; }
-.v3d-compare-tags { position: absolute; inset: auto 0 10px 0; display: grid; grid-template-columns: 1fr 1fr; pointer-events: none; }
-.v3d-compare-tags span { justify-self: center; background: #1f3b5c; color: #fff; padding: 3px 10px; border-radius: 3px; font-size: 12px; }
-.v3d-compare-tags::after { content: ''; position: absolute; left: 50%; bottom: -10px; height: 2000px; border-left: 2px solid rgba(255, 255, 255, 0.85); }
 .v3d-empty { position: absolute; inset: 0; display: grid; place-items: center; color: #47505c; font-size: 14px; text-align: center; padding: 20px; }
 .v3d-badge { position: absolute; right: 10px; bottom: 10px; background: rgba(31, 59, 92, 0.9); color: #fff; padding: 4px 10px; border-radius: 3px; font-size: 12px; }
 .v3d-badge--warn { background: rgba(160, 98, 0, 0.92); }
@@ -81,7 +78,19 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
   .x-card { left: 12px; bottom: 74px; width: calc(100vw - 24px - 150px); padding: 12px; }
   .x-facts { grid-template-columns: repeat(2, 1fr); }
   .x-exit { right: 12px; bottom: 16px; }
-  .x-credit { display: none; }
+  .x-credit { left: 12px; right: auto; bottom: 4px; max-width: calc(100vw - 170px); text-align: left; font-size: 9px; }
   .x-title { left: 14px; top: 14px; }
   .x-title h2 { font-size: 19px; }
+}
+
+.v3d--explore .v3d-badge--warn { top: 92px; left: 28px; right: auto; transform: none; max-width: 420px; }
+@media (max-height: 520px) {
+  .x-title p { display: none; }
+  .x-views { top: 12px; bottom: auto; right: 12px; flex-direction: row; }
+  .x-bar { top: auto; bottom: 12px; left: 12px; right: 160px; transform: none; flex-wrap: wrap; }
+  .x-card { top: 56px; bottom: auto; left: 12px; width: min(320px, 45vw); padding: 10px 12px; }
+  .x-card h3, .x-facts, .x-rules { display: none; }
+  .x-exit { bottom: 12px; right: 12px; }
+  .x-credit { display: block; top: 60px; bottom: auto; right: 12px; left: auto; text-align: right; max-width: 40vw; font-size: 9px; }
+  .v3d--explore .v3d-badge--warn { top: 12px; left: 50%; transform: translateX(-50%); max-width: 40vw; }
 }
