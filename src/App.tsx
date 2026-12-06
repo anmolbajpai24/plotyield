@@ -1,4 +1,3 @@
-import { lazy, Suspense } from 'react';
 import { useFeasibility } from './state/store';
 import { InputsPanel } from './ui/InputsPanel';
 import { Checklist } from './ui/Checklist';
@@ -8,7 +7,8 @@ import { AreasPanel } from './ui/AreasPanel';
 import { DesignComparison } from './ui/DesignComparison';
 import { SectionView } from './ui/SectionView';
 import { DesignConditions } from './ui/DesignConditions';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { ModeSwitch, useWorkspaceMode } from './viewer3d/mode';
 
 // The map (MapLibre) is the largest piece; the rest of the page does not wait for it.
 const MapView = lazy(() => import('./map').then((m) => ({ default: m.MapView })));
@@ -27,6 +27,10 @@ export function App() {
     result.engine === 'pending'
       ? `No rule results yet: the rules engine is not connected (contract ${result.contractVersion}).`
       : 'No rules apply to the current inputs.';
+  // The 3D viewer loads the first time Explore 3D opens and then stays mounted, so switching back is instant.
+  const mode = useWorkspaceMode();
+  const [explored, setExplored] = useState(mode === 'explore');
+  useEffect(() => { if (mode === 'explore') setExplored(true); }, [mode]);
 
   return (
     <div className="app">
@@ -35,6 +39,7 @@ export function App() {
           <h1>Bangkok Y.10 Condo Feasibility</h1>
           <p className="muted">Zoning envelope and rule checklist for a condominium on a Y.10 plot.</p>
         </div>
+        <ModeSwitch />
         <dl className="meta">
           <div><dt>Rules contract</dt><dd data-testid="contract-version">{result.contractVersion}</dd></div>
           <div><dt>Engine</dt><dd data-testid="engine-state">{result.engine}</dd></div>
@@ -49,9 +54,6 @@ export function App() {
               <MapView />
             </Suspense>
           </section>
-          <Suspense fallback={<section className="panel">Loading the 3D viewer…</section>}>
-            <Viewer3D />
-          </Suspense>
           {!isTypeEvaluated(buildingType) && (
             <section className="panel notice" aria-label="Partial check" data-testid="type-notice">
               <h2>Partial check for {buildingTypeLabel(buildingType)}</h2>
@@ -82,6 +84,11 @@ export function App() {
           </div>
         </div>
       </main>
+      {explored && (
+        <Suspense fallback={null}>
+          <Viewer3D />
+        </Suspense>
+      )}
     </div>
   );
 }

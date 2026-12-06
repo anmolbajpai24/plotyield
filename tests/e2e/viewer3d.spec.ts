@@ -12,10 +12,12 @@ test('3D viewer shows the site, two designs and updates live', async ({ page }) 
   await page.evaluate(() => ((window as unknown as W).__noReload = true));
   const stats = () => page.evaluate(() => (window as unknown as W).__viewer3d?.stats() ?? null);
   await expect(page.getByTestId('map-candidate-A-skv53')).toBeEnabled({ timeout: 30_000 });
-  await expect(page.getByTestId('v3d')).toBeVisible();
-  await expect.poll(async () => (await stats()) !== null, { timeout: 30_000 }).toBe(true);
-
   await page.getByTestId('map-candidate-A-skv53').click();
+  // Explore 3D is the second workspace mode: the viewer loads when it first opens.
+  await page.getByTestId('mode-explore').click();
+  await expect(page.getByTestId('v3d')).toBeVisible();
+  await expect(page).toHaveURL(/#explore$/);
+  await expect.poll(async () => (await stats()) !== null, { timeout: 30_000 }).toBe(true);
   await expect.poll(async () => (await stats())?.designs ?? 0, { timeout: 120_000 }).toBeGreaterThanOrEqual(2);
   await expect.poll(async () => (await stats())?.buildings ?? 0, { timeout: 60_000 }).toBeGreaterThan(100);
   const s = (await stats())!;
@@ -36,8 +38,15 @@ test('3D viewer shows the site, two designs and updates live', async ({ page }) 
   const evening = await page.getByTestId('v3d-hour').fill('17.5').then(stats);
   expect(evening!.sun.elevationDeg).toBeLessThan(noon!.sun.elevationDeg);
 
-  // Another plot: the viewer re-frames on it and never keeps the first site's designs on it.
+  await page.getByTestId('x-checklist-open').click();
+  await expect(page.getByTestId('x-checklist')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('x-checklist')).toBeHidden();
+
+  // Another plot, picked back in Edit plot: the viewer re-frames on it and never keeps the first site's designs on it.
   const keyA = (await stats())!.siteKey;
+  await page.getByTestId('x-mode-edit').click();
+  await expect(page.getByTestId('v3d')).toBeHidden();
   await page.getByTestId('map-candidate-C-ratchawithi').click();
   await expect.poll(async () => (await stats())?.siteKey, { timeout: 30_000 }).not.toBe(keyA);
   expect(await page.evaluate(() => (window as unknown as W).__noReload)).toBe(true);
