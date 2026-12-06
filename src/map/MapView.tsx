@@ -13,6 +13,7 @@ import { basementSummary, designToGeoJSON, MASSING_COLOUR } from './designLayer'
 import { loadCandidates, type Candidate } from './candidates';
 import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
 import { boundsToGeoJSON } from './boundsLayer';
+import { edgeFeatures, edgeHoverText, nearestSegment } from './edgeLabels';
 import { chooseBearing, type ContextBuilding } from './camera';
 import { checkZoneAtBound } from './zoneBound';
 import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
@@ -310,6 +311,34 @@ export function MapView({ className }: MapViewProps) {
         id: 'envelope-removed-conditional-line', type: 'line', source: 'envelope', filter: ['all', ['==', ['get', 'kind'], 'removed'], ['get', 'conditional']],
         paint: { 'line-color': ['get', 'colour'], 'line-width': 2, 'line-dasharray': [2, 1.5] },
       });
+      // Plot edge numbers (1-based) at each edge's midpoint, and a wide invisible hit line for the hover popup.
+      map.addSource('plot-edges', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'plot-edges-hit', type: 'line', source: 'plot-edges', filter: ['==', ['get', 'kind'], 'edge'],
+        paint: { 'line-color': '#000', 'line-width': 14, 'line-opacity': 0.01 },
+      });
+      map.addLayer({
+        id: 'plot-edge-labels', type: 'symbol', source: 'plot-edges', filter: ['==', ['get', 'kind'], 'label'], minzoom: 15.5,
+        layout: { 'text-field': ['get', 'label'], 'text-size': 13, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true, 'text-ignore-placement': true },
+        paint: { 'text-color': '#0b3d91', 'text-halo-color': '#fff', 'text-halo-width': 2 },
+      });
+      const edgePopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+      map.on('mousemove', 'plot-edges-hit', (e) => {
+        const cursor = map.project(e.lngLat);
+        let best: { p: { label?: string; length_m?: number }; distance2: number } | undefined;
+        for (const f of e.features ?? []) {
+          if (f.geometry.type !== 'LineString') continue;
+          const c = f.geometry.coordinates as [number, number][];
+          const nearest = nearestSegment(cursor, [[map.project(c[0]!), map.project(c[1]!)]]);
+          const p = f.properties as { label?: string; length_m?: number };
+          if (nearest && (!best || nearest.distance2 < best.distance2)) best = { p, distance2: nearest.distance2 };
+        }
+        const p = best?.p;
+        if (!p || p.label === undefined || p.length_m === undefined) return;
+        map.getCanvas().style.cursor = 'pointer';
+        edgePopup.setLngLat(e.lngLat).setText(edgeHoverText({ label: p.label, length_m: p.length_m })).addTo(map);
+      });
+      map.on('mouseleave', 'plot-edges-hit', () => { map.getCanvas().style.cursor = ''; edgePopup.remove(); });
       // ±d tolerance bounds: thin dashed lines inside (contracted) and outside (expanded) the drawn plot.
       map.addSource('plot-bounds', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({
@@ -448,6 +477,10 @@ export function MapView({ className }: MapViewProps) {
     const timer = window.setTimeout(() => { lastEnvelopeAt.current = performance.now(); run(); }, wait);
     return () => window.clearTimeout(timer);
   }, [envelope, site.frame, highlightedId]);
+
+  useEffect(() => {
+    setIfChanged('plot-edges', `${idOf(site.plot)}|${idOf(site.frame)}`, () => edgeFeatures(site.plot?.outer ?? null, site.frame));
+  }, [site.plot, site.frame]);
 
   const bounds = useMemo(() => boundsToGeoJSON(site.plot?.outer ?? null, site.frame, site.plotTolerance), [site.plot, site.frame, site.plotTolerance]);
   useEffect(() => {
