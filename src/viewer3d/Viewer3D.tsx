@@ -302,7 +302,7 @@ export default function Viewer3D() {
                   <input type="checkbox" checked={c.visible} onChange={(e) => setEnvelopeVisible(c.id, e.target.checked)} data-testid={`v3d-constraint-${c.id}`} />
                   <span>{c.label}<small>{c.removedUnique_m3 === null ? 'Geometric effect not available' : `${Math.round(c.removedUnique_m3).toLocaleString('en-GB')} m³ unique reduction`}</small></span>
                 </label>)}
-                {envelope.envelopeVolume_m3 !== null && <p data-testid="v3d-envelope-volume">Geometric space: {Math.round(envelope.envelopeVolume_m3).toLocaleString('en-GB')} m³</p>}
+                <p data-testid="v3d-envelope-volume">Geometric space: {envelope.pending ? 'Updating…' : envelope.envelopeVolume_m3 === null ? 'Not available — see rule notes in Details' : `${Math.round(envelope.envelopeVolume_m3).toLocaleString('en-GB')} m³`}</p>
                 <p>Overlapping rules can add no further cut. FAR, OSR, parking and other design-dependent checks are not independent 3D cuts; see the rule checklist.</p>
               </fieldset>}
               <p data-testid="v3d-status">
