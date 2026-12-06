@@ -439,8 +439,6 @@ export function MapView({ className }: MapViewProps) {
     document.addEventListener('mouseup', relockDrawingRotations);
     document.addEventListener('pointerup', relockDrawingRotations);
     document.addEventListener('touchend', relockDrawingRotations);
-    // A disabled compass must still absorb its own pointer input. Letting it pass through would
-    // reach the Terra Draw canvas below and add unintended plot corners.
     const blockDrawingCompassInput = (event: Event) => {
       if (!drawingCamera.current) return;
       const target = event.target;
@@ -452,6 +450,28 @@ export function MapView({ className }: MapViewProps) {
     window.addEventListener('mousedown', blockDrawingCompassInput, true);
     window.addEventListener('touchstart', blockDrawingCompassInput, true);
     window.addEventListener('click', blockDrawingCompassInput, true);
+
+    // Terra Draw treats any pointer-up on its canvas as a click, even when the press began on
+    // a map control. Only a release whose press began on the canvas may reach Terra Draw.
+    const canvasPresses = new Set<number>();
+    const guardCanvasPointerInput = (event: PointerEvent) => {
+      const canvas = mapRef.current?.getCanvas();
+      if (!canvas) return;
+      if (event.type === 'pointerdown') {
+        if (event.target === canvas) canvasPresses.add(event.pointerId);
+        return;
+      }
+      if (event.type !== 'pointerup' && event.type !== 'pointercancel') return;
+      const pressedOnCanvas = canvasPresses.has(event.pointerId);
+      canvasPresses.delete(event.pointerId);
+      if (event.target === canvas && !pressedOnCanvas) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener('pointerdown', guardCanvasPointerInput, true);
+    window.addEventListener('pointerup', guardCanvasPointerInput, true);
+    window.addEventListener('pointercancel', guardCanvasPointerInput, true);
 
     loadCandidates(ctl.signal)
       .then((cs) => {
@@ -477,6 +497,9 @@ export function MapView({ className }: MapViewProps) {
       window.removeEventListener('mousedown', blockDrawingCompassInput, true);
       window.removeEventListener('touchstart', blockDrawingCompassInput, true);
       window.removeEventListener('click', blockDrawingCompassInput, true);
+      window.removeEventListener('pointerdown', guardCanvasPointerInput, true);
+      window.removeEventListener('pointerup', guardCanvasPointerInput, true);
+      window.removeEventListener('pointercancel', guardCanvasPointerInput, true);
       window.clearTimeout(debounce.current);
       drawRef.current?.stop();
       drawRef.current = null;
