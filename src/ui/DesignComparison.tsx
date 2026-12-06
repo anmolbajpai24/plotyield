@@ -21,6 +21,9 @@ export function GenerationStatus() {
         {g.status === 'updating' ? 'Updating…' : 'Regenerate now'}
       </button>
       <p className="hint">{auto ? 'Designs regenerate automatically after you edit the site.' : 'Automatic regeneration is off.'}</p>
+      <p className="hint" data-testid="generation-readings-note">
+        Designs are sized for the rules' default readings; narrowing a reading re-checks them but doesn't resize them.
+      </p>
       {g.notes.length > 0 && <ul className="env__notes" data-testid="generate-notes">{g.notes.map((m) => <li key={m}>{m}</li>)}</ul>}
     </div>
   );

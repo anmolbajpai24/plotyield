@@ -54,6 +54,7 @@ describe('generation status', () => {
     render(<DesignComparison />);
     expect(screen.getByTestId('generation-updating').textContent).toMatch(/Updating for the new site/);
     expect((screen.getByTestId('generate-designs') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('generation-readings-note').textContent).toBe("Designs are sized for the rules' default readings; narrowing a reading re-checks them but doesn't resize them.");
     useFeasibility.getState().setGeneration({ status: 'idle' });
   });
 });
