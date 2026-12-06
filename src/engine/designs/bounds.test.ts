@@ -21,6 +21,18 @@ const sel = defaultSelection();
 const BIG = 120000; // generous budget: these tests must not depend on machine load
 
 describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
+  it('traces setback and road indices when a collinear fifth corner disappears at a bound, without changing the input', () => {
+    const site = { ...rectangleSite, plot: { outer: [[0, 0], [60, 0], [60, 40], [30, 40], [0, 40]] },
+      roads: (rectangleSite as unknown as SiteInput).roads.map((r) => ({ ...r, plotEdgeIndices: [4] })),
+    } as unknown as SiteInput;
+    const original = structuredClone(site);
+    const ctx = siteContext(site, rules, sel);
+    expect(ctx.contracted).toHaveLength(4);
+    expect(ctx.contractedEdge(4)).not.toBeNull();
+    expect(() => ctx.section(12)).not.toThrow();
+    expect(generateConcepts(site, rules, undefined, BIG).notes.join(' ')).not.toMatch(/does not exist on/);
+    expect(site).toEqual(original);
+  });
   it("tries smaller slabs after a geometrically fitting standard slab fails parking", () => {
     // Synthetic edit of C: the standard 489 m² plate fits, but its one-basement
     // layout has only 16 stalls against 21 required. A smaller physical layout fits.

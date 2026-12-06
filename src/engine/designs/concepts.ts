@@ -31,7 +31,7 @@ import type {
 } from "../../contracts/engine";
 import { buildEnvelope } from "../rules/envelope";
 import { parkingDemand } from "./demand";
-import { crownAt, needsSinglePiece, plotAt, roadSegs, roadWidthAt, type PlotBoundOk } from "../rules/model";
+import { crownAt, needsSinglePiece, plotAt, plotErrors, roadSegs, roadWidthAt, type PlotBoundOk } from "../rules/model";
 import {
   differencePieces,
   difference,
@@ -109,6 +109,8 @@ export interface SiteContext {
 }
 
 export function siteContext(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): SiteContext {
+  const problems = plotErrors(site.plot);
+  if (problems.length) throw new Error(problems.map((p) => p.message).join('; '));
   const boundAt = (ic: InputCase): PlotBoundOk => {
     const p = plotAt(site, ic);
     if (!p.ok) throw new Error(`Plot ${ic.id}: ${p.reason}`);
@@ -128,7 +130,11 @@ export function siteContext(site: SiteInput, rf: RulesFile, selection?: Interpre
   const mk = (ic: InputCase, ring: Ring, pb: PlotBoundOk) =>
     envelopeSectioner({
       ring,
-      spec,
+      // Setbacks, like roads, are indexed on the DRAWN ring. Offsetting can
+      // remove collinear/short edges or rotate the output's starting vertex.
+      // Trace every reference once at this boundary; never simplify user input.
+      spec: { ...spec, edgeSetbacks: spec.edgeSetbacks.flatMap((s) => s.inputCase === ic.id
+        ? (pb.edgeParts[s.edgeIndex] ?? []).map((part) => ({ ...s, edgeIndex: part.edge })) : []) },
       inputCase: ic.id,
       // Edge indices into the bound's ring, traced from the road's drawn edges (a gone edge contributes none).
       roads: site.roads.map((r) => ({ id: r.id, edgeIndices: r.plotEdgeIndices.flatMap((i) => (pb.edgeParts[i] ?? []).map((x) => x.edge)), width_m: roadWidthAt(r, NOM, {}), crownAboveSiteGrade_m: crownAt(site, r.id, NOM, rf) })),
@@ -181,11 +187,13 @@ export interface Access {
   rampWidth_m: number;
   /** Clear distance from the entrance centre to the nearest junction / bridge-ramp point, less its tolerance and the minimum. */
   clearance_m: number;
+  /** Optional B1 landing separating consecutive ramp runs. */
+  landing?: Ring;
 }
 
 const RAMP_W = 6.2;
 
-export function planAccess(ctx: SiteContext): Access {
+export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: number }): Access {
   const { site, rf } = ctx;
   const nominal = plotAt(site, NOM);
   if (!nominal.ok) throw new Error(nominal.reason);
@@ -196,23 +204,26 @@ export function planAccess(ctx: SiteContext): Access {
   const cand = site.roads
     .filter((r) => r.publicStatus === "public" && r.plotEdgeIndices.length > 0 && (r.width.value ?? 0) >= ctx.limits.drivewayTwoWay)
     .sort((a, b) => (a.width.value ?? 0) - (b.width.value ?? 0));
-  const road = cand[0];
+  const road = retry ? cand.find((r) => r.id === retry.roadId) : cand[0];
   if (!road) throw new Error("No public road frontage wide enough for a vehicle entrance");
   const edgeLen = (i: number) => { const a = nomRing[i]!, b = nomRing[(i + 1) % nomRing.length]!; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
-  const ei = [...road.plotEdgeIndices].filter((i) => ctx.contractedEdge(i)).sort((a, b) => edgeLen(b) - edgeLen(a))[0];
+  const ei = [...road.plotEdgeIndices].filter((i) => i >= 0 && i < nomRing.length && (!retry || retry.edge === i) && ctx.contractedEdge(i)).sort((a, b) => edgeLen(b) - edgeLen(a))[0];
   if (ei === undefined) throw new Error(`Road ${road.id}: its frontage edges have no counterpart at the contracted bound`);
   const A = nomRing[ei]!, B = nomRing[(ei + 1) % nomRing.length]!;
+  if (edgeLen(ei) < RAMP_W) throw new Error(`Road ${road.id}: the road-facing edge is shorter than a vehicle entrance`);
   const tf = site.trafficFeatures;
   const pts = tf && tf.state === "present"
     ? [...tf.junctionCurveStarts.map((p) => ({ at: p.at as XY, tol: p.tolerance.kind === "absolute" ? p.tolerance.value : 0, min: fromJ })),
        ...tf.bridgeRampFeet.map((p) => ({ at: p.at as XY, tol: p.tolerance.kind === "absolute" ? p.tolerance.value : 0, min: fromB }))]
     : [];
   let best = { t: 0.5, score: -Infinity };
+  const margin = RAMP_W / (2 * edgeLen(ei));
   for (let t = 0.08; t <= 0.92; t += 0.01) {
+    if (t < margin || t > 1 - margin) continue;
     const c: XY = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
     const score = pts.length ? Math.min(...pts.map((p) => Math.hypot(c[0] - p.at[0], c[1] - p.at[1]) - p.tol - p.min)) : 1e6;
     // Prefer a clear spot, and among clear ones the middle third of the frontage.
-    const adj = Math.min(score, 25) - Math.abs(t - 0.55) * 10;
+    const adj = Math.min(score, 25) - Math.abs(t - (retry ? 0.5 : 0.55)) * 10;
     if (adj > best.score) best = { t, score: adj };
   }
   const entrance: XY = [A[0] + (B[0] - A[0]) * best.t, A[1] + (B[1] - A[1]) * best.t];
@@ -234,12 +245,14 @@ export function planAccess(ctx: SiteContext): Access {
   const toMid = norm([mid0[0] - rampTop[0], mid0[1] - rampTop[1]]);
   // Blend toward the middle of the site but stay within ~50 degrees of the inward normal.
   const cosA = toMid[0] * inward[0] + toMid[1] * inward[1];
-  const rampDir: XY = cosA >= Math.cos((50 * Math.PI) / 180) ? toMid : norm([inward[0] * 0.64 + toMid[0] * 0.36, inward[1] * 0.64 + toMid[1] * 0.36]);
+  const rampDir: XY = retry ? inward : cosA >= Math.cos((50 * Math.PI) / 180) ? toMid : norm([inward[0] * 0.64 + toMid[0] * 0.36, inward[1] * 0.64 + toMid[1] * 0.36]);
   const r1 = placeRamp(ctx.contracted, rampTop, rampDir, RAMP_W, L1);
-  const r2 = placeRamp(ctx.contracted, r1.foot, rampDir, RAMP_W, L2);
+  const landingLength = Math.max(ctx.limits.landingLength, ctx.limits.drivewayTwoWay);
+  const landing = retry ? placeRamp(ctx.contracted, r1.foot, rampDir, RAMP_W, landingLength) : null;
+  const r2 = placeRamp(ctx.contracted, landing?.foot ?? r1.foot, rampDir, RAMP_W, L2);
   const cor = placeRamp(ctx.contracted, rampTop, rampDir, RAMP_W + 1, L1);
   const dw = placeRamp(ctx.contracted, [onC[0] - inward[0] * 4, onC[1] - inward[1] * 4], inward, RAMP_W + 1, setback + 0.05 + 4);
-  return { roadId: road.id, entrance, inward, rampDir, rampTop, ramp1: { ring: r1.ring, foot: r1.foot }, ramp2: { ring: r2.ring, foot: r2.foot }, corridor: cor.ring, driveway: dw.ring, rampWidth_m: RAMP_W, clearance_m: clearance };
+  return { roadId: road.id, entrance, inward, rampDir, rampTop, ramp1: { ring: r1.ring, foot: r1.foot }, ramp2: { ring: r2.ring, foot: r2.foot }, corridor: cor.ring, driveway: dw.ring, rampWidth_m: RAMP_W, clearance_m: clearance, ...(landing ? { landing: landing.ring } : {}) };
 }
 
 /* ------------------------------------------------------------------ shared assembly */
@@ -369,10 +382,12 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   const rampObs = (id: string, ring: Ring): ParkingObstacle => ({ id, levelRef: "", polygon: poly(ring), kind: "other" });
   const ramp1: ParkingRamp = { id: "RP1", fromLevelRef: "street", toLevelRef: "B1", polygon: poly(acc.ramp1.ring), length_m: len(acc.ramp1.ring), rise_m: BASEMENT_F2F_M, width_m: acc.rampWidth_m };
   const ramp2: ParkingRamp | null = !two ? null : { id: "RP2", fromLevelRef: "B1", toLevelRef: "B2", polygon: poly(acc.ramp2.ring), length_m: len(acc.ramp2.ring), rise_m: BASEMENT_F2F_M, width_m: acc.rampWidth_m };
-  const packKey = JSON.stringify([two, outline.map(([x, y]) => [Math.round(x * 100), Math.round(y * 100)]), acc.rampTop]);
+  const packKey = JSON.stringify([two, outline, ramp1, ramp2, acc.landing, limits]);
   const cached = PACK_CACHE.get(packKey);
-  const pack1 = cached?.pack1 ?? packParking({ level: levels[0]!, limits, access: { point: acc.ramp1.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp1, obstacles: two ? [{ ...rampObs("RP2-plan", acc.ramp2.ring), levelRef: "B1" }] : [], validatedAt: stamp });
-  const pack2 = !two ? null : (cached?.pack2 ?? packParking({ level: levels[1]!, limits, access: { point: acc.ramp2.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp2!, validatedAt: stamp }));
+  const pack1 = cached?.pack1 ?? packParking({ level: levels[0]!, limits, contextLevels: levels,
+    access: { point: acc.ramp1.foot, inward: acc.rampDir, width_m: acc.rampWidth_m },
+    ...(acc.landing && two ? { ramps: [ramp1, ramp2!], preAisles: [{ id: 'B1-landing', levelRef: 'B1', polygon: poly(acc.landing), width_m: ctx.limits.drivewayTwoWay, oneWay: false }] } : { ramp: ramp1, obstacles: two ? [{ ...rampObs("RP2-plan", acc.ramp2.ring), levelRef: "B1" }] : [] }), validatedAt: stamp });
+  const pack2 = !two ? null : (cached?.pack2 ?? packParking({ level: levels[1]!, limits, contextLevels: levels, assumeConnected: [ramp2!.id], access: { point: acc.ramp2.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp2!, validatedAt: stamp }));
   if (PACK_CACHE.size >= 120) PACK_CACHE.clear(); // bounded: a long-lived worker sees many edits
   PACK_CACHE.set(packKey, { pack1, pack2 });
   const pk2 = pack2 ?? { layout: { stalls: [], aisles: [], obstacles: [] }, stalls: 0, notes: [] };
@@ -385,7 +400,17 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
     validation: null,
   };
   const entrance = { id: "E1", roadId: acc.roadId, centre: [acc.entrance[0], acc.entrance[1]] as [number, number], width_m: acc.rampWidth_m, twoWay: true };
-  merged.validation = validateParkingLayout({ layout: merged, levels, limits, entrances: [{ id: entrance.id, centre: entrance.centre, width_m: entrance.width_m }], validatedAt: stamp });
+  const road = ctx.site.roads.find((r) => r.id === acc.roadId)!;
+  const nominal = ctx.site.plot.outer;
+  // Approach polygon joins the entrance CROSS-SECTION to the ramp's TOP cross-section.
+  // A normal-aligned rectangle can meet an angled ramp at only half its width.
+  const side: XY = [-acc.inward[1] * acc.rampWidth_m / 2, acc.inward[0] * acc.rampWidth_m / 2];
+  const street: Ring = [[acc.entrance[0] - side[0], acc.entrance[1] - side[1]],
+    [acc.entrance[0] + side[0], acc.entrance[1] + side[1]], acc.ramp1.ring[1]!, acc.ramp1.ring[0]!];
+  merged.validation = validateParkingLayout({ layout: merged, levels, limits, entrances: [entrance],
+    streetConnections: road.plotEdgeIndices.filter((i) => nominal[i] && nominal[(i + 1) % nominal.length]).map((i) => ({
+      rampId: ramp1.id, entranceId: entrance.id, frontage: [nominal[i]!, nominal[(i + 1) % nominal.length]!] as [XY, XY], corridor: poly(street), plot: ctx.site.plot,
+    })), validatedAt: stamp });
   notes.push(...pack1.notes.map((n) => `B1 packer: ${n}`), ...pk2.notes.map((n) => `B2 packer: ${n}`));
   notes.push(`Parking: ${pack1.stalls} stalls on B1, ${pk2.stalls} on B2; merged layout validated by ${merged.validation.validator} ${merged.validation.validatorVersion} (${merged.validation.issues.length} issues).`);
   // ---- planting: contracted plot minus fire ring, body and driveway (nothing over a basement)

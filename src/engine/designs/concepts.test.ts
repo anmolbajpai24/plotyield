@@ -105,6 +105,12 @@ describe("generateConcepts on a plain 5 ha rectangle (250 x 200 m)", () => {
       for (const d of r.designs) {
         const ev = engine.evaluate(rect(edges), d, defaultSelection());
         if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
+        if (d.conditions?.some((c) => c.id === 'parking-failed')) {
+          // New behavior: a failed third preset may be retained beside the
+          // passing B/C designs. Its parking must remain failed and uncountable.
+          expect(ev.results.some((r) => ['R20', 'R21', 'R22'].includes(r.ruleId) && r.status === 'Fail')).toBe(true);
+          continue;
+        }
         expect(ev.results.filter((x) => x.status === "Fail").map((x) => x.ruleId)).toEqual([]);
       }
       if (process.env.PERF === "1") {
@@ -129,10 +135,12 @@ describe("generateConcepts worst cases", () => {
     expect(r.notes.join(" ")).toMatch(/5000 corners/);
     if (process.env.PERF === "1") expect(performance.now() - t0).toBeLessThan(500);
   });
-  it("a 2000-corner plot is handled within its budget: designs found so far, and a stated early stop", () => {
+  it("a 2000-corner plot completes or states that its search stopped early", () => {
     const r = generateConcepts(circle(2000), rules, undefined, 1500);
-    expect(r.stoppedEarly).toBe(true);
-    expect(r.notes.join(" ")).toMatch(/stopped early/);
+    // A frontage consisting of one 31 cm chord is now rejected before routing.
+    // Completing early is valid; correctness must not depend on CPU speed.
+    if (r.stoppedEarly) expect(r.notes.join(" ")).toMatch(/stopped early/);
+    else expect(r.designs.length > 0 || r.notes.join(' ').includes('vehicle entrance')).toBe(true);
   }, 120000);
   it("notes never print Infinity or NaN", () => {
     for (const s of [site, circle(100)]) expect(generateConcepts(s, rules, undefined, BIG).notes.join(" ")).not.toMatch(/Infinity|NaN/);

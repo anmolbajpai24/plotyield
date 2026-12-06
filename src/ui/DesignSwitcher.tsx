@@ -90,6 +90,12 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
                   {d.metrics.find((m) => m.id === 'gfa')?.value ?? '—'}{' '}
                   <span>· {d.metrics.find((m) => m.id === 'storeys')?.value ?? '—'} storeys</span>
                 </span>
+                {d.design.conditions?.find((c) => c.id === 'parking-failed') && (
+                  <span className="concept-card__parking" data-testid={`parking-failed-${d.id}`}>
+                    <strong>Parking = Fail</strong>{' '}
+                    {d.design.conditions.find((c) => c.id === 'parking-failed')!.text.replace(/^Parking = Fail\. /, '')}
+                  </span>
+                )}
                 <span className="concept-card__bottom">
                   <StatusBadge status={d.overall} />
                   <span>

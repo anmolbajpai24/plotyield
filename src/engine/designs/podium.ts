@@ -23,6 +23,7 @@ import {
   outsetUniform,
   packStack,
   packStackSide,
+  validateParkingLayout,
   type Ring,
   type XY,
 } from "../geom";
@@ -254,8 +255,21 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
       notes.push(`Tower column grid 8.1 m × 16 m: up to ${conflicts} grid columns per podium floor fall in ramp lanes or aisles and need transfer beams (a structural condition, not a rule input).`);
     }
   } else packed = run(null);
-  const layout: ParkingLayout = packed.layout;
-  const issues = packed.layout.validation.issues;
+  const entrance = { id: 'E1', roadId: c.roadId, centre: [c.entrance[0], c.entrance[1]] as [number, number], width_m: limits.drivewayTwoWay, twoWay: true };
+  const half = limits.drivewayTwoWay / 2;
+  const approach: Ring = [
+    [c.entrance[0] - lat0[0] * half, c.entrance[1] - lat0[1] * half],
+    [c.entrance[0] + lat0[0] * half, c.entrance[1] + lat0[1] * half],
+    [c.faceCentre[0] + lat0[0] * half, c.faceCentre[1] + lat0[1] * half],
+    [c.faceCentre[0] - lat0[0] * half, c.faceCentre[1] - lat0[1] * half],
+  ];
+  const boundary = ctx.site.plot.outer;
+  const layout: ParkingLayout = { ...packed.layout, validation: validateParkingLayout({
+    layout: packed.layout, levels: floors.map((f) => ({ ...f, atGrade: false })), limits, entrances: [entrance], validatedAt: stamp,
+    streetConnections: [{ rampId: 'R0', entranceId: entrance.id, frontage: [boundary[c.edge]!, boundary[(c.edge + 1) % boundary.length]!],
+      corridor: poly(approach), plot: ctx.site.plot }],
+  }) };
+  const issues = layout.validation!.issues;
   if (issues.length) notes.push(`Parking validation: ${issues.slice(0, 3).join("; ")}`);
   // ---- plates
   const plates: FloorPlate[] = [];
@@ -306,7 +320,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
     top: { value_m: Math.round(top * 1000) / 1000, datum: "siteGrade" }, farBonusClaims: [], fireAccess,
     pedestrianEntrances: [pedestrianEntrance(c)],
     conditions: conditionsOf(packed, notes),
-    vehicleEntrances: [{ id: "E1", roadId: c.roadId, centre: [c.entrance[0], c.entrance[1]], width_m: limits.drivewayTwoWay, twoWay: true }],
+    vehicleEntrances: [entrance],
   };
   const needExtra = num(R12, "extraLarge_m2");
   void needExtra;
@@ -327,7 +341,7 @@ export const GRID_HINTS: Record<string, Record<number, { phase: readonly [number
 /** Stable key of a plot: its rounded local-grid corner coordinates. */
 export const plotKeyOf = (site: SiteInput): string => site.plot.outer.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(";");
 /** Concept C: the tallest tower whose validated podium parking meets the strictest reading's demand. */
-export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: SiteContext): PodiumBuilt | null {
+export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: SiteContext, onParkingRejected?: (built: PodiumBuilt) => void): PodiumBuilt | null {
   const ctx = ctxIn ?? siteContext(site, rf);
   const hints = GRID_HINTS[plotKeyOf(site)];
   const plan: { K: number; opts: Partial<PodiumOptions> }[] = hints
@@ -341,6 +355,7 @@ export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: Site
     if (!full) continue;
     for (let n = full.towerStoreys; n >= 4; n--) {
       const b = n === full.towerStoreys ? full : buildPodiumTower(site, rf, { ...opts, maxTowerStoreys: n }, ctx);
+      if (b && (b.issues.length || b.stalls < b.requiredStrict)) onParkingRejected?.(b);
       if (!b || b.issues.length) break;
       if (b.stalls >= b.requiredStrict) {
         if (!best || b.gfa > best.gfa) best = b;

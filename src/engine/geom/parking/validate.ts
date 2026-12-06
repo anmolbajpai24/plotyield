@@ -74,6 +74,15 @@ export interface ValidateParkingInput {
   levels: readonly ParkingLevel[];
   limits: ParkingLimits;
   entrances?: readonly ParkingEntrance[];
+  /** When supplied, a street label alone is not a root: its physical route must validate.
+   * Empty means no street route has been designed (including on an empty diagnostic layout). */
+  streetConnections?: readonly {
+    rampId: string;
+    entranceId: string;
+    frontage: readonly [XY, XY];
+    corridor: { outer: XY[] };
+    plot: { outer: XY[] };
+  }[];
   /** ISO time stamp, supplied by the caller so results are reproducible. */
   validatedAt: string;
   /**
@@ -336,11 +345,33 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
     return rect.sides.filter(([a, b]) => Math.abs(len(sub(b, a)) - rect.w) <= 1e-6 * rect.l).map(([a, b]) => frontBox(a, b, outward(a, b, c), CONTACT_M));
   };
   const assumed = new Set(input.assumeConnected ?? []);
+  const streetRoot = (r: ParkingRamp): boolean => {
+    if (r.fromLevelRef !== 'street' && r.toLevelRef !== 'street') return false;
+    if (input.streetConnections === undefined) return true; // Existing stack callers supply their own street geometry.
+    const routes = input.streetConnections.filter((c) => c.rampId === r.id);
+    for (const route of routes) {
+      const entrance = input.entrances?.find((e) => e.id === route.entranceId);
+      if (!entrance || entrance.width_m + LEN_EPS_M < L.drivewayOneWay) continue;
+      const [a, b] = route.frontage, d = sub(b, a), length = len(d);
+      const along = ((entrance.centre[0] - a[0]) * d[0] + (entrance.centre[1] - a[1]) * d[1]) / length;
+      if (segDist(entrance.centre, a, b) > CONTACT_M || along < entrance.width_m / 2 || along > length - entrance.width_m / 2) continue;
+      const corridor = route.corridor.outer;
+      if (ringProblems(corridor).length || distToRing(entrance.centre, corridor) > CONTACT_M) continue;
+      if (insetUniform(corridor, L.drivewayOneWay / 2 - 1e-3).length !== 1) continue;
+      const f = frameFor(route.plot.outer);
+      if (outside([corridor], [route.plot.outer], f) > AREA_EPS_M2) continue;
+      // Require a driveway-wide contact at an END of the ramp, not its long side.
+      const connected = rampEnds(r)?.some((strip) => netArea(intersection([strip], [corridor], f)) >= CONTACT_M * L.drivewayOneWay - AREA_EPS_M2);
+      if (connected) return true;
+    }
+    fail('circulationConnectedToStreet', `ramp ${r.id} has no driveway-width route from an entrance on the detected road-facing edge`);
+    return false;
+  };
   const nodes: Node[] = [
     ...layout.aisles.map((a) => ({ id: a.id, levels: [a.levelRef], ring: a.polygon.outer, root: assumed.has(a.id), ends: null })),
     ...layout.ramps.map((r) => ({
       id: r.id, levels: [r.fromLevelRef, r.toLevelRef].filter((x) => x !== 'street'), ring: r.polygon.outer,
-      root: r.fromLevelRef === 'street' || r.toLevelRef === 'street' || assumed.has(r.id), ends: rampEnds(r),
+      root: streetRoot(r) || assumed.has(r.id), ends: rampEnds(r),
     })),
   ];
   for (const nd of nodes) {
@@ -376,7 +407,7 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
     const a = queue.shift()!;
     for (const b of nodes) if (!reached.has(b.id) && meets(a, b)) { reached.add(b.id); queue.push(b); }
   }
-  if (!nodes.some((n) => n.root) && layout.stalls.length) fail('circulationConnectedToStreet', 'no ramp from the street and no aisle at a vehicle entrance');
+  if (!nodes.some((n) => n.root) && (layout.stalls.length || input.streetConnections !== undefined)) fail('circulationConnectedToStreet', 'no ramp from the street and no aisle at a vehicle entrance');
   for (const [sid, aisleIds] of servedBy)
     if (![...aisleIds].some((id) => reached.has(id))) fail('circulationConnectedToStreet', `stall ${sid} is on aisles not connected to the street`);
   for (const r of layout.ramps) if (!reached.has(r.id)) fail('circulationConnectedToStreet', `ramp ${r.id} is not connected to the street`);

@@ -12,7 +12,8 @@
 import type { DesignInput, InterpretationSelection, RulesFile, SiteInput } from "../../contracts/engine";
 import { differencePieces, fitRect, frameFor, intersection, isInside, outsetUniform, union, type Ring, type XY } from "../geom";
 import { generatePodiumTower } from "./podium";
-import { countableStalls } from "./parking";
+import { countableStalls, retainParkingFailure } from "./parking";
+import { diagnosticMassing } from './diagnostic';
 import { MARGIN_LOW_M, allowedAt, assemble, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
 
 
@@ -167,18 +168,22 @@ function tallest(
   candidates?: (n: number) => Iterable<ConceptPlan>,
 ): { built: Built; storeys: number } | null {
   let best: { built: Built; storeys: number } | null = null;
+  let rejected: { built: Built; storeys: number } | null = null;
   for (let n = to; n <= from; n++) {
     if (ctx.expired()) break;
     let any = false, fits = false;
     candidate: for (const candidate of candidates ? candidates(n) : [null]) {
       for (const lv of [2, 1] as const) {
-        if (ctx.expired()) return best;
+        if (ctx.expired()) return best ?? rejected;
         const p = candidate ? { ...candidate, basementLevels: lv } : plan(n, lv);
         if (!p) continue;
         fits = true;
         let built: Built;
         try { built = assemble(ctx, acc, p); } catch { continue; }
         const stalls = countableStalls(built.design.parking);
+        if (!built.needsFire && (stalls === null || stalls < built.required) && (!rejected || built.gfa > rejected.built.gfa)) {
+          rejected = { built: { ...built, design: retainParkingFailure(built.design, built.required) }, storeys: n };
+        }
         if (!built.needsFire && stalls !== null && stalls >= built.required) {
           if (!best || built.gfa > best.built.gfa) best = { built, storeys: n };
           any = true;
@@ -188,7 +193,34 @@ function tallest(
     }
     if (best && (!any || !fits)) break;
   }
-  return best;
+  return best ?? rejected;
+}
+
+/** A failed option never stops the search for a passing entrance/layout. Keep the
+ * legacy successful path first, then bounded road-aligned retries, then diagnostics. */
+function withAccessRetries(ctx: SiteContext, initial: Access | null, search: (acc: Access) => ReturnType<typeof tallest>): ReturnType<typeof tallest> {
+  let rejected: ReturnType<typeof tallest> = null;
+  const attempt = (acc: Access) => {
+    const result = search(acc);
+    if (result && !result.built.design.conditions?.some((c) => c.id === 'parking-failed')) return result;
+    if (result && (!rejected || result.built.gfa > rejected.built.gfa)) rejected = result;
+    return null;
+  };
+  if (initial) { const result = attempt(initial); if (result) return result; }
+  const frontages = ctx.site.roads.filter((r) => r.publicStatus === 'public')
+    .flatMap((road) => road.plotEdgeIndices.map((edge) => ({ roadId: road.id, edge, segment: ctx.contractedEdge(edge) })))
+    .filter((r) => r.segment).sort((a, b) => {
+      const length = (r: typeof a) => Math.hypot(r.segment![1][0] - r.segment![0][0], r.segment![1][1] - r.segment![0][1]);
+      return length(b) - length(a);
+    }).slice(0, 4);
+  for (const frontage of frontages) {
+    if (ctx.expired()) break;
+    let access: Access;
+    try { access = planAccess(ctx, frontage); } catch { continue; }
+    const result = attempt(access);
+    if (result) return result;
+  }
+  return rejected;
 }
 
 export interface Concepts {
@@ -235,26 +267,35 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   // Each concept is independent: a failure in one is a note, never a thrown error.
   stage(0.45);
   let C: ReturnType<typeof generatePodiumTower> = null;
-  try { C = generatePodiumTower(site, rf, ctx); } catch (e) { notes.push(`Concept C failed: ${(e as Error).message}`); }
+  const rejectedC: NonNullable<ReturnType<typeof generatePodiumTower>>[] = [];
+  try { C = generatePodiumTower(site, rf, ctx, (b) => { if (!rejectedC[0] || b.gfa > rejectedC[0].gfa) rejectedC[0] = b; }); } catch (e) { notes.push(`Concept C failed: ${(e as Error).message}`); }
+  if (!C && rejectedC[0]) { const b = rejectedC[0]; C = { ...b, design: retainParkingFailure(b.design, b.requiredStrict) }; }
   if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the selected readings.");
   check("C");
   let acc: Access | null = null;
+  let accessIssue = 'No ramp and aisle layout fits the road-facing access and building envelope.';
   try {
     acc = planAccess(ctx);
     notes.push(Number.isFinite(acc.clearance_m)
       ? `Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`
-      : `Entrance on ${acc.roadId}; no junction or bridge-ramp point on record.`);
-  } catch (e) { notes.push(`Concepts B and A not generated: ${(e as Error).message}`); }
-  if (acc) {
-    const a = acc;
+      : `Entrance on ${acc.roadId}; its location is an assumption near the middle of a road-facing edge. No junction or bridge-ramp point on record; clearance is not established.`);
+  } catch (e) { accessIssue = (e as Error).message; notes.push(`Vehicle access not established: ${accessIssue}`); }
+  {
     stage(0.6);
-    const B = tallest(ctx, a, (n, lv) => planB(ctx, a, n, lv), 30, 3, (n) => slabPlans(ctx, a, n));
+    const B = withAccessRetries(ctx, acc, (a) => tallest(ctx, a, (n, lv) => planB(ctx, a, n, lv), 30, 3, (n) => slabPlans(ctx, a, n)));
     if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
     check("B");
     stage(1);
-    const A = tallest(ctx, a, (n, lv) => planA(ctx, a, n, lv), 30, 2);
+    // B may have exhausted its share; use the reserved final stage for a small
+    // diagnostic instead of losing every otherwise-fitting design at that boundary.
+    if (!B) { const diagnostic = diagnosticMassing(ctx, accessIssue); if (diagnostic) designs.push(diagnostic); }
+    const A = withAccessRetries(ctx, acc, (a) => tallest(ctx, a, (n, lv) => planA(ctx, a, n, lv), 30, 2));
     if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
     check("A");
+  }
+  for (const design of designs) {
+    const failure = design.conditions?.find((c) => c.id === 'parking-failed');
+    if (failure) notes.push(`${design.id}: ${failure.text}`);
   }
   return { designs, notes, stoppedEarly: stopped, complete: ctx.complete, unplaced: ctx.unplaced };
 }
