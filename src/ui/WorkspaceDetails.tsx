@@ -8,6 +8,7 @@ import { AreasPanel } from './AreasPanel';
 import { DesignComparison, GenerationStatus } from './DesignComparison';
 import { DesignConditions } from './DesignConditions';
 import { SectionView } from './SectionView';
+import { HowItWorks } from './HowItWorks';
 
 const TABS = {
   site: 'Site inputs',
@@ -17,6 +18,7 @@ const TABS = {
   sources: 'Sources',
   section: 'Section',
   activity: 'Activity',
+  how: 'How this works',
 };
 export type DetailTab = keyof typeof TABS;
 
@@ -180,6 +182,7 @@ export function WorkspaceDetails({
                 )}
               </div>
             )}
+            {id === 'how' && <HowItWorks />}
             {id === 'activity' && (
               <section className="panel">
                 <h2>Design generation</h2>

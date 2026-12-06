@@ -157,7 +157,7 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   const trigger = screen.getByText('Open detail');
   trigger.focus();
   fireEvent.click(trigger);
-  expect(screen.getAllByRole('tab')).toHaveLength(7);
+  expect(screen.getAllByRole('tab')).toHaveLength(8);
   const close = screen.getByRole('button', { name: 'Close details' });
   fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
   expect(document.activeElement).not.toBe(trigger);
@@ -172,4 +172,13 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Rules & limits' }), { key: 'Escape' });
   expect(screen.queryByRole('tab')).toBeNull();
   expect(document.activeElement).toBe(trigger);
+});
+
+it('explains the four statuses and the tolerance rule in the How this works tab', () => {
+  render(<WorkspaceDetails tab="how" onTab={() => {}} onClose={() => {}} />);
+  const how = screen.getByTestId('how-it-works');
+  for (const status of ['Pass', 'Fail', 'Conditional', 'Unknown']) expect(how.textContent).toContain(status);
+  expect(how.textContent).toMatch(/Conditional and Unknown are never shown as a pass/);
+  expect(how.textContent).toMatch(/both ends of every\s+approximate input/);
+  expect(how.textContent).toMatch(/never surveyed/);
 });

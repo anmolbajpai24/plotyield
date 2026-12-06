@@ -307,3 +307,13 @@ test('candidate A under 4x CPU still yields concept C with 261 validated stalls,
   expect(out.stoppedEarly).toBe(false);
   expect(out.stalls).toBe('261');
 });
+
+// First run: a cold visitor is told the one thing to do, and can open the plain-language explanation.
+test('a cold visit asks for a sample site or a plot, and explains how it works', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Pick a sample site or draw a plot on the map')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.is-cold')).toHaveCount(1);
+  await page.getByRole('button', { name: 'How this works' }).first().click();
+  await expect(page.getByTestId('how-it-works')).toBeVisible();
+  await expect(page.getByTestId('how-it-works')).toContainText('Conditional and Unknown are never shown as a pass');
+});
