@@ -136,8 +136,8 @@ export function WorkspaceDetails({
                   <section className="panel notice" data-testid="input-errors">
                     <h2>Before results can be computed</h2>
                     <ul>
-                      {result.inputErrors.map((e) => (
-                        <li key={e}>{e}</li>
+                      {result.inputErrors.map((e, i) => (
+                        <li key={`${i}-${e}`}>{e}</li>
                       ))}
                     </ul>
                   </section>
@@ -187,8 +187,8 @@ export function WorkspaceDetails({
               <section className="panel">
                 <h2>Design generation</h2>
                 <GenerationStatus />
-                {result.designErrors.map((e) => (
-                  <p key={e} role="alert">
+                {result.designErrors.map((e, i) => (
+                  <p key={`${i}-${e}`} role="alert">
                     {e}
                   </p>
                 ))}

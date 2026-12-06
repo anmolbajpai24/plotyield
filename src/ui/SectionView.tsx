@@ -73,7 +73,7 @@ export function SectionView() {
         Schematic cut from the fronting road into the plot. Heights are above site grade; basements are hatched below ground.
         {model.plane && 'missing' in model.plane ? ` The ${model.plane.ruleId} road plane is not drawn: ${model.plane.missing}.` : ''}
       </p>
-      {model.notes.map((n) => <p key={n} className="muted">{n}</p>)}
+      {model.notes.map((n, i) => <p key={`${i}-${n}`} className="muted">{n}</p>)}
     </section>
   );
 }
