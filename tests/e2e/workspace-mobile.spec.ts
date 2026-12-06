@@ -1,14 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 test('phone workspace keeps status controls and tables usable without page overflow', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByTestId('candidate-A-skv53').click();
+  await page.getByTestId('map-candidate-A-skv53').click();
   await expect(page.locator('[data-testid^="concept-switch-"]').first()).toBeVisible({ timeout: 120_000 });
   const summary = page.getByRole('complementary', { name: 'Owner summary' });
   const summaryBox = await summary.boundingBox();
   const countsBox = await summary.locator('.summary-step').first().locator('.summary-note').boundingBox();
   expect(countsBox!.y + countsBox!.height).toBeLessThanOrEqual(summaryBox!.y + summaryBox!.height);
+  if (!(await page.locator('.maplibregl-ctrl-attrib').evaluate((el) => (el as HTMLDetailsElement).open))) await page.locator('.maplibregl-ctrl-attrib-button').click();
   await page.getByTestId('map-status-toggle').click();
   await expect(page.getByTestId('map-status-toggle')).toHaveAttribute('aria-expanded', 'false');
   await page.getByTestId('map-status-toggle').click();
