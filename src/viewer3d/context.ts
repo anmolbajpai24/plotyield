@@ -46,7 +46,8 @@ export interface ContextData {
 type LL = [number, number];
 type Geometry = { type: string; coordinates: unknown } | null;
 type Feature = { geometry: Geometry; properties?: Record<string, unknown> | null };
-type FC = { features: Feature[] };
+type FC = { features: Feature[]; exceededTransferLimit?: boolean; properties?: { exceededTransferLimit?: boolean } };
+const MAX_PAGES = 8;
 
 export function toLocal(frame: LocalFrame, [lng, lat]: LL): XY {
   const [x, y] = toUtm([lng, lat]);
@@ -136,8 +137,9 @@ function envelopeAround(frame: LocalFrame, centre: XY, radius: number): string {
   return `${w},${s},${e},${n}`;
 }
 
-function bmaQuery(url: string, frame: LocalFrame, centre: XY, radius: number, fields: string): string {
+function bmaQuery(url: string, frame: LocalFrame, centre: XY, radius: number, fields: string, offset = 0): string {
   const q = new URLSearchParams({
+    resultOffset: String(offset),
     where: '1=1', geometry: envelopeAround(frame, centre, radius), geometryType: 'esriGeometryEnvelope', inSR: '4326',
     spatialRel: 'esriSpatialRelIntersects', outFields: fields, returnGeometry: 'true', outSR: '4326', f: 'geojson',
   });
@@ -156,12 +158,25 @@ async function getJSON(url: string, signal: AbortSignal): Promise<FC | null> {
   }
 }
 
+/** Follows BMA's transfer limit page by page, so a dense area is not cut at the first page. */
+async function getPaged(page: (offset: number) => string, signal: AbortSignal): Promise<FC | null> {
+  const features: Feature[] = [];
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const fc = await getJSON(page(features.length), signal);
+    if (!fc) return i === 0 ? null : { features };
+    features.push(...fc.features);
+    const more = fc.exceededTransferLimit ?? fc.properties?.exceededTransferLimit ?? false;
+    if (!more || fc.features.length === 0) break;
+  }
+  return { features };
+}
+
 export async function loadContext(opts: { candidateId: string | null; frame: LocalFrame; plot: XY[]; centre: XY; signal: AbortSignal }): Promise<ContextData> {
   const { candidateId, frame, plot, centre, signal } = opts;
   const notes: string[] = [];
   const base = import.meta.env.BASE_URL;
   let buildings: ContextBuilding[] = [];
-  const roadsP = Promise.all(BMA_ROADS.map((u) => getJSON(bmaQuery(u, frame, centre, CONTEXT_RADIUS_M, 'OBJECTID,ROAD_WIDTH,ROAD_NAME'), signal)));
+  const roadsP = Promise.all(BMA_ROADS.map((u) => getPaged((o) => bmaQuery(u, frame, centre, CONTEXT_RADIUS_M, 'OBJECTID,ROAD_WIDTH,ROAD_NAME', o), signal)));
   if (candidateId) {
     const flags = await flagsFor(candidateId, signal).catch(() => ({ hideBma2008: false, osmContext: false }));
     const [bma, osm] = await Promise.all([
@@ -177,7 +192,7 @@ export async function loadContext(opts: { candidateId: string | null; frame: Loc
     buildings = [...fromBma, ...(osm ? buildingsFromGeoJSON(osm, frame, plot, 'osm', centre) : [])];
     if (!bma) notes.push('Neighbouring buildings could not be loaded.');
   } else {
-    const live = await getJSON(bmaQuery(BMA_BUILDINGS, frame, centre, CONTEXT_RADIUS_M, 'BL_NSTOREY'), signal);
+    const live = await getPaged((o) => bmaQuery(BMA_BUILDINGS, frame, centre, CONTEXT_RADIUS_M, 'BL_NSTOREY', o), signal);
     buildings = live ? buildingsFromGeoJSON(live, frame, plot, 'bma-2008', centre) : [];
     if (!live) notes.push('Neighbouring buildings could not be loaded from BMA for this plot.');
   }
