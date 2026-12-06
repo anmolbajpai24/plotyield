@@ -141,7 +141,7 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - **Unknown:** R15. Being re-encoded as Pass on the confirmed plan cl. 17, capped Conditional because the plan's general provisions are unreviewed (director approved).
 - **Design notes:** C's tower column grid needs transfer beams at up to 7 columns per floor. `generateConcepts` returns [C, B, A] (57ff559). A production-sourced matrix with live map inputs is still to come.
 
-## G2 evidence from production (ui, Sun 6 Dec ~18:40 IST; real map inputs, candidate A, auto-generated)
+## G2 evidence from production (ui, Sun 6 Dec ~18:25 IST; real map inputs, candidate A, auto-generated)
 
 - Deployed 7482e84; evidence generated at 57ff559. Production e2e passes signed out, 15/15, including "C and B on candidate A have zero Fail".
 - **C (podium tower):** 60.10 m; 20 storeys (8 parking floors plus the tower); 142 units; GFA 31,010 m²; FAR 3.74 nominal, 4.32 at the contracted bound. Parking: 261 validated stalls against 259 required. Statuses: 16 Pass, 6 Conditional, 4 Unknown, 0 Fail.
@@ -169,7 +169,7 @@ Note on times: sessions were paused about 03:35–14:15 IST on Sun 6 Dec. Entry 
 - **Incident 3 (~03:12):** the shared `node_modules` was emptied. Both the director and geometry had run clean-HEAD checks in temporary worktrees with `node_modules` junctioned to the project's, and `git worktree remove --force` deleted through the junction. The director's removal ran at about 03:12:3x, just before commit 0faf1c1, so it very likely caused this, possibly together with geometry's. Geometry restored it with `npm ci` from the lockfile (exact pins) and verified tsc 0, vitest 167 passed and 4 skipped, and vite build. No source or git state was affected.
 - **Rules from now on:** (1) Before pushing, confirm that a clean `git worktree` of the commit passes `tsc -b` and `vitest`; never commit code that depends on another owner's uncommitted files. (2) Deploy only from a clean worktree of pushed HEAD, after tsc, vitest and e2e pass there (ui owns deploys).
   - Non-blocking documentation notes for a later version: the header still says the freeze rule is "ack v1"; `trafficFeatures` has two doc-comment blocks.
-- **v3 FROZEN, Sun 6 Dec 2026 ~18:45 IST** at committed `src/contracts/engine.ts` sha256 `8d0feb349a2edb93dcbda90c2e6fb58bcbea5c4cc633dd66dab7f9de5f4c2d15` (commit **8502fac**; verify with `git show 8502fac:src/contracts/engine.ts | sha256sum`).
+- **v3 FROZEN, Sun 6 Dec 2026 18:30 IST** at committed `src/contracts/engine.ts` sha256 `8d0feb349a2edb93dcbda90c2e6fb58bcbea5c4cc633dd66dab7f9de5f4c2d15` (commit **8502fac**; verify with `git show 8502fac:src/contracts/engine.ts | sha256sum`).
   - Additive over v2: `specialControlArea.value.areas[]`, `fireAccess.fireBrigadeInlet`, `DesignInput.pedestrianEntrances` and `DesignInput.conditions`, which are display-only and never change a status. Design is in `src/contracts/V3-DRAFT.md`.
   - All five acks were given on the committed bytes, each reviewing `git diff 57ff559 8502fac`: rules, director, map, geometry and ui.
   - R14's inlet field is disclosure only. MR33 cl. 29/1(1) states no distance, so R14 stays Conditional unless the user approves a maximum-distance interpretation.
