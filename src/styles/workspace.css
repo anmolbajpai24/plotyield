@@ -320,6 +320,19 @@ summary:focus-visible,
 }
 .workspace .maplibregl-ctrl-attrib-button::before { display: none; }
 .workspace .maplibregl-ctrl-attrib-inner { padding: 4px 8px; }
+.workspace .map-provider-credit {
+  position: absolute;
+  bottom: 10px;
+  right: 76px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: #fffffff0;
+  color: #46534f;
+  font: 9px/1.7 'Noto Sans Thai', sans-serif;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.workspace .maplibregl-ctrl-attrib[open] ~ .map-provider-credit { display: none; }
 .workspace .gm-map__status:focus-within {
   outline: 2px solid #c58b45;
 }

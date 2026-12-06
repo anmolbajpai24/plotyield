@@ -12,6 +12,8 @@ test('phone workspace keeps status controls and tables usable without page overf
   expect(countsBox!.y + countsBox!.height).toBeLessThanOrEqual(summaryBox!.y + summaryBox!.height);
   await expect(page.getByTestId('map-status-toggle')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.maplibregl-ctrl-attrib')).not.toHaveAttribute('open');
+  await expect(page.locator('.map-provider-credit')).toBeVisible();
+  await expect(page.locator('.map-provider-credit')).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
   await page.getByRole('button', { name: 'Map credits and attribution' }).click();
   await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveAttribute('open');
   await page.getByTestId('map-status-toggle').click();

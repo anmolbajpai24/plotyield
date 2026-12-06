@@ -226,6 +226,13 @@ export function MapView({ className }: MapViewProps) {
       creditsToggle.setAttribute('aria-label', 'Map credits and attribution');
       creditsToggle.setAttribute('role', 'button');
     }
+    const osmCredit = document.createElement('a');
+    osmCredit.className = 'map-provider-credit';
+    osmCredit.href = 'https://www.openstreetmap.org/copyright';
+    osmCredit.target = '_blank';
+    osmCredit.rel = 'noopener noreferrer';
+    osmCredit.textContent = '© OpenStreetMap';
+    credits?.after(osmCredit);
     (window as unknown as { __gmMap?: MLMap }).__gmMap = map; // e2e hook
 
     const ctl = new AbortController();
