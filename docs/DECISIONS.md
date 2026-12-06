@@ -88,6 +88,13 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
   - Bylaw cl. 95–96 open parking floors are covered by the high-rise 6 m setback.
 - **Effect on golden low-rise:** R8–R14 and R25 move from Conditional to Pass; R13 and R14 show Pass (n/a). R3 stays Conditional (continuity is assumed).
 
+## Site A overlay rulings (rules, Sun 6 Dec ~04:30 IST; evidence from map)
+
+- **specialControlArea: present.** A lies in BMA bylaw areas 7.1 (retail/wholesale commercial buildings, B.E. 2548, area 3) and 7.2 (signs, B.E. 2549, area 3), per BMA layer BMAGI_Planing/MapServer/2. R19 stays Unknown until rules reads both texts. Once read, any area that doesn't restrict a condominium is listed in R19 `reviewedAreas` (a data change). R19 can pass only when every present area is listed. It stays capped at Conditional, because the layer covers BMA bylaws only and not ministerial-regulation zones.
+- **Encoding convention (v1/v2 workaround, v3 candidate):** the contract's `specialControlArea.value` holds one `{name, maxHeight?}`, so map lists several areas in `value.name` separated by `" ; "`, each starting with a stable id (e.g. `BMA-7.1 …`). A future contract version should make this an array.
+- **transitStationDistance:** 135 m ±80 m to Thong Lo BTS. No implemented rule reads it, and no transit FAR bonus is claimed (`I-far-bonus = none`). It is shown for display only.
+- **aviationHeightLimit: unknown.** A is 17.5 km from Suvarnabhumi and 21.1 km from Don Mueang. CAAT guidance is not the instrument in force. It could support "absent" only as `secondary`, capped at Conditional, and only if it explicitly covers A's location. Pass needs the Gazette safety-zone notices. R18's own params are unverified, so R18 and R26 are Conditional at best. That is acceptable for G2 as a plainly stated condition.
+
 ## Git and deploy hygiene (director, after two incidents on Sun 6 Dec)
 
 - **Incident 1:** a UI commit imported geometry and rules exports that were not yet committed, so a clean checkout of HEAD did not build. Resolved by geometry's f1aed68. HEAD a670021 was verified in a clean worktree: tsc 0, vitest 160 passed and 4 skipped.
