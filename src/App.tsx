@@ -13,6 +13,8 @@ import { buildingTypeLabel } from './ui/BuildingTypeField';
 export function App() {
   const result = useFeasibility((s) => s.result);
   const buildingType = useFeasibility((s) => s.site.buildingType);
+  // Designs from a previous site stay visible while regenerating, but greyed and never pass-styled.
+  const stale = useFeasibility((s) => s.generation.status !== 'idle' && s.result.designs.length > 0);
   const selectedDesign = result.designs.find((d) => d.id === result.selectedDesignId) ?? null;
   const emptyMessage =
     result.engine === 'pending'
@@ -55,14 +57,16 @@ export function App() {
           )}
           <EnvelopePanel />
           <Disclosures items={result.disclosures} />
-          <DesignComparison />
-          <SectionView />
-          <Checklist
-            rows={result.checklist}
-            emptyMessage={emptyMessage}
-            title={selectedDesign ? `Rule checklist: ${selectedDesign.label}` : 'Rule checklist'}
-          />
-          <AreasPanel values={selectedDesign?.evaluation.areas ?? []} designLabel={selectedDesign?.label ?? null} />
+          <div className={stale ? 'is-stale' : undefined} data-testid="design-results" data-stale={stale}>
+            <DesignComparison />
+            <SectionView />
+            <Checklist
+              rows={result.checklist}
+              emptyMessage={emptyMessage}
+              title={selectedDesign ? `Rule checklist: ${selectedDesign.label}` : 'Rule checklist'}
+            />
+            <AreasPanel values={selectedDesign?.evaluation.areas ?? []} designLabel={selectedDesign?.label ?? null} />
+          </div>
         </div>
       </main>
     </div>

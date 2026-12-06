@@ -5,6 +5,14 @@ import { EMPTY_SITE, RULES_DEFAULT_SELECTION, type SiteDraft, type ZoneEvidence 
 import type { EvaluationView } from './viewModel';
 import type { EnvelopeLayers } from './envelopeView';
 
+export interface GenerationState {
+  /** idle: designs match the site. updating: the site changed, designs are being regenerated. error: the last run failed. */
+  status: 'idle' | 'updating' | 'error';
+  notes: string[];
+  /** Number of generator results applied so far. */
+  runs: number;
+}
+
 export interface PlotUpdate {
   plot: Polygon;
   frame: LocalFrame;
@@ -31,6 +39,10 @@ export interface FeasibilityState {
   selectedDesignId: string | null;
   /** Constraint the user is pointing at in the panel; the map may light up its removed space. */
   highlightedConstraintId: string | null;
+  /** Concept-design generation: run state and the generator's notes. Display only. */
+  generation: GenerationState;
+  /** Regenerate designs automatically after site, road, building-type or interpretation edits. */
+  autoGenerate: boolean;
   result: EvaluationView;
 
   // ---- map-facing actions (stable)
@@ -61,6 +73,9 @@ export interface FeasibilityState {
 
   // ---- designs (stable)
   setDesigns: (designs: DesignInput[]) => void;
+  /** Written by the generation controller (src/state/generation.ts). Pure set: no recalculation. */
+  setGeneration: (patch: Partial<GenerationState>) => void;
+  setAutoGenerate: (on: boolean) => void;
   selectDesign: (id: string | null) => void;
 }
 
@@ -89,6 +104,8 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
     designs: [],
     selectedDesignId: null,
     highlightedConstraintId: null,
+    generation: { status: 'idle', notes: [], runs: 0 },
+    autoGenerate: true,
     result: evaluate(EMPTY_SITE, RULES_DEFAULT_SELECTION, 0),
 
     setPlot: ({ plot, frame, tolerance, provenance }) =>
@@ -119,6 +136,8 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
     showAllEnvelopeLayers: () => update(() => ({ envelopeLayers: {} })),
     // Pure display state: no recalculation.
     setHighlightedConstraint: (id) => set({ highlightedConstraintId: id }),
+    setGeneration: (patch) => set((s) => ({ generation: { ...s.generation, ...patch } })),
+    setAutoGenerate: (autoGenerate) => set({ autoGenerate }),
     setDesigns: (designs) => update((s) => ({ designs, selectedDesignId: designs.some((d) => d.id === s.selectedDesignId) ? s.selectedDesignId : (designs[0]?.id ?? null) })),
     selectDesign: (id) => update(() => ({ selectedDesignId: id })),
     resetSite: () => update(() => ({ site: EMPTY_SITE, interpretationSelection: RULES_DEFAULT_SELECTION, selectedCandidateId: null, envelopeLayers: {}, designs: [], selectedDesignId: null })),

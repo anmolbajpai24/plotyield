@@ -1,7 +1,4 @@
-import { useState } from 'react';
-import { rules } from '../engine';
-import { generateConcepts } from '../engine/designs/generate';
-import { toSiteInput } from '../state/engineAdapter';
+import { regenerateNow } from '../state/generation';
 import { useFeasibility } from '../state/store';
 import type { Status } from '../state/viewModel';
 import { StatusBadge } from './StatusBadge';
@@ -12,44 +9,24 @@ const STATUSES: Status[] = ['Pass', 'Fail', 'Conditional', 'Unknown'];
  * Concept designs side by side: headline figures, status counts and every rule's status per
  * design. Choosing a design fills the checklist and the area panel with its results.
  */
-function Generator({ label, msg, setMsg }: { label: string; msg: string[]; setMsg: (m: string[]) => void }) {
-  const site = useFeasibility((s) => s.site);
-  const [busy, setBusy] = useState(false);
-  const run = () => {
-    const si = toSiteInput(site);
-    if (!si) return setMsg(['The site is incomplete: set a plot, zone and fronting road first.']);
-    setBusy(true);
-    // Let the button repaint before the (synchronous) generator runs.
-    setTimeout(() => {
-      try {
-        const c = generateConcepts(si, rules);
-        useFeasibility.getState().setDesigns(c.designs);
-        setMsg([
-          ...c.notes,
-          ...(c.complete ? [] : [`Not placed: ${c.unplaced.join('; ')}. Designs are incomplete.`]),
-          ...(c.designs.length === 0 ? ['No concept design fits this site.'] : []),
-        ]);
-      } catch (e) {
-        setMsg([`The concept generator failed: ${(e as Error).message}`]);
-      } finally {
-        setBusy(false);
-      }
-    }, 20);
-  };
+/** Why the designs on screen may not match the site, or what the generator reported. */
+export function GenerationStatus() {
+  const g = useFeasibility((st) => st.generation);
+  const auto = useFeasibility((st) => st.autoGenerate);
   return (
-    <div>
-      <button type="button" className="button" data-testid="generate-designs" onClick={run} disabled={busy}>
-        {busy ? 'Generating…' : label}
+    <div className="gen" data-testid="generation" data-status={g.status} data-runs={g.runs}>
+      {g.status === 'updating' && <p className="stale-banner" role="status" data-testid="generation-updating">Updating for the new site… The designs below are from the previous site and are greyed out.</p>}
+      {g.status === 'error' && <p className="stale-banner stale-banner--error" role="alert" data-testid="generation-error">Designs could not be updated for the new site; those below are from the previous site.</p>}
+      <button type="button" className="button" data-testid="generate-designs" onClick={regenerateNow} disabled={g.status === 'updating'}>
+        {g.status === 'updating' ? 'Updating…' : 'Regenerate now'}
       </button>
-      <p className="hint">Generated for the site as it is now. After you change the plot or roads, generate again.</p>
-      {msg.length > 0 && <ul className="env__notes" data-testid="generate-notes">{msg.map((m) => <li key={m}>{m}</li>)}</ul>}
+      <p className="hint">{auto ? 'Designs regenerate automatically after you edit the site.' : 'Automatic regeneration is off.'}</p>
+      {g.notes.length > 0 && <ul className="env__notes" data-testid="generate-notes">{g.notes.map((m) => <li key={m}>{m}</li>)}</ul>}
     </div>
   );
 }
 
 export function DesignComparison() {
-  // Held here, not in Generator: the panel switches layout when designs appear and Generator remounts.
-  const [msg, setMsg] = useState<string[]>([]);
   const designs = useFeasibility((s) => s.result.designs);
   const selectedId = useFeasibility((s) => s.result.selectedDesignId);
   const selectDesign = useFeasibility((s) => s.selectDesign);
@@ -61,7 +38,7 @@ export function DesignComparison() {
         <p className="empty" data-testid="designs-empty">
           Concept designs for this plot are compared here, each checked against every rule.
         </p>
-        <Generator label="Generate concept designs" msg={msg} setMsg={setMsg} />
+        <GenerationStatus />
       </section>
     );
   }
@@ -71,7 +48,7 @@ export function DesignComparison() {
 
   return (
     <section className="panel designs" aria-label="Concept designs" data-testid="designs-panel">
-      <Generator label="Regenerate concept designs" msg={msg} setMsg={setMsg} />
+      <GenerationStatus />
       <header className="panel__head"><h2>Concept designs compared</h2></header>
       <div className="designs__scroll">
         <table className="designs__table">

@@ -46,13 +46,14 @@ describe('section view', () => {
   });
 });
 
-describe('generate concept designs', () => {
-  it('says what is missing when the site is incomplete, and never invents designs', async () => {
-    const { fireEvent } = await import('@testing-library/react');
+describe('generation status', () => {
+  it('marks designs as updating, greys them via the stale flag, and disables the button while it runs', () => {
     useFeasibility.getState().resetSite();
+    useFeasibility.getState().setDesigns([a]);
+    useFeasibility.getState().setGeneration({ status: 'updating' });
     render(<DesignComparison />);
-    fireEvent.click(screen.getByTestId('generate-designs'));
-    expect(await screen.findByTestId('generate-notes')).toHaveProperty('textContent', expect.stringMatching(/site is incomplete/));
-    expect(useFeasibility.getState().result.designs).toEqual([]);
+    expect(screen.getByTestId('generation-updating').textContent).toMatch(/Updating for the new site/);
+    expect((screen.getByTestId('generate-designs') as HTMLButtonElement).disabled).toBe(true);
+    useFeasibility.getState().setGeneration({ status: 'idle' });
   });
 });

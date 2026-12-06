@@ -156,7 +156,8 @@ test('golden rectangle matches expected statuses in the checklist and the design
   await page.evaluate(
     ({ site, design }) => {
       type Fn = (...a: unknown[]) => void;
-      const st = (window as unknown as { __feasibility: { getState: () => Record<'setBuildingType' | 'setPlot' | 'setZone' | 'setRoads' | 'setDatums' | 'setOverlays' | 'setDesigns', Fn> } }).__feasibility.getState();
+      const st = (window as unknown as { __feasibility: { getState: () => Record<'setBuildingType' | 'setPlot' | 'setZone' | 'setRoads' | 'setDatums' | 'setOverlays' | 'setDesigns' | 'setAutoGenerate', Fn> } }).__feasibility.getState();
+      st.setAutoGenerate(false); // the fixture's own design is under test, not generated ones
       st.setBuildingType(site.buildingType);
       st.setPlot({ plot: site.plot, frame: site.frame, tolerance: site.plotTolerance, provenance: site.plotProvenance });
       st.setZone({ code: site.zone.code, wholePlotInZone: site.zone.wholePlotInZone, provenance: site.zone.provenance });
@@ -179,18 +180,35 @@ test('golden rectangle matches expected statuses in the checklist and the design
   }
 });
 
-// Phase 2a: site A -> generate concept designs -> they appear in the comparison, and parking is never
-// a Pass without validated stalls (the metric reads "Unverified" unless stalls are validated).
-test('generating concept designs for candidate A fills the comparison', async ({ page }) => {
-  test.setTimeout(150_000);
+// Phase 2a: loading site A generates concept designs on its own (in a Web Worker), and editing the
+// plot regenerates them without a click and without a reload.
+test('candidate A generates designs automatically, and a plot edit regenerates them without reload', async ({ page }) => {
+  test.setTimeout(240_000);
   await page.goto('/');
+  await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true));
   await expect(async () => {
     await page.getByTestId('map-candidate-A-skv53').click({ timeout: 5_000 });
     await expect(page.getByTestId('map-plot-source')).toBeAttached({ timeout: 3_000 });
   }).toPass({ timeout: 40_000 });
   await expect(page.getByTestId('env-total')).toContainText('m³', { timeout: 30_000 });
-  await page.getByTestId('generate-designs').click();
-  await expect(page.getByTestId('generate-notes')).toBeVisible({ timeout: 120_000 });
-  await expect(page.locator('[data-testid^="design-select-"]').first()).toBeVisible({ timeout: 5_000 });
+  const runs = async () => Number(await page.getByTestId('generation').getAttribute('data-runs'));
+
+  // No button click: the designs arrive by themselves.
+  await expect.poll(runs, { timeout: 120_000 }).toBeGreaterThanOrEqual(1);
+  await expect(page.locator('[data-testid^="design-select-"]').first()).toBeVisible();
   await expect(page.getByTestId('section-view')).toBeVisible();
+  const first = await runs();
+
+  // Edit the plot (move one corner 1 m): designs are marked as updating, greyed with no pass colour, then refreshed.
+  await page.evaluate(() => {
+    type St = { site: { plot: { outer: [number, number][] }; frame: unknown; plotTolerance: unknown; plotProvenance: unknown }; setPlot: (u: unknown) => void };
+    const st = (window as unknown as { __feasibility: { getState: () => St } }).__feasibility.getState();
+    const outer = st.site.plot.outer.map((p, i) => (i === 0 ? ([p[0] + 1, p[1] + 1] as [number, number]) : p));
+    st.setPlot({ plot: { outer }, frame: st.site.frame, tolerance: st.site.plotTolerance, provenance: st.site.plotProvenance });
+  });
+  await expect(page.getByTestId('generation-updating')).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByTestId('design-results')).toHaveAttribute('data-stale', 'true');
+  await expect.poll(runs, { timeout: 120_000 }).toBeGreaterThan(first);
+  await expect(page.getByTestId('design-results')).toHaveAttribute('data-stale', 'false');
+  expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
 });

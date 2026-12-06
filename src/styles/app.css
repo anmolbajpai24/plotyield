@@ -144,3 +144,12 @@ fieldset { min-width: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .section__svg { width: 100%; height: auto; max-height: 340px; background: #fbfaf8; border: 1px solid var(--line); border-radius: 6px; }
 .env__parts{margin:6px 0 0;padding-left:16px;font-size:12px}.env__parts li{margin:4px 0}.env__tag{color:#a15c00;font-weight:600}
+
+/* Designs from a previous site while the new ones are generated: greyed, and no status keeps its colour. */
+.is-stale .panel > *:not(.gen) { opacity: 0.55; }
+.is-stale .badge, .is-stale .badge--pass, .is-stale .badge--fail, .is-stale .badge--conditional, .is-stale .badge--unknown {
+  background: #e4e6ea; color: #4b5057; border-color: #aeb3ba;
+}
+.is-stale .row { border-left-color: #aeb3ba; background: transparent; }
+.stale-banner { margin: 0 0 8px; padding: 6px 10px; background: #eef0f3; border: 1px dashed #8a929c; border-radius: 6px; color: #2b2f34; font-weight: 600; }
+.stale-banner--error { border-color: #b42318; }
