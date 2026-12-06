@@ -14,7 +14,7 @@ import { differencePieces, fitRect, frameFor, insetUniform, intersection, isInsi
 import { generatePodiumTower } from "./podium";
 import { countableStalls, retainParkingFailure } from "./parking";
 import { diagnosticMassing } from './diagnostic';
-import { MARGIN_LOW_M, allowedAt, assemble, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
+import { MARGIN_LOW_M, allowedAt, assemble, assembleUnparked, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
 
 
 const F2F = 3.0;
@@ -22,7 +22,8 @@ const F2F = 3.0;
 
 /** Midpoint of the widest public road's frontage (the street the building should face). */
 function frontPoint(ctx: SiteContext): XY {
-  const rd = [...ctx.site.roads].filter((r) => r.publicStatus === "public" && r.plotEdgeIndices.length).sort((a, b) => (b.width.value ?? 0) - (a.width.value ?? 0))[0]!;
+  const rd = [...ctx.site.roads].filter((r) => r.publicStatus === "public" && r.plotEdgeIndices.length).sort((a, b) => (b.width.value ?? 0) - (a.width.value ?? 0))[0];
+  if (!rd) return ctx.contracted[0]!;
   const seg = rd.plotEdgeIndices.map((i) => ctx.contractedEdge(i)).find((x) => x !== null);
   if (!seg) return ctx.contracted[0]!;
   const [a, b] = seg;
@@ -150,7 +151,7 @@ export function planA(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   };
 }
 
-function* slabPlans(ctx: SiteContext, acc: Access, storeys: number): Generator<ConceptPlan> {
+function* slabPlans(ctx: SiteContext, acc: Access | null, storeys: number): Generator<ConceptPlan> {
   const roofDeck = storeys * F2F;
   const band = frontBand(ctx, 12 + 8 + 17);
   const full = allowedAt(ctx, acc, roofDeck + 4, MARGIN_LOW_M);
@@ -159,7 +160,7 @@ function* slabPlans(ctx: SiteContext, acc: Access, storeys: number): Generator<C
   // Priority is preserved, but geometry alone must not select the winner: tallest()
   // tries both basement variants and physical parking before accepting a candidate.
   for (const templates of [[[17, 28, 95], [15, 28, 95], [13, 28, 95]], [[12, 24, 24], [10, 20, 20], [10, 18, 18]]] as const) {
-    for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc.rampTop]] as const) {
+    for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc?.rampTop ?? frontPoint(ctx)]] as const) {
       if (!region.length) continue;
       for (const [depth, minLength, maxLength] of templates) {
         if (ctx.expired()) return;
@@ -178,7 +179,7 @@ function* slabPlans(ctx: SiteContext, acc: Access, storeys: number): Generator<C
   }
 }
 
-export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 = 1): ConceptPlan | null {
+export function planB(ctx: SiteContext, acc: Access | null, storeys: number, lv: 1 | 2 = 1): ConceptPlan | null {
   const p = slabPlans(ctx, acc, storeys).next().value;
   return p ? { ...p, basementLevels: lv } : null;
 }
@@ -220,6 +221,25 @@ function tallest(
     if (best && (!any || !fits)) break;
   }
   return best ?? rejected;
+}
+
+/** Largest compact-unit slab that is legal without any car park. This is deliberately
+ * independent of ramp geometry: a zero-demand design must not shrink merely because a ramp
+ * it does not need cannot fit. */
+function tallestUnparkedSlab(ctx: SiteContext): ReturnType<typeof tallest> {
+  let best: { built: Built; storeys: number } | null = null;
+  for (let n = 3; n <= 30; n++) {
+    if (ctx.expired()) break;
+    let zeroAtHeight = false;
+    for (const candidate of slabPlans(ctx, null, n)) {
+      const built = assembleUnparked(ctx, candidate);
+      if (built.required !== 0) continue;
+      zeroAtHeight = true;
+      if (!best || built.gfa > best.built.gfa) best = { built, storeys: n };
+    }
+    if (best && !zeroAtHeight) break;
+  }
+  return best;
 }
 
 /** A failed option never stops the search for a passing entrance/layout. Keep the
@@ -329,7 +349,8 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   } catch (e) { accessIssue = (e as Error).message; notes.push(`Vehicle access not established: ${accessIssue}`); }
   {
     stage(0.6);
-    const B = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planB(layoutCtx, a, n, lv), 30, 3, (n) => slabPlans(layoutCtx, a, n)));
+    let B = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planB(layoutCtx, a, n, lv), 30, 3, (n) => slabPlans(layoutCtx, a, n)));
+    if (!B) B = tallestUnparkedSlab(layoutCtx);
     if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
     check("B");
     stage(1);

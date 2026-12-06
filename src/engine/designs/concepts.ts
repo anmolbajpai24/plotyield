@@ -341,10 +341,11 @@ function reachAround(p: XY, r: number): Ring {
 }
 
 /** Region the building may occupy at height z: inside the setback line by MARGIN_M, minus the ramp corridor. */
-export function allowedAt(ctx: SiteContext, acc: Access, z: number, margin_m: number = MARGIN_M): Ring[] {
+export function allowedAt(ctx: SiteContext, acc: Access | null, z: number, margin_m: number = MARGIN_M): Ring[] {
   const s = ctx.section(z);
   let inset = s.flatMap((r) => insetUniform(r, margin_m));
   if (!inset.length) return [];
+  if (!acc) return inset;
   // Keep the building within reach of the ramp. On a large plot the body (plates + ramp corridor)
   // must stay one compact piece; it is never bridged across open land.
   const reach = reachAround(acc.rampTop, REACH_M);
@@ -526,6 +527,59 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
     design, stalls: pack1.stalls + pk2.stalls, required,
     unitsCount: count, gfa, height_m: top, notes, bcaAll_m2: gfa + basementArea, needsFire,
   };
+}
+
+
+/** Assemble a low-rise massing with no car park at all. This is only retainable when the
+ * encoded parking demand is zero; callers must reject the result otherwise. */
+export function assembleUnparked(ctx: SiteContext, plan: ConceptPlan): Built {
+  const { rf } = ctx;
+  const notes = [...plan.notes];
+  const plates: FloorPlate[] = [];
+  let z = 0, level = 0, gfa = 0;
+  for (const lv of plan.levels) {
+    lv.pieces.forEach((p, i) => {
+      plates.push({ id: `L${level}${lv.pieces.length > 1 ? String.fromCharCode(97 + i) : ""}`, level, polygon: poly(p), bottom: { value_m: round(z), datum: "siteGrade" }, floorToFloor_m: lv.f2f_m, use: lv.use });
+      gfa += netArea([p]);
+    });
+    z += lv.f2f_m;
+    level++;
+  }
+  const roofDeck = z;
+  if (plan.roofCore) {
+    plates.push({ id: `R${level}`, level, polygon: poly(plan.roofCore), bottom: { value_m: round(roofDeck), datum: "siteGrade" }, floorToFloor_m: ROOF_STRUCTURE_M, use: "roof-structure" });
+    gfa += netArea([plan.roofCore]);
+  }
+  const top = roofDeck + (plan.roofCore ? ROOF_STRUCTURE_M : 0);
+  const f = frameFor(ctx.contracted);
+  const ground = union(plates.filter((p) => p.use !== "roof-structure").map((p) => p.polygon.outer as Ring), f);
+  const R12 = rf.rules.find((r) => r.id === "R12");
+  const needsFire = top >= num(R12, "highRise_m") || gfa >= num(R12, "extraLarge_m2");
+  const planted = differencePieces([ctx.expanded], ground);
+  const resPlates = plates.filter((p) => p.use === "residential");
+  const resArea = resPlates.reduce((s2, p) => s2 + netArea([p.polygon.outer as Ring]), 0);
+  const saleable = resArea * plan.saleableShare;
+  const avg = plan.unitMix.reduce((s2, u) => s2 + u.area_m2 * u.share, 0);
+  const count = Math.floor(saleable / avg);
+  let left = count;
+  const mix = plan.unitMix.map((u, i) => { const c = i === plan.unitMix.length - 1 ? left : Math.floor(count * u.share); left -= c; return { area_m2: u.area_m2, count: c }; });
+  const design: DesignInput = {
+    contractVersion: rf.contractVersion,
+    id: plan.id,
+    label: plan.label,
+    plates,
+    basements: [],
+    parking: null,
+    fireRoute: [],
+    permeableGround: planted.ok ? planted.pieces.filter((p) => netArea([p]) > 4).map(poly) : [],
+    units: { count, minUnitArea_m2: Math.min(...plan.unitMix.map((u) => u.area_m2)), mix },
+    top: { value_m: round(top), datum: "siteGrade" },
+    farBonusClaims: [],
+    vehicleEntrances: [],
+  };
+  const required = parkingDemand(design, rf, ctx.selection);
+  if (required === 0) notes.push('No parking is required for this massing, so no basement car park or vehicle ramp is modelled.');
+  return { design, stalls: 0, required, unitsCount: count, gfa, height_m: top, notes, bcaAll_m2: gfa, needsFire };
 }
 
 /** Drop repeated and collinear vertices from a ring this file constructed (same shape, cleaner ring). */

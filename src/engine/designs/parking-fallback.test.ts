@@ -44,6 +44,22 @@ describe('custom plots retain honest parking diagnostics', () => {
     expect(result.designs.some((d) => d.id === 'concept-A')).toBe(true);
   }, 120000);
 
+  it('keeps a full zero-demand slab on a shallow plot instead of shrinking it for an unneeded ramp', () => {
+    const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
+    site.plot = { outer: [[0, 0], [40, 0], [40, 30], [0, 30]] };
+    const result = generateConcepts(site, rules, defaultSelection(), 120000);
+    const slab = result.designs.find((d) => d.label.includes('Linear slab'));
+    expect(slab, result.notes.join(' | ')).toBeDefined();
+    expect(slab!.parking).toBeNull();
+    expect(slab!.basements).toEqual([]);
+    expect(result.notes.join(' ')).toMatch(/no basement car park or vehicle ramp is modelled/i);
+    const evaluated = engine.evaluate(site, slab!, defaultSelection());
+    if ('errors' in evaluated) throw new Error(JSON.stringify(evaluated.errors));
+    const r20 = evaluated.results.find((r) => r.ruleId === 'R20');
+    expect(r20?.status).toBe('Conditional');
+    expect(r20?.cases[0]?.limit?.value).toBe(0);
+  }, 120000);
+
   it('keeps a passing low-rise ramp at least 6 m from its vehicle entrance after tolerance', () => {
     const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
     site.plot = { outer: [[0, 0], [34, 0], [34, 45], [0, 45]] };
