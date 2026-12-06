@@ -141,6 +141,26 @@ test('clicking candidate A loads the plot and roads and shows an envelope volume
   await expect(page.getByTestId('env-total')).toContainText('m³', { timeout: 30_000 });
 });
 
+test('candidate A shows one numbered label and hover line per plot edge', async ({ page }) => {
+  await page.goto('/');
+  await expect(async () => {
+    await page.getByTestId('map-candidate-A-skv53').click({ timeout: 5_000 });
+    await expect(page.getByTestId('map-plot-source')).toBeAttached({ timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
+  await expect
+    .poll(async () => page.evaluate(() => {
+      type Source = { serialize?: () => { data?: GeoJSON.FeatureCollection<GeoJSON.Point | GeoJSON.LineString, { kind: string; label: string }> } };
+      const map = (window as unknown as { __gmMap: { getSource: (id: string) => Source | undefined } }).__gmMap;
+      const fc = map.getSource('plot-edges')?.serialize?.().data;
+      const features = fc?.type === 'FeatureCollection' ? fc.features : [];
+      return {
+        labels: features.filter((f) => f.properties.kind === 'label').map((f) => f.properties.label),
+        lines: features.filter((f) => f.properties.kind === 'edge').length,
+      };
+    }), { timeout: 10_000 })
+    .toEqual({ labels: ['1', '2', '3', '4', '5'], lines: 5 });
+});
+
 // G1: the golden rectangle, loaded into the running app through the store, must show every rule's
 // status exactly as rules' expected-lowrise.json says, in the checklist and in the design comparison.
 test('golden rectangle matches expected statuses in the checklist and the design comparison', async ({ page }) => {
