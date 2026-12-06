@@ -27,7 +27,7 @@
  *     re-wound or reshaped.
  */
 
-export const contractVersion = 2 as const;
+export const contractVersion = 3 as const;
 export type ContractVersion = typeof contractVersion;
 
 /* ============================================================== statuses */
@@ -285,7 +285,12 @@ export interface SiteInput {
   };
   overlays: {
     aviationHeightLimit: Overlay<Height>; // datum MSL
-    specialControlArea: Overlay<{ name: string; maxHeight?: Height }>;
+    specialControlArea: Overlay<{
+      name: string;
+      maxHeight?: Height;
+      /** v3. Each area the plot meets. When present it replaces the " ; " convention in `name`. */
+      areas?: { id: string; name: string; maxHeight?: Height; restrictsUse?: string }[];
+    }>;
     transitStationDistance: Overlay<Measured>;
   };
 }
@@ -506,9 +511,21 @@ export interface DesignInput {
   fireAccess?: {
     applianceBays: Polygon[];
     ambulanceBay: { polygon: Polygon; clearHeight_m: number; walkToFireLift_m: number | null } | null;
+    /**
+     * v3. Position of the external fire-brigade inlet the appliance bay serves (design-declared).
+     * MR33 cl. 29/1(1) gives no distance, so this is disclosed beside R14 and never makes it Pass.
+     */
+    fireBrigadeInlet?: Vec2 | null;
   } | null;
   /** v2. Vehicle entrances on the plot boundary. Absent -> R23 Unknown. */
   vehicleEntrances?: { id: string; roadId: string; centre: Vec2; width_m: number; twoWay: boolean }[];
+  /** v3. Building (pedestrian) entrances. Absent -> R22's 6 m ramp distance is checked to vehicle entrances only (capped). */
+  pedestrianEntrances?: { id: string; centre: Vec2 }[];
+  /**
+   * v3. Design-declared conditions shown beside the results. Never read by a rule, never change a
+   * status. Examples: transfer beams at grid columns in ramp lanes; an estimated walking distance.
+   */
+  conditions?: { id: string; text: string; ruleIds?: string[] }[];
 }
 
 /* ============================================================ rule defs */

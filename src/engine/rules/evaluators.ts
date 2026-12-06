@@ -561,9 +561,12 @@ const R14: Evaluator = (ctx) => {
       const road = `Fire road ≥ ${width} m, uncovered and all round`;
       if (bays.fail.length) return { status: "Fail", reason: `${road}; ${bays.fail.join("; ")}` };
       if (bays.unknown.length) return { status: "Unknown", reason: `${road}: complies. ${bays.unknown.join("; ")}` };
-      return { status: "Pass", reason: `${road}; ${bays.ok.join("; ")}` };
+      const inlet = ctx.design.fireAccess?.fireBrigadeInlet ?? null;
+      const bay = ctx.design.fireAccess?.applianceBays[0];
+      const inletNote = inlet && bay ? ` Declared fire-brigade inlet at (${r2(inlet[0])}, ${r2(inlet[1])}), ${r2(pointPolyDist(inlet, bay))} m from the appliance bay.` : "";
+      return { status: "Pass", reason: `${road}; ${bays.ok.join("; ")}.${inletNote}` };
     }),
-    unverified: ["MR33 cl. 29/1(1): appliance bay nearest the external fire-brigade inlet (the design model has no inlet position)"],
+    unverified: [ctx.design.fireAccess?.fireBrigadeInlet ? "MR33 cl. 29/1(1): appliance bay nearest the external fire-brigade inlet: the clause states no distance, so the declared inlet is disclosed, not checked" : "MR33 cl. 29/1(1): appliance bay nearest the external fire-brigade inlet (no inlet position declared; the clause states no distance)"],
   };
 };
 
@@ -696,6 +699,14 @@ const R19: Evaluator = (ctx) => {
   const all = (status: Status, reason: string) => ctx.cases.flatMap((ic) => ctx.keys.map((k) => ({ interpretationKey: k, inputCase: ic.id, status, reason })));
   if (o.state === "unknown") return { cases: all("Unknown", "Special control areas not checked"), missingInputs: ["site.overlays.specialControlArea"] };
   if (o.state === "absent") return { cases: all("Pass", "No special control area applies"), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "user-declared" }, provenance: o.provenance }] };
+  const areas = o.value?.areas;
+  if (areas && areas.length) {
+    // v3: each area separately. A stated maximum height (datum siteGrade) is checked; every other restriction is not encoded.
+    const top = ctx.design.top.value_m;
+    const over = areas.filter((a) => a.maxHeight && a.maxHeight.datum === "siteGrade" && top !== null && top > a.maxHeight.value_m);
+    if (over.length) return { cases: all("Fail", `Height ${r2(top!)} m exceeds the limit of ${over.map((a) => `${a.id} (${a.maxHeight!.value_m} m)`).join(", ")}`), missingInputs: [] };
+    return { cases: all("Unknown", `Inside ${areas.length} special control area(s): ${areas.map((a) => a.id).join(", ")}; their restrictions are not encoded`), missingInputs: [] };
+  }
   return { cases: all("Unknown", `Inside special control area ${o.value?.name ?? ""}: its restrictions are not encoded`), missingInputs: [] };
 };
 
@@ -902,11 +913,18 @@ const R22: Evaluator = (ctx) => {
           if (d < fromEnt) probs.push(`ramp ${r.id} starts ${r2(d)} m from entrance ${e.id} (need ${fromEnt} m)`);
         }
   }
+  const peds = ctx.design.pedestrianEntrances;
+  if (ground.length && fromEnt !== null && peds)
+    for (const r of ground)
+      for (const e of peds) {
+        const d = pointPolyDist(e.centre, r.polygon);
+        if (d < fromEnt) probs.push(`ramp ${r.id} starts ${r2(d)} m from building entrance ${e.id} (need ${fromEnt} m)`);
+      }
   if (probs.length) return { cases: allCases(ctx, "Fail", probs.join("; ")), missingInputs: [] };
   if (unknown.length) return { cases: allCases(ctx, "Unknown", unknown.join("; ")), missingInputs: ["design.vehicleEntrances"] };
   return {
     missingInputs: [],
-    unverified: ground.length ? ["building (pedestrian) entrances are not modelled: the 6 m ramp distance is checked to vehicle entrances only"] : [],
+    unverified: ground.length && !peds ? ["building (pedestrian) entrances are not modelled: the 6 m ramp distance is checked to vehicle entrances only"] : [],
     cases: allCases(ctx, "Pass", `${pk.ramps.length} ramp(s): slope, runs and clear height pass the physical validator (${lay.ref}); ground ramps ≥ ${fromEnt} m from vehicle entrances. Parking floors are flat slabs in the model (≤ 5 % slope by construction).`),
   };
 };

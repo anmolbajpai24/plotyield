@@ -30,6 +30,16 @@ describe("concept C: podium tower on site A", () => {
     for (const id of ["R2", "R11", "R18", "R19", "R21", "R22", "R24"]) expect(st(id)).toBe("Conditional");
   }, 120000);
 
+  it("declares its inlet, a lobby entrance and its structural conditions (v3 fields)", () => {
+    const d = built!.design;
+    expect(d.fireAccess?.fireBrigadeInlet).toHaveLength(2);
+    expect(d.pedestrianEntrances).toHaveLength(1);
+    expect((d.conditions ?? []).map((c) => c.id)).toContain("ambulance-walk-estimate");
+    const ev = engine.evaluate(site, d, defaultSelection());
+    if ("errors" in ev) throw new Error("rejected");
+    expect(ev.results.find((r) => r.ruleId === "R22")!.caps.join(" ")).not.toContain("pedestrian");
+  }, 120000);
+
   it("has a whole fire road round the podium and no basement under it", () => {
     expect(built!.design.fireRoute!.length).toBeGreaterThan(0);
     expect(built!.design.fireAccess?.applianceBays.length).toBe(1);

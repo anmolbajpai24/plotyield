@@ -352,7 +352,7 @@ for (const k of CONFIRM.keys()) if (!used.has(k)) throw new Error(`Gazette confi
 // Rules with an evaluator in src/engine/rules/evaluators.ts.
 for (const r of rules) if (["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26"].includes(r.id)) r.impl = "implemented";
 
-const file = { contractVersion: 2, zone: "Y.10", evaluatedBuildingTypes: CONDO, toleranceDefaults, areaMeasures, interpretations, rules };
+const file = { contractVersion: 3, zone: "Y.10", evaluatedBuildingTypes: CONDO, toleranceDefaults, areaMeasures, interpretations, rules };
 writeFileSync(process.argv[2], JSON.stringify(file, null, 2) + "\n");
 const v = {};
 for (const r of rules) for (const x of Object.values(r.params)) v[x.provenance.verification] = (v[x.provenance.verification] ?? 0) + 1;

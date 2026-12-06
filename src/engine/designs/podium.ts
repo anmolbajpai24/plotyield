@@ -157,6 +157,18 @@ export function buildPodiumTower(site: SiteInput, rf: RulesFile, o: PodiumOption
   return best;
 }
 
+/** Closest point of a ring to p. */
+function nearestOnRing(r: Ring, p: XY): [number, number] {
+  let best: [number, number] = [r[0]![0], r[0]![1]], bd = Infinity;
+  for (let i = 0; i < r.length; i++) {
+    const a = r[i]!, b = r[(i + 1) % r.length]!, dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+    const q: [number, number] = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+
 const PHASES: readonly (readonly [number, number])[] = [[5.4, 0], [0, 0], [2.7, 5.3]];
 const PACK_CACHE = new Map<string, ReturnType<typeof packStack>>();
 
@@ -270,7 +282,8 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
   let fireAccess: DesignInput["fireAccess"] = null;
   if (app && amb) {
     const walk = Math.round(Math.hypot(amb.centre[0] - core.centre[0], amb.centre[1] - core.centre[1]) * 1.3 * 10) / 10;
-    fireAccess = { applianceBays: [poly(app.ring)], ambulanceBay: { polygon: poly(amb.ring), clearHeight_m: 10, walkToFireLift_m: walk } };
+    // The inlet is declared on the podium wall, at the point nearest the appliance bay.
+    fireAccess = { applianceBays: [poly(app.ring)], ambulanceBay: { polygon: poly(amb.ring), clearHeight_m: 10, walkToFireLift_m: walk }, fireBrigadeInlet: nearestOnRing(c.pod, app.centre) };
     notes.push(`Ambulance bay walking distance ${walk} m is a design-declared estimate (1.3 × straight line to the core).`);
   } else notes.push("No fire-appliance or ambulance bay fitted on the fire road.");
   // ---- planting: expanded plot minus the fire ring, podium and driveway
@@ -286,6 +299,8 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
     plates, basements: [], parking: layout, fireRoute, permeableGround,
     units: { count, minUnitArea_m2: MIX[0]!.area_m2, mix },
     top: { value_m: Math.round(top * 1000) / 1000, datum: "siteGrade" }, farBonusClaims: [], fireAccess,
+    pedestrianEntrances: [pedestrianEntrance(c)],
+    conditions: conditionsOf(packed, notes),
     vehicleEntrances: [{ id: "E1", roadId: c.roadId, centre: [c.entrance[0], c.entrance[1]], width_m: limits.drivewayTwoWay, twoWay: true }],
   };
   const needExtra = num(R12, "extraLarge_m2");
@@ -328,4 +343,23 @@ export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: Site
     }
   }
   return best;
+}
+
+/** The lobby entrance: on the podium face, at the end farthest from the vehicle ramp lane. */
+function pedestrianEntrance(c: Candidate): { id: string; centre: [number, number] } {
+  const lat: XY = [-c.u[1], c.u[0]];
+  const ls = c.pod.map((p) => (p[0] - c.faceCentre[0]) * lat[0] + (p[1] - c.faceCentre[1]) * lat[1]);
+  const lo = Math.min(...ls), hi = Math.max(...ls);
+  const l = Math.abs(hi) > Math.abs(lo) ? hi - 6 : lo + 6;
+  return { id: "PE1", centre: [c.faceCentre[0] + lat[0] * l, c.faceCentre[1] + lat[1] * l] };
+}
+
+/** Design-declared conditions: shown beside the results, never read by a rule. */
+function conditionsOf(packed: ReturnType<typeof packStack>, notes: string[]): { id: string; text: string; ruleIds?: string[] }[] {
+  const out: { id: string; text: string; ruleIds?: string[] }[] = [];
+  const conflicts = Math.max(0, ...packed.perFloor.map((f) => f.gridConflicts.length));
+  if (conflicts > 0) out.push({ id: "transfer-beams", text: `Up to ${conflicts} tower grid columns per podium floor fall in ramp lanes or aisles and need transfer beams (structural condition).`, ruleIds: ["R21"] });
+  const walk = notes.find((n) => n.startsWith("Ambulance bay walking distance"));
+  if (walk) out.push({ id: "ambulance-walk-estimate", text: walk, ruleIds: ["R14"] });
+  return out;
 }

@@ -12,7 +12,7 @@ def meas(v, t, src="user-entered", note=SYN, unit="m"):
 R = lambda x0, y0, x1, y1: {"outer": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]}
 
 site = {
-  "contractVersion": 2,
+  "contractVersion": 3,
   "buildingType": "condominium",
   "frame": {"crs": "EPSG:32647-local", "origin": {"lat": 13.731, "lon": 100.565}, "originUtm": [669219.099, 1518525.231]},
   "plot": R(0, 0, 40, 50),
@@ -47,7 +47,7 @@ for L in range(7):
 plates.append({"id": "L7-roof", "level": 7, "polygon": R(17, 22, 23, 30), "bottom": {"value_m": 22.4, "datum": "siteGrade"},
                "floorToFloor_m": 3.0, "use": "roof-structure"})
 design = {
-  "contractVersion": 2, "id": "golden-lowrise", "label": "Golden 7-storey slab (synthetic)",
+  "contractVersion": 3, "id": "golden-lowrise", "label": "Golden 7-storey slab (synthetic)",
   "plates": plates, "basements": [], "parking": None, "fireRoute": None,
   "permeableGround": [R(0, 44, 40, 50), R(0, 8, 4, 44), R(36, 8, 40, 44)],
   "units": {"count": 112, "minUnitArea_m2": 50},

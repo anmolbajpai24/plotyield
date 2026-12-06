@@ -214,3 +214,40 @@ describe("R15 plan road-width conditions", () => {
     expect(r.caps.length).toBeGreaterThan(0);
   });
 });
+
+/* ------------------------------------------------------------ v3 fields */
+describe("contract v3: areas[], pedestrian entrances, fire-brigade inlet", () => {
+  const present = (areas: { id: string; name: string; maxHeight?: { value_m: number; datum: "siteGrade" | "MSL" } }[]): SiteInput => ({
+    ...site,
+    overlays: { ...site.overlays, specialControlArea: { state: "present", value: { name: areas.map((a) => a.name).join(" ; "), areas }, provenance: { source: "user-entered" } } as SiteInput["overlays"]["specialControlArea"] },
+  });
+  it("R19 reads each area: unencoded restrictions -> Unknown naming the ids; a siteGrade height limit is checked -> Fail", () => {
+    const u = rule(present([{ id: "BMA-7.1", name: "a" }, { id: "BMA-7.2", name: "b" }]), base, "R19");
+    expect(u.status).toBe("Unknown");
+    expect(u.summary).toContain("BMA-7.1, BMA-7.2");
+    const f = rule(present([{ id: "BMA-7.1", name: "a", maxHeight: { value_m: 10, datum: "siteGrade" } }]), { ...base, top: { value_m: 22, datum: "siteGrade" } }, "R19");
+    expect(f.status).toBe("Fail");
+  });
+
+  const pk = validated(10);
+  pk.ramps = [{ id: "RP1", fromLevelRef: "street", toLevelRef: "B1", polygon: R(2, 7, 8, 24), length_m: 17, rise_m: 2.5, width_m: 6 }];
+  const ent = [{ id: "E1", roadId: "r1", centre: [5, 0] as [number, number], width_m: 6, twoWay: true }];
+  it("R22 checks pedestrian entrances when given, and drops the 'not modelled' cap", () => {
+    const near = rule(site, { ...base, parking: pk, vehicleEntrances: ent, pedestrianEntrances: [{ id: "PE1", centre: [5, 10] }] }, "R22");
+    expect(near.status).toBe("Fail");
+    const far = rule(site, { ...base, parking: pk, vehicleEntrances: ent, pedestrianEntrances: [{ id: "PE1", centre: [30, 40] }] }, "R22");
+    expect(far.caps.join(" ")).not.toContain("pedestrian");
+  });
+
+  it("R14 discloses a declared inlet and the bay distance but stays Conditional", () => {
+    const tower: DesignInput = {
+      ...base, plates: Array.from({ length: 10 }, (_, i) => plate(i, R(12, 16, 28, 34))), top: { value_m: 32, datum: "siteGrade" }, basements: [],
+      fireRoute: [R(6, 10, 34, 16), R(6, 34, 34, 40), R(6, 16, 12, 34), R(28, 16, 34, 34)],
+      fireAccess: { applianceBays: [R(20, 2, 30, 5)], ambulanceBay: { polygon: R(2, 20, 4.4, 27), clearHeight_m: 3, walkToFireLift_m: 40 }, fireBrigadeInlet: [25, 10] },
+    };
+    const r = rule(site, tower, "R14");
+    expect(r.status).toBe("Conditional");
+    expect(r.cases.some((c) => c.reason.includes("Declared fire-brigade inlet"))).toBe(true);
+    expect(r.caps.join(" ")).toContain("states no distance");
+  });
+});
