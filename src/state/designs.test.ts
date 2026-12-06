@@ -133,3 +133,26 @@ describe('v3 display', () => {
     expect(s().result.designs[0]!.checklist.map((r) => [r.ruleId, r.status])).toEqual(before);
   });
 });
+
+describe('plot bound rows', () => {
+  it('describe each bound beside the plot, naming drawn edges with no counterpart', async () => {
+    const { plotBoundDisclosure } = await import('./engineAdapter');
+    const ring: [number, number][] = [[0, 0], [40, 0], [40, 1.1], [30, 5], [0, 50]];
+    const row = plotBoundDisclosure({ bound: 'contracted', distance_m: 3, pieces: 1, area_m2: 6247, edges: [{ edge: 0, parts: 1, length_m: 30 }, { edge: 2, parts: 0, length_m: 0 }, { edge: 3, parts: 0, length_m: 0 }] }, ring);
+    expect(row.value).toBe('6,247.0 m², 1 piece; edge 3 (10.73 m) and edge 4 (54.08 m) have no counterpart');
+    expect(row.tolerance).toBe('−3.00 m');
+    const none = plotBoundDisclosure({ bound: 'expanded', distance_m: 3, pieces: 1, area_m2: 7000, edges: [{ edge: 0, parts: 1, length_m: 40 }] }, ring);
+    expect(none.value).toMatch(/every drawn edge has a counterpart/);
+    const empty = plotBoundDisclosure({ bound: 'contracted', distance_m: 30, pieces: 0, area_m2: null, edges: [], reason: 'empty at 30 m' }, ring);
+    expect(empty.value).toBe('Empty: empty at 30 m');
+  });
+
+  it('puts the rows from the selected design right after the plot row', () => {
+    loadGoldenSite();
+    s().setDesigns([designA]);
+    const ids = s().result.disclosures.map((d) => d.id);
+    const i = ids.indexOf('plot');
+    if (s().result.designs[0]!.evaluation.plotBounds) expect(ids.slice(i + 1, i + 3)).toEqual(['plot:bound:contracted', 'plot:bound:expanded']);
+    else expect(ids).not.toContain('plot:bound:contracted');
+  });
+});

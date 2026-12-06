@@ -1,7 +1,7 @@
 import type { EnvelopeSpec, InputCase, InterpretationSelection, SiteInput } from '../contracts/engine';
 import { computeEnvelope, type EnvelopeInput, type EnvelopeRemoval, type EnvelopeResult, type XY } from '../engine/geom';
 import { rules } from '../engine';
-import { crownAt, roadWidthAt } from '../engine/rules/model';
+import { crownAt, plotAt, roadWidthAt } from '../engine/rules/model';
 import type { EnvelopeConstraint, EnvelopeLayers, EnvelopeView } from './envelopeView';
 
 const NOMINAL: InputCase = { id: 'nominal', perturbations: {} };
@@ -16,6 +16,10 @@ const NOMINAL: InputCase = { id: 'nominal', perturbations: {} };
 export function envelopeInput(site: SiteInput, spec: EnvelopeSpec, selection: InterpretationSelection): EnvelopeInput {
   const widthReadings = selection['I-road-width'] ?? ['right-of-way'];
   const datum = selection['I-height-plane-datum'] ?? ['roadCrown', 'siteGrade'];
+  // A road's edges are drawn-plot indices. They are traced to the ring the envelope is built on (the nominal
+  // plot, where the trace is the identity), so a bound whose ring differs from the drawn one still gets the right edges.
+  const pb = plotAt(site, NOMINAL);
+  const edgesOf = (drawn: number[]) => (pb.ok ? drawn.flatMap((i) => (pb.edgeParts[i] ?? []).map((x) => x.edge)) : drawn);
   return {
     ring: site.plot.outer.map(([x, y]) => [x, y] as XY),
     spec,
@@ -24,7 +28,7 @@ export function envelopeInput(site: SiteInput, spec: EnvelopeSpec, selection: In
       const widths = widthReadings.map((r) => roadWidthAt(rd, NOMINAL, { 'I-road-width': r }));
       return {
         id: rd.id,
-        edgeIndices: rd.plotEdgeIndices,
+        edgeIndices: edgesOf(rd.plotEdgeIndices),
         width_m: widths.some((w) => w === null) ? null : Math.min(...(widths as number[])),
         crownAboveSiteGrade_m: crownAt(site, rd.id, NOMINAL, rules),
       };

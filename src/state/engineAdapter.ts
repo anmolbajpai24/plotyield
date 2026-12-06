@@ -1,4 +1,4 @@
-import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type DesignEvaluation, type DesignInput, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type Height, type LegalProvenance, type Measured, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
+import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type DesignEvaluation, type DesignInput, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type Height, type LegalProvenance, type PlotBoundTrace, type Measured, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
 import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
 import { assumedCrownTol, crownIsAssumed } from '../engine/rules/model';
@@ -164,6 +164,23 @@ function overlayValue(key: OverlayKey, o: Overlay<unknown> | undefined): { value
  * Road crown row. A measured crown (the road editor's per-road override) wins; otherwise, when rules'
  * default applies to this road (crownAt resolves it), it is shown as assumed, never as surveyed.
  */
+/** One plot bound (contracted or expanded) as a row beside the plot tolerance. */
+export function plotBoundDisclosure(t: PlotBoundTrace, drawnRing: readonly (readonly [number, number])[]): InputDisclosure {
+  const label = t.bound === 'contracted' ? 'Plot at the contracted bound' : 'Plot at the expanded bound';
+  const sign = t.bound === 'contracted' ? '−' : '+';
+  const base = { id: `plot:bound:${t.bound}`, label, source: 'Computed from the drawn plot and its tolerance (the drawn plot is never changed)', tolerance: `${sign}${formatNumber(t.distance_m, 'm')}` };
+  if (t.reason && t.pieces === 0) return { ...base, value: `Empty: ${t.reason}` };
+  const gone = t.edges.filter((e) => e.parts === 0).map((e) => {
+    const a = drawnRing[e.edge], b = drawnRing[(e.edge + 1) % drawnRing.length];
+    const len = a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : null;
+    return `edge ${e.edge + 1}${len === null ? '' : ` (${formatNumber(len, 'm')})`}`;
+  });
+  const pieces = `${t.pieces} piece${t.pieces === 1 ? '' : 's'}`;
+  const area = t.area_m2 === null ? 'area not computed' : formatNumber(t.area_m2, 'm2');
+  const edges = gone.length === 0 ? 'every drawn edge has a counterpart' : `${gone.join(' and ')} ${gone.length === 1 ? 'has' : 'have'} no counterpart`;
+  return { ...base, value: `${area}, ${pieces}; ${edges}` };
+}
+
 export function crownDisclosure(site: Pick<SiteInput, 'datums' | 'roads'>, roadId: string, name: string, rf: Parameters<typeof assumedCrownTol>[0] = rules): InputDisclosure {
   const crown = site.datums.roadCrownAboveSiteGrade[roadId];
   const base = { id: `datum:roadCrown:${roadId}`, label: `Road crown above site grade, ${name}` };
@@ -176,6 +193,18 @@ export function crownDisclosure(site: Pick<SiteInput, 'datums' | 'roads'>, roadI
     return { ...base, value: 'Assumed at site grade (0.00 m)', source: 'Assumed (rules default), not surveyed', tolerance: `±${formatNumber(tol, 'm')} (assumed)` };
   }
   return { ...base, value: 'Not known', source: 'Not measured', tolerance: 'n/a' };
+}
+
+/** The bound rows go right after the plot's own row, beside its tolerance. */
+function withBoundRows(rows: InputDisclosure[], bounds: InputDisclosure[]): InputDisclosure[] {
+  const at = rows.findIndex((r) => r.id === 'plot');
+  return at < 0 ? [...rows, ...bounds] : [...rows.slice(0, at + 1), ...bounds, ...rows.slice(at + 1)];
+}
+
+function boundRows(site: SiteDraft, selected: DesignView | null): InputDisclosure[] {
+  const pb = selected?.evaluation.plotBounds;
+  if (!pb || !site.plot) return [];
+  return [plotBoundDisclosure(pb.contracted, site.plot.outer), plotBoundDisclosure(pb.expanded, site.plot.outer)];
 }
 
 function zoneValue(z: NonNullable<SiteDraft['zone']>): string {
@@ -386,7 +415,7 @@ export function evaluate(
     engine: 'connected',
     revision,
     inputErrors: [...inputErrors, ...errors, ...designErrors],
-    disclosures: disclose(site, userSelection),
+    disclosures: withBoundRows(disclose(site, userSelection), boundRows(site, selected)),
     checklist,
     envelope,
     designs: designViews,
