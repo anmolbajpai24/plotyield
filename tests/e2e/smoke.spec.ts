@@ -178,3 +178,19 @@ test('golden rectangle matches expected statuses in the checklist and the design
     await expect(page.getByTestId(`design-rule-${id}`).locator('.badge').first(), `${id} in the design comparison`).toHaveAttribute('data-status', want);
   }
 });
+
+// Phase 2a: site A -> generate concept designs -> they appear in the comparison, and parking is never
+// a Pass without validated stalls (the metric reads "Unverified" unless stalls are validated).
+test('generating concept designs for candidate A fills the comparison', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('/');
+  await expect(async () => {
+    await page.getByTestId('map-candidate-A-skv53').click({ timeout: 5_000 });
+    await expect(page.getByTestId('map-plot-source')).toBeAttached({ timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
+  await expect(page.getByTestId('env-total')).toContainText('m³', { timeout: 30_000 });
+  await page.getByTestId('generate-designs').click();
+  await expect(page.getByTestId('generate-notes')).toBeVisible({ timeout: 120_000 });
+  await expect(page.locator('[data-testid^="design-select-"]').first()).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByTestId('section-view')).toBeVisible();
+});

@@ -45,3 +45,14 @@ describe('section view', () => {
     expect(document.querySelectorAll('[data-testid^="section-level-"]').length).toBe(a.plates.length + a.basements.length);
   });
 });
+
+describe('generate concept designs', () => {
+  it('says what is missing when the site is incomplete, and never invents designs', async () => {
+    const { fireEvent } = await import('@testing-library/react');
+    useFeasibility.getState().resetSite();
+    render(<DesignComparison />);
+    fireEvent.click(screen.getByTestId('generate-designs'));
+    expect(await screen.findByTestId('generate-notes')).toHaveProperty('textContent', expect.stringMatching(/site is incomplete/));
+    expect(useFeasibility.getState().result.designs).toEqual([]);
+  });
+});
