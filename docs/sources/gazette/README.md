@@ -60,3 +60,10 @@ Better than item 2, if obtainable: the current Gazette notices designating the a
 
 The director checked that each file is a PDF (%PDF- header). Rules verifies that each one is the cited Gazette issue (volume, part, date) before relying on it.
 
+### Second batch received
+
+| File | Bytes | sha256 |
+|---|---|---|
+| `mr69-2021.pdf` | 972,263 | `41a261bcaf824bef129231fc3d9157baf354f09c80d6b5211e89ca15eccbd75b` |
+
+Saved by the user Sun 6 Dec 17:39 IST. The %PDF- header is checked. Rules verifies the masthead.
