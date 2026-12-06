@@ -102,6 +102,19 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - **Site A result:** A is an L-shape, 3 storeys, about 12 units, 154 stalls. B is a linear slab on Sukhumvit, 6 storeys, about 49 units, 87 stalls. Nothing fails. Remaining Conditionals come from inputs, not geometry: R2, R3, R11, R18, R19, R21, R22, R24. R15 is not implemented.
 - **Open problem (director):** both designs are low-rise, under 23 m and 10,000 m², on a plot whose plan FAR allows about 57,000 m² at the contracted bound. Rules found high-rise failing on (a) parking under the strictest reading, which caps a basement-only layout at about 48 m² of plot per stall, and (b) the high-rise 6 m fire road displacing the R7 planting. Being investigated: above-grade podium parking, mechanical stalls, and whether a fire road may be permeable. Any change to an interpretation default would go to the user.
 
+- **Rules memo on high-rise (~05:20):**
+  - The strictest parking reading (parking floor area counted, I-parking-floor-area = included) does **not** block a tower. It costs about 2 extra podium floors: 6 podium parking floors at about 57 stalls each against about 325 demanded, for a 25-storey, ~230-unit tower.
+  - FAR is not binding (about 39,000 of 57,384 m²). The height planes cap a 1,000 m² plate at about 75–80 m.
+  - Mechanical stalls are not used (no source lets them count).
+  - Plan: concept C, a point tower on a podium with 6 parking floors. A and B stay as fallback. Geometry builds the multi-level podium packer and column-grid bays (about 4.5 h).
+- **User decision (~05:25): `I-permeable-fire-road` default NO.** A fire road never counts as planted or permeable ground unless the user explicitly selects the other reading, which is shown as disclosed. Rules also fixes a defect: the fire route is now subtracted from permeable ground.
+
+## G1 closed early, Sun 6 Dec ~05:25 IST (scheduled 20:00)
+
+- **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
+- **User-drawn plot gives a valid envelope and live recalculation:** on production, with no candidate selected, map hand-drew a 5-vertex plot east of Soi 53. Y.10 whole-plot, Soi 53 frontage detected, overlays loaded, and an envelope of 45 bands rendered. A vertex drag recomputed without a reload (45 → 38 bands; 71,171 → 17,201 m³). Evidence screenshots are on this machine (map, 500f655+).
+- Phase 2a (generators on arbitrary plots, showcase run) may start now.
+
 ## Git and deploy hygiene (director, after two incidents on Sun 6 Dec)
 
 - **Incident 1:** a UI commit imported geometry and rules exports that were not yet committed, so a clean checkout of HEAD did not build. Resolved by geometry's f1aed68. HEAD a670021 was verified in a clean worktree: tsc 0, vitest 160 passed and 4 skipped.
