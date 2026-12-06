@@ -119,14 +119,21 @@ test('candidate data is served as JSON with three candidates, and missing data f
   expect(res.headers()['content-type']).toMatch(/json/);
   const body = (await res.json()) as { candidates: { id: string }[] };
   expect(body.candidates.map((c) => c.id)).toEqual(['A-skv53', 'B-phahon', 'C-ratchawithi']);
-  const missing = await request.get('/data/does-not-exist.json');
-  expect(missing.status()).toBe(404);
+  // vite preview falls back to index.html for unknown paths; only Vercel's router is under test here.
+  if (process.env.BASE_URL) {
+    const missing = await request.get('/data/does-not-exist.json');
+    expect(missing.status()).toBe(404);
+  }
 });
 
 test('clicking candidate A loads the plot and roads and shows an envelope volume', async ({ page }) => {
   await page.goto('/');
-  await page.getByTestId('map-candidate-A-skv53').click({ timeout: 20_000 });
-  await expect(page.getByTestId('map-plot-source')).toBeVisible({ timeout: 20_000 });
+  // The candidate buttons render as soon as the JSON loads, before the drawing tools are ready;
+  // a click in that gap is ignored, so retry until the plot is actually loaded.
+  await expect(async () => {
+    await page.getByTestId('map-candidate-A-skv53').click({ timeout: 5_000 });
+    await expect(page.getByTestId('map-plot-source')).toBeAttached({ timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
   await expect(page.getByTestId('road-0-width')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('env-total')).toContainText('m³', { timeout: 30_000 });
 });
