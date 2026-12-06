@@ -15,6 +15,8 @@ export function App() {
   const result = useFeasibility((s) => s.result);
   const buildingType = useFeasibility((s) => s.site.buildingType);
   const stale = useFeasibility((s) => s.generation.status !== 'idle' && s.result.designs.length > 0);
+  // Nothing drawn or picked yet: the page asks for exactly one thing.
+  const cold = useFeasibility((s) => s.site.plot === null);
   const [detail, setDetail] = useState<DetailTab | null>(null);
   const mode = useWorkspaceMode();
   const [explored, setExplored] = useState(mode === 'explore');
@@ -22,7 +24,7 @@ export function App() {
     if (mode === 'explore') { setExplored(true); setDetail(null); }
   }, [mode]);
   return (
-    <div className="app workspace">
+    <div className={cold ? 'app workspace is-cold' : 'app workspace'}>
       <header className="topbar">
         <div className="brand">
           <span className="brand__mark" aria-hidden="true">
@@ -60,7 +62,8 @@ export function App() {
             <div>
               <span className="eyebrow">SITE WORKSPACE</span>
               <strong>
-                {result.designs.find((d) => d.id === result.selectedDesignId)?.label ?? 'Explore the site'}
+                {result.designs.find((d) => d.id === result.selectedDesignId)?.label ??
+                  (cold ? 'Pick a sample site or draw a plot on the map' : 'Explore the site')}
               </strong>
             </div>
             <ModeSwitch className="workspace-mode" />
@@ -95,7 +98,12 @@ export function App() {
         <WorkspaceDetails tab={detail} onTab={setDetail} onClose={() => setDetail(null)} />
       </main>
       <footer className="workspace-footer">
-        <span>Early-stage feasibility · not a permit approval</span>
+        <span>
+          Early-stage feasibility · not a permit approval ·{' '}
+          <button type="button" className="footer-link" onClick={() => setDetail('how')}>
+            How this works
+          </button>
+        </span>
         <span>
           Live calculations <span data-testid="revision">#{result.revision}</span> ·{' '}
           <span data-testid="engine-state">{result.engine}</span> · contract{' '}
