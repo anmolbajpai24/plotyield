@@ -227,9 +227,35 @@ Requested by rules and the director on 2026-12-06 for concept C. No mechanical s
 
   | Case | Stalls | Per floor | Grid conflicts |
   |---|---|---|---|
-  | No grid | 197 | 22 / 35 × 5 | — |
+  | No grid | 197 (191 with the 1 m search steps adopted later) | 22 / 35 × 5 | — |
   | 8.1 × 16 m grid | 149 | 14 / 27 × 5 | 9 nodes per floor |
 
   - Every column sits on a grid node (tested).
   - Each of the 12 floors was re-checked independently in Shapely with ramps as obstacles: 0 issues.
   - Tests also cover: a rise over 5 m fails; removing a middle floor breaks circulation in the merged validation; a side-touching ramp does not connect.
+- **Additions (2026-12-06, evening):**
+  - **Floor reuse:** a middle floor (ramp below and above) with the same plate and obstacles as the previous middle floor repeats its layout exactly, with renamed ids. The merged validation still checks every floor.
+  - **Search steps:** inside packStack the spine slide and bay offset search in 1 m steps (`shiftStep_m`, `offsetStep_m`).
+  - **Timing (54 × 36 m, 6 floors):**
+
+    | Case | Old | New |
+    |---|---|---|
+    | No grid | 19–30 s | 1.2–4 s |
+    | Fixed grid | — | about 50 ms |
+
+    This costs at most about 1 stall per floor on the test cases.
+  - **`searchGridOrigin(input & { grid })`** is a design-time tool (15–25 s). It finds the grid phase (origin) for a fixed grid direction:
+    - a count-only coarse pass seeds a validated fine pass on P1 and P2;
+    - it reports `bestStalls` and `bestNoConflict` (null if every validated phase puts some column in an aisle or ramp);
+    - reported numbers reproduce exactly in packStack (tested).
+    - **Result, rules' 54 × 36 m podium (12 × 10 m core, 6 floors):**
+
+      | Core | No grid | Best grid phase | Columns needing transfer, per floor |
+      |---|---|---|---|
+      | Edge | 38 / 39 = 233 | 36 / 37 = 221 | 6 |
+      | Central | 29 / 30 = 179 | 34 / 35 = 209 | 8 |
+
+    - No conflict-free phase exists with in-plate ramps.
+  - **`rampZone: 'outside'`** (on hold for site A, which has no spare footprint):
+    - The floor plates exclude the ramp zone, and each level is the plate ∪ its landings and return aisle. The ramp zone overlapping the plate is an error.
+    - A 50 × 40 m plate with the zone beside it gives 73 stalls per floor.

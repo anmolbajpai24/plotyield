@@ -3,7 +3,7 @@ import type { Vec2 } from '../../../contracts/engine';
 import { countableStalls } from '../../designs/parking';
 import type { XY } from '../projection';
 import { packParking } from './pack';
-import { packStack, type StackFloor } from './stack';
+import { packStack, searchGridOrigin, type StackFloor } from './stack';
 import { validateParkingLayout, type ParkingLimits } from './validate';
 
 /** R21/R22 values as rules.json states them today. TEST VALUES: the engine passes rules' own. */
@@ -107,5 +107,41 @@ describe('validator: ramps connect only at their ends', () => {
     // the same ramp turned to end on the aisle connects
     const end = { ...layout, ramps: [{ ...layout.ramps[0]!, polygon: { outer: rect(-3, -20, 3, 0) } }] };
     expect(validateParkingLayout({ layout: end, levels, limits: LIMITS, validatedAt: AT }).checks.circulationConnectedToStreet).toBe(true);
+  });
+});
+
+describe('repeated floors, grid-origin search, outside ramp zone', () => {
+  const r = packStack({ floors, street, limits: LIMITS, validatedAt: AT });
+  it('middle floors identical to P2 reuse its layout, and the merged validation still checks them', () => {
+    expect(r.perFloor.slice(2, 5).every((f) => f.notes.some((n) => /Same layout as P2/.test(n)))).toBe(true);
+    expect(passes(r.layout.validation)).toBe(true);
+    const ids = r.layout.stalls.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  const podium: StackFloor[] = floors.slice(0, 3).map((f, k) => ({ ...f, polygon: { outer: rect(0, 0, 54, 36) }, obstacles: [{ id: `P${k + 1}-core`, levelRef: `P${k + 1}`, polygon: { outer: rect(42, 26, 54, 36) }, kind: 'core' as const }] }));
+  const base = { floors: podium, street: { point: [3, 0] as XY, inward: [0, 1] as XY }, limits: LIMITS, columnSize_m: 0.9, validatedAt: AT };
+  it('searchGridOrigin reports only validated options, and they reproduce in packStack', () => {
+    const s = searchGridOrigin({ ...base, grid: { origin: [0, 0], angleDeg: 0 } }, { coarseAlong_m: 2.7, coarseAcross_m: 4 });
+    console.log(`[geom] grid search 54x36: ${s.evaluated} evaluations, best ${JSON.stringify(s.bestStalls)}`);
+    expect(s.bestStalls).not.toBeNull();
+    const b = s.bestStalls!;
+    const again = packStack({ ...base, grid: { origin: b.origin, angleDeg: 0 } });
+    expect(passes(again.layout.validation)).toBe(true);
+    expect(again.perFloor[0]!.stalls).toBe(b.perFloorEstimate[0]);
+    expect(again.perFloor[1]!.stalls).toBe(b.perFloorEstimate[1]);
+    expect(again.perFloor[1]!.gridConflicts.length).toBe(b.conflicts);
+    if (s.bestNoConflict) expect(s.bestNoConflict.conflicts).toBe(0);
+  });
+
+  it('rampZone "outside": the zone beside the plate, entered across the plate edge', () => {
+    const plate = (k: number): StackFloor => ({ ...floors[k]!, polygon: { outer: rect(18, 0, 68, 40) }, obstacles: [] });
+    const out = packStack({ floors: [0, 1, 2].map(plate), street: { point: [3, 0], inward: [0, 1] }, limits: LIMITS, rampZone: 'outside', validatedAt: AT });
+    console.log(`[geom] outside ramp zone, 50x40 plate: ${out.perFloor.map((f) => f.stalls).join('/')}`);
+    expect(passes(out.layout.validation)).toBe(true);
+    expect(out.perFloor[1]!.stalls).toBeGreaterThan(45);
+    const bad = packStack({ floors: [0, 1].map((k) => ({ ...floors[k]!, obstacles: [] })), street, limits: LIMITS, rampZone: 'outside', validatedAt: AT });
+    expect(bad.stalls).toBe(0);
+    expect(bad.notes.join(' ')).toMatch(/overlaps the floor plate/);
   });
 });

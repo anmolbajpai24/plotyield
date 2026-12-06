@@ -15,7 +15,9 @@
  * validated with nothing assumed. Only that final validation counts.
  */
 import type { LayoutValidation, ParkingAisle, ParkingLayout, ParkingObstacle, ParkingRamp, Vec2 } from '../../../contracts/engine';
+import { frameFor, intersection, netArea, union } from '../clip';
 import { isInside } from '../massing';
+import { COUNT_ONLY } from './countOnly';
 import type { XY } from '../projection';
 import { packParking, type PackGrid } from './pack';
 import { validateParkingLayout, type ParkingLevel, type ParkingLimits } from './validate';
@@ -46,6 +48,17 @@ export interface PackStackInput {
   grid?: PackGrid;
   columnSize_m?: number;
   stallsPerBay?: number;
+  /**
+   * "inPlate" (default): the ramp system is inside each floor polygon.
+   * "outside": the floor polygons EXCLUDE the ramp zone (ramp lanes, return aisle, landings),
+   * which sits beside the plate; cars enter each floor across the plate edge from the return
+   * aisle. The zone's landings and return aisle become part of each floor's level.
+   */
+  rampZone?: 'inPlate' | 'outside';
+  /** Internal (grid search): skip validation; results can never be counted. */
+  countOnly?: boolean;
+  /** Internal (grid search): spine slide step, m. */
+  shiftStep_m?: number;
   validatedAt: string;
 }
 
@@ -82,7 +95,7 @@ export function packStackSide(input: PackStackInput, side: 1 | -1): PackStackRes
     return side === 1 ? r : r.reverse();
   };
 
-  const levels: ParkingLevel[] = floors.map((f) => ({ ref: f.ref, polygon: f.polygon, clearHeight_m: f.clearHeight_m, floorZ_m: f.floorZ_m, atGrade: false }));
+  let levels: ParkingLevel[] = floors.map((f) => ({ ref: f.ref, polygon: f.polygon, clearHeight_m: f.clearHeight_m, floorZ_m: f.floorZ_m, atGrade: false }));
   const empty = (why: string): PackStackResult => {
     notes.push(why);
     const layout: ParkingLayout = { stalls: [], aisles: [], ramps: [], obstacles: [], validation: null };
@@ -108,17 +121,11 @@ export function packStackSide(input: PackStackInput, side: 1 | -1): PackStackRes
   for (let k = 0; k + 1 < floors.length; k++)
     ramps.push({ id: `R${k + 1}`, fromLevelRef: floors[k]!.ref, toLevelRef: floors[k + 1]!.ref, polygon: { outer: box(a, b, tL2[0], tL2[1]) }, length_m: Li, rise_m: rises[k]!, width_m: w });
 
-  const merged: ParkingLayout = { stalls: [], aisles: [], ramps, obstacles: [], validation: null };
-  const perFloor: PackStackResult['perFloor'] = [];
-  for (let k = 0; k < floors.length; k++) {
-    const fl = floors[k]!;
-    const level = levels[k]!;
-    const here = ramps.filter((r) => r.fromLevelRef === fl.ref || r.toLevelRef === fl.ref);
-    const arriving = here.find((r) => r.toLevelRef === fl.ref)!;
-    const departing = here.find((r) => r.fromLevelRef === fl.ref);
+  // Landings, return aisle and (above P1) the lane over the street ramp, per floor.
+  const preBy: ParkingAisle[][] = floors.map((fl, k) => {
+    const departing = ramps.some((r) => r.fromLevelRef === fl.ref);
     const aisle = (id: string, outer: Vec2[]): ParkingAisle => ({ id: `${fl.ref}-${id}`, levelRef: fl.ref, polygon: { outer }, width_m: A, oneWay: false });
     const pre: ParkingAisle[] = [];
-    // Above P1, lane L1 (over the street ramp) is plain floor: use it as an aisle with stalls beside it.
     let l1: Vec2[] | null = null;
     if (k > 0) for (let s0 = 0; b - s0 >= A; s0 += 0.5) { const r = box(s0, b, tL1[0], tL1[1]); if (isInside([r as XY[]], [fl.polygon.outer])) { l1 = r; break; } }
     if (k === 0 || l1) pre.push(aisle('land-top', box(b, b + A, tL1[0], tRet[1]))); // spans L1: R0 arrives there on P1
@@ -128,6 +135,46 @@ export function packStackSide(input: PackStackInput, side: 1 | -1): PackStackRes
       pre.push(aisle('return', box(a, b, tRet[0], tRet[1])));
       if (departing || k > 0) pre.push(aisle('land-foot', box(a - A, a, tL2[0], tRet[1])));
     }
+    return pre;
+  });
+  if (input.rampZone === 'outside') {
+    // The zone must sit beside each plate, not on it; each level is plate ∪ its zone aisles.
+    const zone = [box(0, Ls, tL1[0], tL1[1]), box(a - A, b + A, tL2[0], tRet[1]), box(b, b + A, tL1[0], tRet[1])] as XY[][];
+    const next: ParkingLevel[] = [];
+    for (const [k, lv] of levels.entries()) {
+      const plate = floors[k]!.polygon.outer;
+      const f = frameFor(plate);
+      if (netArea(intersection([plate], zone, f)) > 1e-4) return empty(`Floor ${lv.ref}: the ramp zone overlaps the floor plate; with rampZone "outside" the plate must exclude it.`);
+      const u2 = union([plate, ...preBy[k]!.map((x) => x.polygon.outer as XY[])], f);
+      if (u2.length !== 1) return empty(`Floor ${lv.ref}: the ramp zone does not adjoin the floor plate along its return aisle.`);
+      next.push({ ...lv, polygon: { outer: u2[0]!.map(([x, y]) => [x, y] as Vec2) } });
+    }
+    levels = next;
+  }
+
+  const merged: ParkingLayout = { stalls: [], aisles: [], ramps, obstacles: [], validation: null };
+  const perFloor: PackStackResult['perFloor'] = [];
+  // Middle floors (ramp below and above) with the same plate and obstacles as the previous one
+  // repeat its layout exactly; the merged validation still checks every floor.
+  const sig = (k: number) => JSON.stringify([levels[k]!.polygon.outer, (floors[k]!.obstacles ?? []).map((o) => o.polygon.outer)]);
+  let prev: { k: number; r: ReturnType<typeof packParking>; ok: boolean } | null = null;
+  for (let k = 0; k < floors.length; k++) {
+    const fl = floors[k]!;
+    const level = levels[k]!;
+    const here = ramps.filter((r) => r.fromLevelRef === fl.ref || r.toLevelRef === fl.ref);
+    const arriving = here.find((r) => r.toLevelRef === fl.ref)!;
+    const pre = preBy[k]!;
+    const middle = k > 0 && k < floors.length - 1;
+    if (middle && prev && prev.k > 0 && sig(prev.k) === sig(k)) {
+      const from = floors[prev.k]!.ref, givenIds = new Set((floors[prev.k]!.obstacles ?? []).map((o) => o.id));
+      const re = (id: string) => (id.startsWith(`${from}-`) ? `${fl.ref}-${id.slice(from.length + 1)}` : id);
+      const pr = prev.r;
+      merged.stalls.push(...pr.layout.stalls.map((x) => ({ ...x, id: re(x.id), levelRef: fl.ref })));
+      merged.aisles.push(...pr.layout.aisles.map((x) => ({ ...x, id: re(x.id), levelRef: fl.ref })));
+      merged.obstacles.push(...(fl.obstacles ?? []), ...pr.layout.obstacles.filter((o) => !givenIds.has(o.id)).map((x) => ({ ...x, id: re(x.id), levelRef: fl.ref })));
+      perFloor.push({ ref: fl.ref, stalls: prev.ok ? pr.stalls : 0, gridConflicts: pr.gridConflicts, notes: [`Same layout as ${from}.`] });
+      continue;
+    }
     const r = packParking({
       level, limits: L,
       access: Li > 0 ? { point: at((a + b) / 2, tRet[1]), inward: v, width_m: Li } : { point: at(b + A, (tL1[0] + tRet[1]) / 2), inward: u, width_m: tRet[1] - tL1[0] },
@@ -136,17 +183,21 @@ export function packStackSide(input: PackStackInput, side: 1 | -1): PackStackRes
       ...(input.grid ? { grid: input.grid } : {}),
       ...(input.columnSize_m !== undefined ? { columnSize_m: input.columnSize_m } : {}),
       ...(input.stallsPerBay !== undefined ? { stallsPerBay: input.stallsPerBay } : {}),
+      ...(input.countOnly ? { countOnly: true } : {}),
+      // Search steps: 1 m keeps a six-floor stack to about a second (live recompute).
+      shiftStep_m: input.shiftStep_m ?? 1, offsetStep_m: 1,
       validatedAt: input.validatedAt,
     });
-    const ok = r.layout.validation.issues.length === 0 && Object.values(r.layout.validation.checks).every(Boolean);
+    const ok = input.countOnly || (r.layout.validation.issues.length === 0 && Object.values(r.layout.validation.checks).every(Boolean));
     if (!ok) notes.push(`Floor ${fl.ref} did not validate: ${r.layout.validation.issues.slice(0, 3).join('; ')}`);
     perFloor.push({ ref: fl.ref, stalls: ok ? r.stalls : 0, gridConflicts: r.gridConflicts, notes: r.notes });
+    if (middle) prev = { k, r, ok };
     merged.stalls.push(...r.layout.stalls);
     merged.aisles.push(...r.layout.aisles);
     merged.obstacles.push(...r.layout.obstacles.filter((o) => !merged.obstacles.some((x) => x.id === o.id)));
   }
-  const validation = validateParkingLayout({ layout: merged, levels, limits: L, validatedAt: input.validatedAt });
-  return { layout: { ...merged, validation }, stalls: merged.stalls.length, perFloor, streetRamp: ramps[0]!.polygon.outer as XY[], side, notes };
+  const validation = input.countOnly ? COUNT_ONLY(input.validatedAt, L.limitsRef) : validateParkingLayout({ layout: merged, levels, limits: L, validatedAt: input.validatedAt });
+  return { layout: { ...merged, validation }, stalls: input.countOnly ? perFloor.reduce((t, f) => t + f.stalls, 0) : merged.stalls.length, perFloor, streetRamp: ramps[0]!.polygon.outer as XY[], side, notes };
 }
 
 /** Pack every floor of a podium with one stacked ramp system; tries the stacked lane on both sides. */
@@ -155,4 +206,79 @@ export function packStack(input: PackStackInput): PackStackResult {
   const results = ([1, -1] as const).map((side) => packStackSide(input, side));
   results.sort((x, y) => Number(passes(y)) - Number(passes(x)) || y.stalls - x.stalls);
   return results[0]!;
+}
+
+export interface GridSearchOption {
+  /** Grid origin (a column centre) to pass back as grid.origin. */
+  origin: XY;
+  side: 1 | -1;
+  /** Validated stalls on P1 and on P2 (a typical upper floor). */
+  perFloorEstimate: [number, number];
+  estimatedStalls: number;
+  /** Grid nodes per typical floor that land in aisles/ramps (transfer structure). */
+  conflicts: number;
+}
+
+export interface GridSearchResult {
+  /** Most stalls (fewest conflicts among equals). */
+  bestStalls: GridSearchOption | null;
+  /** Most stalls with zero conflicts; null if every validated phase needs a transfer somewhere. */
+  bestNoConflict: GridSearchOption | null;
+  evaluated: number;
+  notes: string[];
+}
+
+/**
+ * Search the phase of a structural grid (direction fixed by the tower) for the podium stack:
+ * where should the column lines fall so the bays, ramps and landings fit between them?
+ * A count-only coarse pass over the phase seeds a validated fine pass around the best phases, on
+ * P1 and P2 (upper floors are assumed to repeat P2: same plate and core). Design-time tool
+ * (about 10–20 s): run once, keep the origin, then call packStack with it.
+ */
+export function searchGridOrigin(input: PackStackInput & { grid: PackGrid }, opts: { coarseAlong_m?: number; coarseAcross_m?: number } = {}): GridSearchResult {
+  const L = input.limits;
+  const notes: string[] = [];
+  const size = input.columnSize_m ?? 0.6, per = input.stallsPerBay ?? 3;
+  const pitch = per * L.stallW + size, period = 2 * L.stallL90 + L.aisleOver60;
+  const th = (input.grid.angleDeg * Math.PI) / 180;
+  const d: XY = [Math.cos(th), Math.sin(th)], n: XY = [-Math.sin(th), Math.cos(th)];
+  const O = input.grid.origin;
+  const n2 = input.floors.length;
+  const sample = input.floors.slice(0, Math.min(2, n2));
+  if (n2 > 2) {
+    const same = input.floors.slice(2).every((f) => JSON.stringify(f.polygon.outer) === JSON.stringify(input.floors[1]!.polygon.outer));
+    if (!same) notes.push('Upper floors differ from P2; the estimate assumes they repeat P2.');
+  }
+  let evaluated = 0;
+  const evalAt = (ga: number, gc: number, side: 1 | -1, step: number, validated: boolean): GridSearchOption => {
+    evaluated++;
+    const origin: XY = [O[0] + d[0] * ga + n[0] * gc, O[1] + d[1] * ga + n[1] * gc];
+    // Validated evaluations count only floors that pass; count-only ones are estimates.
+    const r = packStackSide({ ...input, floors: sample, grid: { origin, angleDeg: input.grid.angleDeg }, countOnly: !validated, shiftStep_m: step }, side);
+    const p1 = r.perFloor[0]?.stalls ?? 0, p2 = r.perFloor[1]?.stalls ?? p1;
+    const conflicts = (r.perFloor[1] ?? r.perFloor[0])?.gridConflicts.length ?? 0;
+    return { origin, side, perFloorEstimate: [p1, p2], estimatedStalls: p1 + p2 * Math.max(0, n2 - 1), conflicts };
+  };
+  const better = (a: GridSearchOption, b: GridSearchOption | null) => !b || a.estimatedStalls > b.estimatedStalls || (a.estimatedStalls === b.estimatedStalls && a.conflicts < b.conflicts);
+  let bestStalls: GridSearchOption | null = null, bestNoConflict: GridSearchOption | null = null;
+  const consider = (o: GridSearchOption) => {
+    if (o.estimatedStalls <= 0) return; // nothing validated at this phase
+    if (better(o, bestStalls)) bestStalls = o;
+    if (o.conflicts === 0 && better(o, bestNoConflict)) bestNoConflict = o;
+  };
+  const sa = opts.coarseAlong_m ?? 0.9, sc = opts.coarseAcross_m ?? 2;
+  const coarse: { ga: number; gc: number; side: 1 | -1; o: GridSearchOption }[] = [];
+  for (const side of [1, -1] as const)
+    for (let ga = 0; ga < pitch - 1e-9; ga += sa) for (let gc = 0; gc < period - 1e-9; gc += sc) {
+      // Coarse estimates only seed the fine pass; they are never reported.
+      coarse.push({ ga, gc, side, o: evalAt(ga, gc, side, 2, false) });
+    }
+  // Fine pass around the few best coarse phases, at full spine resolution.
+  coarse.sort((x, y) => y.o.estimatedStalls - x.o.estimatedStalls || x.o.conflicts - y.o.conflicts);
+  const seeds = [...coarse.slice(0, 3), ...coarse.filter((c) => c.o.conflicts === 0).slice(0, 2)];
+  // The fine pass validates every phase it tries: reported options are confirmed on P1 and P2.
+  for (const c of seeds)
+    for (let da = -sa / 2; da <= sa / 2 + 1e-9; da += sa / 4) for (let dc = -sc / 2; dc <= sc / 2 + 1e-9; dc += sc / 4)
+      consider(evalAt(c.ga + da, c.gc + dc, c.side, 1, true));
+  return { bestStalls, bestNoConflict, evaluated, notes };
 }

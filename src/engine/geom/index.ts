@@ -54,7 +54,7 @@ export {
   type ValidateParkingInput,
 } from './parking/validate';
 export { packParking, type PackInput, type PackAccess, type PackResult, type PackGrid } from './parking/pack';
-export { packStack, packStackSide, type PackStackInput, type PackStackResult, type StackFloor } from './parking/stack';
+export { packStack, packStackSide, searchGridOrigin, type PackStackInput, type PackStackResult, type StackFloor, type GridSearchOption, type GridSearchResult } from './parking/stack';
 export { envelopeSectioner, type EnvelopeSectioner } from './envelope';
 export {
   fitRect,

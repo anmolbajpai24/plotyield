@@ -17,6 +17,7 @@ import type { LayoutValidation, ParkingAisle, ParkingLayout, ParkingObstacle, Pa
 import { difference, frameFor, intersection, netArea, type Frame } from '../clip';
 import { bboxOf, freeIntervalsX, freeIntervalsY, fromF, rectF, toF, type Interval, type Rot } from '../strips';
 import type { XY } from '../projection';
+import { COUNT_ONLY } from './countOnly';
 import { validateParkingLayout, type ParkingEntrance, type ParkingLevel, type ParkingLimits } from './validate';
 
 export interface PackAccess {
@@ -65,6 +66,12 @@ export interface PackInput {
    * Nodes that would land in an aisle or ramp are reported as conflicts (a transfer structure).
    */
   grid?: PackGrid;
+  /** Internal (grid search): skip validation; the result can never be counted. */
+  countOnly?: boolean;
+  /** Step for sliding the spine/access bay along the access edge, m. Default 0.5. */
+  shiftStep_m?: number;
+  /** Step for the bay offset search (no grid), m. Default 0.5. */
+  offsetStep_m?: number;
   validatedAt: string;
 }
 
@@ -224,7 +231,7 @@ export function packParking(input: PackInput): PackResult {
   const u: XY = [inward[0] / n, inward[1] / n];
   const shifts: number[] = [];
   const spare = Math.max(0, (input.access.width_m - A) / 2);
-  for (let t = -spare; t <= spare + EPS; t += 0.5) shifts.push(Math.min(t, spare));
+  for (let t = -spare; t <= spare + EPS; t += input.shiftStep_m ?? 0.5) shifts.push(Math.min(t, spare));
   if (!shifts.includes(0)) shifts.push(0);
 
   const cands: Candidate[] = [];
@@ -261,7 +268,7 @@ export function packParking(input: PackInput): PackResult {
       // Grid: back lines on the column rows, i.e. aisle centres half a period off them.
       const offsets: number[] = [];
       if (phase) offsets.push(mod(phase.oy + period / 2, period));
-      else for (let o = 0; o < period - EPS; o += 0.5) offsets.push(o);
+      else for (let o = 0; o < period - EPS; o += input.offsetStep_m ?? 0.5) offsets.push(o);
       for (const o of offsets) for (const shift of shifts) {
         const c = layoutFor(rot, deg, levelF, freeF, coreF, preF, f, bb, L, { kind: 'spineAtAccess', shift }, o, cols, phase);
         if (c) cands.push(c);
@@ -311,6 +318,12 @@ export function packParking(input: PackInput): PackResult {
     gridConflicts: c ? c.conflicts.map((p) => fromF(c.rot, p) as XY) : [], notes,
   });
 
+  if (input.countOnly) {
+    const best = cands[0] ?? null;
+    const c = best;
+    const layout = { stalls: [] as ParkingStall[], aisles: [] as ParkingAisle[], ramps, obstacles: [] as ParkingObstacle[], validation: COUNT_ONLY(input.validatedAt, L.limitsRef) };
+    return { layout, stalls: c ? c.stalls.length : 0, candidates: cands.length, orientationDeg: c?.orientationDeg ?? 0, gridConflicts: c ? c.conflicts.map((p) => fromF(c.rot, p) as XY) : [], notes };
+  }
   // Validate best-first; a few tries cover any candidate the cheap count over-estimated.
   for (const c of cands.slice(0, 6)) {
     const layout = build(c);
