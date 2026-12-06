@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-type Stats = { siteKey: string; designs: number; shownDesigns: string[]; compare: boolean; view: string; buildings: number; roads: number; envelopeBands: number; sun: { elevationDeg: number } };
+type Stats = { siteKey: string; designs: number; shownDesigns: string[]; compare: boolean; view: string; buildings: number; roads: number; envelopeBands: number; contextVisible: boolean; roadsVisible: boolean; envelopeVisible: boolean; cameraDistance_m: number; cameraMoving: boolean; sun: { elevationDeg: number } };
 type W = { __viewer3d?: { stats: () => Stats }; __noReload?: boolean };
 
 // The 3D viewer follows the store: a candidate, its designs, compare, views, sun and a site switch,
@@ -22,6 +22,21 @@ test('3D viewer shows the site, two designs and updates live', async ({ page }) 
   await expect.poll(async () => (await stats())?.buildings ?? 0, { timeout: 60_000 }).toBeGreaterThan(100);
   const s = (await stats())!;
   expect(s.envelopeBands).toBeGreaterThan(0);
+  await page.getByTestId('x-layers-open').click();
+  await page.getByTestId('v3d-context').uncheck();
+  await page.getByTestId('v3d-envelope').uncheck();
+  await expect.poll(async () => { const v = await stats(); return [v?.contextVisible, v?.roadsVisible, v?.envelopeVisible]; }).toEqual([false, false, false]);
+  await page.getByTestId('v3d-context').check();
+  await expect.poll(async () => { const v = await stats(); return [v?.contextVisible, v?.roadsVisible, v?.envelopeVisible]; }).toEqual([true, true, false]);
+  await page.getByTestId('v3d-envelope').check();
+  await expect.poll(async () => { const v = await stats(); return [v?.contextVisible, v?.roadsVisible, v?.envelopeVisible]; }).toEqual([true, true, true]);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await stats())?.cameraMoving).toBe(false);
+  const distance = (await stats())!.cameraDistance_m;
+  await page.mouse.move(600, 320);
+  await page.mouse.wheel(0, 450);
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect((await stats())!.cameraDistance_m).toBeCloseTo(distance, 2);
   await expect(page.getByTestId(`v3d-label-${s.shownDesigns[0]}`)).toBeVisible();
 
   await page.getByTestId('v3d-compare').click();

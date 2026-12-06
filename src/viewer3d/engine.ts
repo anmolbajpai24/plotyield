@@ -49,6 +49,7 @@ export interface ViewerStats {
   roadsVisible: boolean;
   envelopeVisible: boolean;
   cameraDistance_m: number;
+  cameraMoving: boolean;
   sun: SunPosition;
   imagery: 'none' | 'loading' | 'ready' | 'failed';
 }
@@ -690,6 +691,7 @@ export class ViewerEngine {
       roadsVisible: this.roadGroup.visible,
       envelopeVisible: this.envelopeGroup.visible,
       cameraDistance_m: this.camera.position.distanceTo(this.controls.target),
+      cameraMoving: !!this.flight || this.interacting,
       sun: this.sunPos,
       imagery: this.imagery,
     };
