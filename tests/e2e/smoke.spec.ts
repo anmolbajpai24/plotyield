@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { contractVersion } from '../../src/contracts/engine';
 
@@ -136,4 +139,42 @@ test('clicking candidate A loads the plot and roads and shows an envelope volume
   }).toPass({ timeout: 40_000 });
   await expect(page.getByTestId('road-0-width')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('env-total')).toContainText('m³', { timeout: 30_000 });
+});
+
+// G1: the golden rectangle, loaded into the running app through the store, must show every rule's
+// status exactly as rules' expected-lowrise.json says, in the checklist and in the design comparison.
+test('golden rectangle matches expected statuses in the checklist and the design comparison', async ({ page }) => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/golden/rect-40x50');
+  const site = JSON.parse(readFileSync(path.join(dir, 'site.json'), 'utf8'));
+  const design = JSON.parse(readFileSync(path.join(dir, 'design-lowrise.json'), 'utf8'));
+  const expected = JSON.parse(readFileSync(path.join(dir, 'expected-lowrise.json'), 'utf8')) as {
+    rules: Record<string, { status: string }>;
+  };
+
+  await page.goto('/');
+  await page.getByTestId('contract-version').waitFor();
+  await page.evaluate(
+    ({ site, design }) => {
+      type Fn = (...a: unknown[]) => void;
+      const st = (window as unknown as { __feasibility: { getState: () => Record<'setBuildingType' | 'setPlot' | 'setZone' | 'setRoads' | 'setDatums' | 'setOverlays' | 'setDesigns', Fn> } }).__feasibility.getState();
+      st.setBuildingType(site.buildingType);
+      st.setPlot({ plot: site.plot, frame: site.frame, tolerance: site.plotTolerance, provenance: site.plotProvenance });
+      st.setZone({ code: site.zone.code, wholePlotInZone: site.zone.wholePlotInZone, provenance: site.zone.provenance });
+      st.setRoads(site.roads);
+      st.setDatums(site.datums);
+      st.setOverlays(site.overlays);
+      st.setDesigns([design]);
+    },
+    { site, design },
+  );
+
+  await expect(page.getByTestId('designs-panel')).toBeVisible();
+  const ids = Object.keys(expected.rules);
+  expect(ids.length).toBe(26);
+  for (const id of ids) {
+    const want = expected.rules[id]!.status;
+    // The checklist row carries the status class and its badge carries data-status.
+    await expect(page.getByTestId(`rule-${id}`).locator('.badge').first(), `${id} in the checklist`).toHaveAttribute('data-status', want);
+    await expect(page.getByTestId(`design-rule-${id}`).locator('.badge').first(), `${id} in the design comparison`).toHaveAttribute('data-status', want);
+  }
 });
