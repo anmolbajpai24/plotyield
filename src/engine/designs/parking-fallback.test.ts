@@ -40,11 +40,26 @@ describe('custom plots retain honest parking diagnostics', () => {
     if ('errors' in evaluated) throw new Error(JSON.stringify(evaluated.errors));
     expect(evaluated.results.find((r) => r.ruleId === 'R20')?.status).toBe('Pass');
   }, 120000);
+  it('keeps an irregular diagnostic massing for the small Soi 53 pentagon', () => {
+    const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
+    site.plot = { outer: [[0, 0], [27.68, 0], [34.8, 18.19], [22.15, 33.22], [0, 27.68]] };
+    const result = generateConcepts(site, rules, defaultSelection(), 120000);
+    const diagnostic = result.designs.find((d) => d.conditions?.some((c) => c.id === 'parking-failed'));
+    expect(diagnostic, result.notes.join(' | ')).toBeDefined();
+    expect(diagnostic!.label).toMatch(/irregular/i);
+    expect(diagnostic!.plates.length).toBeGreaterThan(0);
+    const evaluated = engine.evaluate(site, diagnostic!, defaultSelection());
+    if ('errors' in evaluated) throw new Error(JSON.stringify(evaluated.errors));
+    expect(evaluated.results.some((r) => r.ruleId === 'R21' && r.status === 'Fail')).toBe(true);
+  }, 120000);
+
   it('says plainly when a small plot is too constrained for even a diagnostic plate', () => {
     const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
-    site.plot = { outer: [[0, 0], [20, 0], [20, 39.7], [0, 39.7]] };
+    site.plot = { outer: [[0, 0], [39.7, 0], [39.7, 20], [0, 20]] };
     const result = generateConcepts(site, rules, defaultSelection(), 120000);
-    expect(result.notes.join(' ')).toMatch(/cannot show a preset diagnostic|no rectangular diagnostic plate/i);
+    expect(result.notes.join(' ')).toMatch(/cannot show a diagnostic|diagnostic-plate threshold/i);
+    expect(result.notes.join(' ')).toMatch(/footprint at grade is about 43 m²/);
+    expect(result.notes.join(' ')).toMatch(/about 0 m² remains/);
     expect(result.notes.join(' ')).not.toMatch(/Cannot read properties|No preset design fits these inputs/i);
   }, 120000);
   it('keeps a diagnostic concept when no detected public street can serve it', () => {

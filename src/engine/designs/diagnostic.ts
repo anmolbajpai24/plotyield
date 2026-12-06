@@ -17,13 +17,21 @@ export function diagnosticMassing(ctx: SiteContext, reason: string): DesignInput
     rect = fitRect(region, { depth_m: depth_m!, minLength_m: minLength_m!, maxLength_m: 30 });
     if (rect) break;
   }
-  if (!rect) return null;
-  const polygon = { outer: rect.ring.map(([x, y]) => [x, y] as [number, number]) };
-  const planting = differencePieces([ctx.expanded], [rect.ring]);
-  const units = Math.floor(netArea([rect.ring]) * 2 * 0.7 / 36);
+  // Rectangles are preferred because they are readable preset plates. Where an irregular
+  // envelope has enough area but no useful rectangle, use the largest simple envelope piece
+  // itself as the diagnostic plate rather than returning an empty result. The 96 m² floor is
+  // a generator threshold, not a regulatory minimum.
+  const irregular = rect ? null : region
+    .filter((r) => netArea([r]) >= 96)
+    .sort((a, b) => netArea([b]) - netArea([a]))[0] ?? null;
+  const plate = rect?.ring ?? irregular;
+  if (!plate) return null;
+  const polygon = { outer: plate.map(([x, y]) => [x, y] as [number, number]) };
+  const planting = differencePieces([ctx.expanded], [plate]);
+  const units = Math.floor(netArea([plate]) * 2 * 0.7 / 36);
   const parking = { stalls: [], aisles: [], ramps: [], obstacles: [], validation: null };
   const design: DesignInput = {
-    contractVersion: ctx.rf.contractVersion, id: 'concept-B', label: 'B · Compact low-rise massing (parking failed)',
+    contractVersion: ctx.rf.contractVersion, id: 'concept-B', label: irregular ? 'B · Compact irregular low-rise massing (parking failed)' : 'B · Compact low-rise massing (parking failed)',
     plates: Array.from({ length: 3 }, (_, level) => ({ id: `L${level}`, level, polygon,
       bottom: { value_m: level * 3.2, datum: 'siteGrade' as const }, floorToFloor_m: 3.2, use: level === 0 ? 'lobby' as const : 'residential' as const })),
     basements: [], parking: { ...parking, validation: validateParkingLayout({ layout: parking, levels: [], limits: ctx.limits,
