@@ -1,5 +1,5 @@
 export const PLAIN_RULES: Record<string, string> = {
-  R1: "A home building like a condo is allowed in this zone.",
+  R1: "The zone must allow a home building like a condo.",
   R2: "The whole plot must sit inside the zone being checked.",
   R3: "The plot must connect properly to a public road.",
   R4: "There is a maximum total floor area for the land.",
