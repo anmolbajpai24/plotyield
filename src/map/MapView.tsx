@@ -34,6 +34,14 @@ const OSM_BUILDINGS_ATTR = 'OpenStreetMap buildings © OpenStreetMap contributor
 
 type Mode = 'idle' | 'draw' | 'edit';
 
+interface DrawingInteractionState {
+  dragRotate: boolean;
+  touchPitch: boolean;
+  touchZoomRotationDisabled: boolean;
+  keyboardRotationDisabled: boolean;
+  compass: { button: HTMLButtonElement; disabled: boolean; pointerEvents: string }[];
+}
+
 /** What the current plot came from, so edits keep honest provenance. */
 interface PlotOrigin {
   candidate: Candidate | null;
@@ -92,6 +100,7 @@ export function MapView({ className }: MapViewProps) {
   };
   const framing = useRef<{ id: string; userMoved: boolean } | null>(null);
   const drawingCamera = useRef<CameraSnapshot | null>(null);
+  const drawingInteractions = useRef<DrawingInteractionState | null>(null);
   const [statusOpen, setStatusOpen] = useState(false);
   /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
   const [toolsReady, setToolsReady] = useState(false);
@@ -421,7 +430,7 @@ export function MapView({ className }: MapViewProps) {
       event.preventDefault();
       cancelDraw();
     };
-    document.addEventListener('keydown', escapeDraw, true);
+    document.addEventListener('keydown', escapeDraw);
 
     loadCandidates(ctl.signal)
       .then((cs) => {
@@ -439,7 +448,7 @@ export function MapView({ className }: MapViewProps) {
     return () => {
       ctl.abort();
       zoneAbort.current?.abort();
-      document.removeEventListener('keydown', escapeDraw, true);
+      document.removeEventListener('keydown', escapeDraw);
       window.clearTimeout(debounce.current);
       drawRef.current?.stop();
       drawRef.current = null;
@@ -589,10 +598,46 @@ export function MapView({ className }: MapViewProps) {
   }, [selectedCandidateId, candidates]);
 
   /* ------------------------------------------------------------------ toolbar actions */
+  const lockDrawingRotations = (map: MLMap) => {
+    if (drawingInteractions.current) return;
+    drawingInteractions.current = {
+      dragRotate: map.dragRotate.isEnabled(),
+      touchPitch: map.touchPitch.isEnabled(),
+      touchZoomRotationDisabled: map.touchZoomRotate._rotationDisabled,
+      keyboardRotationDisabled: map.keyboard._rotationDisabled,
+      compass: Array.from(map.getContainer().querySelectorAll<HTMLButtonElement>('.maplibregl-ctrl-compass')).map((button) => ({
+        button,
+        disabled: button.disabled,
+        pointerEvents: button.style.pointerEvents,
+      })),
+    };
+    map.dragRotate.disable();
+    map.touchPitch.disable();
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    for (const c of drawingInteractions.current.compass) {
+      c.button.disabled = true;
+      c.button.style.pointerEvents = 'none';
+    }
+  };
+  const unlockDrawingRotations = (map: MLMap) => {
+    const state = drawingInteractions.current;
+    if (!state) return;
+    drawingInteractions.current = null;
+    if (state.dragRotate) map.dragRotate.enable();
+    if (state.touchPitch) map.touchPitch.enable();
+    if (!state.touchZoomRotationDisabled) map.touchZoomRotate.enableRotation();
+    if (!state.keyboardRotationDisabled) map.keyboard.enableRotation();
+    for (const c of state.compass) {
+      c.button.disabled = c.disabled;
+      c.button.style.pointerEvents = c.pointerEvents;
+    }
+  };
   const flattenForDrawing = () => {
     const map = mapRef.current;
     if (!map || drawingCamera.current) return;
     drawingCamera.current = captureCamera(map);
+    lockDrawingRotations(map);
     map.easeTo({ pitch: 0, bearing: 0, duration: 450 });
   };
   const restoreDrawingCamera = () => {
@@ -601,6 +646,7 @@ export function MapView({ className }: MapViewProps) {
     if (!map || !camera) return;
     drawingCamera.current = null;
     map.easeTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch, bearing: camera.bearing, duration: 450 });
+    unlockDrawingRotations(map);
   };
   const cancelDraw = () => {
     const draw = drawRef.current;

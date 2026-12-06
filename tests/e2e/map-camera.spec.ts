@@ -48,9 +48,30 @@ test('plot drawing flattens north-up, then restores the prior camera on cancel a
   // Cancellation: the map becomes plan-view while drawing, then returns to the prior camera.
   await page.getByTestId('map-draw').click();
   await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
+  await expect(page.locator('.maplibregl-ctrl-compass')).toBeDisabled();
+
+  // The compass cannot pull the draw camera away from plan view.
+  const compassBox = (await page.locator('.maplibregl-ctrl-compass').boundingBox())!;
+  await page.mouse.move(compassBox.x + compassBox.width / 2, compassBox.y + compassBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(compassBox.x + compassBox.width / 2 + 24, compassBox.y + compassBox.height / 2 + 24, { steps: 5 });
+  await page.mouse.up();
+  await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
+
+  // Escape inside the details drawer closes only the drawer; it does not discard the drawing session.
+  await page.getByRole('button', { name: 'Edit site', exact: true }).click();
+  await expect(page.locator('#workspace-details')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#workspace-details')).toBeHidden();
+  await expect(page.getByTestId('map-draw')).toHaveText('Cancel drawing');
+  await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
+
+  // Escape on the map itself is the drawing cancellation.
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('map-draw')).toHaveText('Draw plot');
   await expectCamera(page, prior);
+  await expect(page.locator('.maplibregl-ctrl-compass')).toBeEnabled();
+  expect(await page.evaluate(() => (window as unknown as { __gmMap: { dragRotate: { isEnabled(): boolean } } }).__gmMap.dragRotate.isEnabled())).toBe(true);
 
   // Completion: drawing a plot also restores the same exploratory camera.
   await page.getByTestId('map-draw').click();
