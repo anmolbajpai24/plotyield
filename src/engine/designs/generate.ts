@@ -94,13 +94,16 @@ export function planA(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   const top1 = storeys * F2F, top2 = n2 * F2F;
   const band = frontBand(ctx, 12 + 8 + 20);
   const reg1 = allowedAt(ctx, acc, top1 + 4, MARGIN_LOW_M);
-  const banded = band ? intersection(reg1, [band], frameFor(ctx.contracted)) : reg1;
+  const banded = band ? intersection(reg1, [band], frameFor(ctx.contracted)) : [];
   // Keep the front bar (and so its rear wing) well clear of the ramp corridor.
-  const clear = differencePieces(banded, outsetUniform(acc.corridor, 8));
-  const region1 = clear.ok ? clear.pieces : banded;
+  const clearOf = (r: Ring[]) => { const c = differencePieces(r, outsetUniform(acc.corridor, 8)); return c.ok ? c.pieces : r; };
   let b1 = null;
-  for (const [d, minL] of [[18, 26], [16, 24], [14, 22]] as const) {
-    b1 = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: 44, near: farFrontEnd(ctx, acc), stepM: 1, anglesDeg: roadAngleDeg(ctx).slice(0, 1) });
+  for (const [region1, near, angles] of [[clearOf(banded), farFrontEnd(ctx, acc), roadAngleDeg(ctx).slice(0, 1)], [clearOf(reg1), acc.rampTop, undefined]] as const) {
+    if (!region1.length) continue;
+    for (const [d, minL] of [[18, 26], [16, 24], [14, 22]] as const) {
+      b1 = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: 44, near, stepM: 1, ...(angles ? { anglesDeg: [...angles] } : {}) });
+      if (b1) break;
+    }
     if (b1) break;
   }
   if (!b1) return null;
@@ -120,10 +123,15 @@ export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   const roofDeck = storeys * F2F;
   const band = frontBand(ctx, 12 + 8 + 17);
   const full = allowedAt(ctx, acc, roofDeck + 4, MARGIN_LOW_M);
-  const region = band ? intersection(full, [band], frameFor(ctx.contracted)) : full;
+  // Prefer the main road's frontage; when the entrance is too far from it, build beside the ramp.
+  const banded = band ? intersection(full, [band], frameFor(ctx.contracted)) : [];
   let rect = null;
-  for (const depth of [17, 15, 13]) {
-    rect = fitRect(region, { depth_m: depth, minLength_m: 28, maxLength_m: 95, near: frontPoint(ctx), stepM: 1 });
+  for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc.rampTop]] as const) {
+    if (!region.length) continue;
+    for (const depth of [17, 15, 13]) {
+      rect = fitRect(region, { depth_m: depth, minLength_m: 28, maxLength_m: 95, near, stepM: 1 });
+      if (rect) break;
+    }
     if (rect) break;
   }
   if (!rect) return null;
@@ -137,19 +145,31 @@ export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   };
 }
 
-/** The passing configuration with the most floor area (a tie goes to the taller). */
+/**
+ * The passing configuration with the most floor area. Floor area grows with the storey count while
+ * the stalls stay fixed, so the search walks UP from `from` and stops at the first height that fails
+ * after one has passed (or whose plan no longer fits). Two basement levels are tried first: if they
+ * pass they hold more floor area than one level at the same height.
+ */
 function tallest(
   ctx: SiteContext, acc: Access, plan: (n: number, lv: 1 | 2) => ConceptPlan | null, from: number, to: number,
 ): { built: Built; storeys: number } | null {
   let best: { built: Built; storeys: number } | null = null;
-  for (let n = from; n >= to; n--) {
+  for (let n = to; n <= from; n++) {
+    let any = false, fits = false;
     for (const lv of [2, 1] as const) {
       const p = plan(n, lv);
       if (!p) continue;
+      fits = true;
       let built: Built;
       try { built = assemble(ctx, acc, p); } catch { continue; }
-      if (!built.needsFire && built.stalls >= built.required && (!best || built.gfa > best.built.gfa)) best = { built, storeys: n };
+      if (!built.needsFire && built.stalls >= built.required) {
+        if (!best || built.gfa > best.built.gfa) best = { built, storeys: n };
+        any = true;
+        break;
+      }
     }
+    if (best && (!any || !fits)) break;
   }
   return best;
 }

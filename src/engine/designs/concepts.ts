@@ -259,10 +259,22 @@ export interface Built {
   notes: string[];
 }
 
+/** How far from the ramp top the building may reach, m. */
+export const REACH_M = 90;
+/** A regular 16-gon of radius r round p (a disc for clipping). */
+function reachAround(p: XY, r: number): Ring {
+  return Array.from({ length: 16 }, (_, i) => { const a = (-2 * Math.PI * i) / 16; return [p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)] as XY; });
+}
+
 /** Region the building may occupy at height z: inside the setback line by MARGIN_M, minus the ramp corridor. */
 export function allowedAt(ctx: SiteContext, acc: Access, z: number, margin_m: number = MARGIN_M): Ring[] {
   const s = ctx.section(z);
-  const inset = s.flatMap((r) => insetUniform(r, margin_m));
+  let inset = s.flatMap((r) => insetUniform(r, margin_m));
+  if (!inset.length) return [];
+  // Keep the building within reach of the ramp. On a large plot the body (plates + ramp corridor)
+  // must stay one compact piece; it is never bridged across open land.
+  const reach = reachAround(acc.rampTop, REACH_M);
+  inset = intersection(inset, [reach], frameFor(ctx.contracted));
   if (!inset.length) return [];
   const d = differencePieces(inset, [acc.corridor]);
   return d.ok ? d.pieces : [];
@@ -271,6 +283,7 @@ export function allowedAt(ctx: SiteContext, acc: Access, z: number, margin_m: nu
 const stamp = "2026-12-06T00:00:00.000Z";
 type Pack = ReturnType<typeof packParking>;
 const PACK_CACHE = new Map<string, { pack1: Pack; pack2: Pack | null }>();
+const OUTLINE_CACHE = new Map<string, Ring | null>();
 
 export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Built {
   const { rf, limits } = ctx;
@@ -306,8 +319,23 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   // Without a fire road the basement may spread toward the setback line (BASEMENT_EDGE_M short of it).
   let outline = bodyRing;
   if (top < num(R12, "highRise_m")) {
-    const wide = outerRings(connectedBody(ctx, [...ground, acc.corridor, ...ctx.section(0).flatMap((r) => insetUniform(r, BASEMENT_EDGE_M))]));
-    if (wide.length === 1 && bcaAll + netArea([tidy(wide[0]!)]) * plan.basementLevels < num(R12, "extraLarge_m2")) outline = tidy(wide[0]!);
+    // Spread the basement toward the setback line, but only as far as extra-large (10,000 m²) allows:
+    // try a few extensions round the building and its corridor, widest first.
+    const base = [...ground, acc.corridor];
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    for (const ext of [Infinity, 40, 25, 14, 7]) {
+      const key = JSON.stringify([base.map((q) => q.map((p) => [r1(p[0]), r1(p[1])])), ext]);
+      let w = OUTLINE_CACHE.get(key);
+      if (w === undefined) {
+        const roomy = ctx.section(0).flatMap((r) => insetUniform(r, BASEMENT_EDGE_M));
+        const nearBody = Number.isFinite(ext) ? outsetUniform(outerRings(union(base, f))[0] ?? base[0]!, ext) : null;
+        const wide = outerRings(connectedBody(ctx, [...base, ...(nearBody ? intersection(roomy, nearBody, f) : roomy)]));
+        w = wide.length === 1 ? tidy(wide[0]!) : null;
+        if (OUTLINE_CACHE.size >= 200) OUTLINE_CACHE.clear();
+        OUTLINE_CACHE.set(key, w);
+      }
+      if (w && bcaAll + netArea([w]) * plan.basementLevels < num(R12, "extraLarge_m2")) { outline = w; break; }
+    }
   }
   const needsFire = top >= num(R12, "highRise_m") || bcaAll + netArea([outline]) * plan.basementLevels >= num(R12, "extraLarge_m2");
   const ringOut = needsFire ? outsetUniform(bodyRing, num(rf.rules.find((r) => r.id === "R14"), "roadWidth")) : [];

@@ -115,7 +115,7 @@ function entranceCandidates(ctx: SiteContext, sizes: readonly (readonly [number,
       const inward: XY = ncw > 0 ? [-u0[1], u0[0]] : [u0[1], -u0[0]];
       const ca = ctx.contracted[ei]!, cb = ctx.contracted[(ei + 1) % ctx.contracted.length]!;
       const cu = norm([cb[0] - ca[0], cb[1] - ca[1]]);
-      for (let s = 7; s <= L - 7; s += 3) {
+      for (let s = 7; s <= L - 7; s += L <= 120 ? 3 : L / 40) {
         const entrance: XY = [A[0] + u0[0] * s, A[1] + u0[1] * s];
         const clearance = pts.length ? Math.min(...pts.map((p) => Math.hypot(entrance[0] - p.at[0], entrance[1] - p.at[1]) - p.tol - p.min)) : Infinity;
         if (clearance < 1) continue;
@@ -329,7 +329,7 @@ export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: Site
   const hints = GRID_HINTS[plotKeyOf(site)];
   const plan: { K: number; opts: Partial<PodiumOptions> }[] = hints
     ? Object.entries(hints).map(([K, h]) => ({ K: Number(K), opts: { phases: [h.phase], side: h.side } }))
-    : [7, 8, 9].map((K) => ({ K, opts: {} }));
+    : [8, 9, 7].map((K) => ({ K, opts: {} }));
   let best: PodiumBuilt | null = null;
   for (const { K, opts: extra } of plan) {
     const opts = { floors: K, grid: true, ...extra };
@@ -343,6 +343,8 @@ export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: Site
         break;
       }
     }
+    // Without stored hints, the first podium height that works is enough (keeps live generation fast).
+    if (best && !hints) break;
   }
   return best;
 }

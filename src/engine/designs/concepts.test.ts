@@ -85,3 +85,26 @@ describe("generateConcepts on a plot it cannot size", () => {
     expect(r.notes.join(" ")).toMatch(/No designs generated/);
   });
 });
+
+describe("generateConcepts on a plain 5 ha rectangle (250 x 200 m)", () => {
+  const rect = (edges: number[]): SiteInput => ({
+    ...site,
+    plot: { outer: [[0, 0], [250, 0], [250, 200], [0, 200]] as [number, number][] },
+    roads: site.roads.map((r, k) => ({ ...r, plotEdgeIndices: [edges[k]!] })),
+  });
+  for (const edges of [[0, 1, 3], [0, 2, 1]]) {
+    it(`roads on edges ${edges.join("/")}: designs are produced and none fails; time asserted only under PERF=1`, () => {
+      const t0 = performance.now();
+      const r = generateConcepts(rect(edges), rules);
+      const ms = performance.now() - t0;
+      expect(r.designs.map((d) => d.id)).toContain("concept-C");
+      expect(r.designs.map((d) => d.id)).toContain("concept-B");
+      for (const d of r.designs) {
+        const ev = engine.evaluate(rect(edges), d, defaultSelection());
+        if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
+        expect(ev.results.filter((x) => x.status === "Fail").map((x) => x.ruleId)).toEqual([]);
+      }
+      if (process.env.PERF === "1") expect(ms).toBeLessThan(4000);
+    }, 120000);
+  }
+});
