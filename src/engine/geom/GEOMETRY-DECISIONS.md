@@ -280,3 +280,15 @@ Requested by rules and the director on 2026-12-06 for concept C. No mechanical s
     | searchGridOrigin | 16 s | 1.0–1.3 s |
 
     Same stalls (38/39 and 36/37 per floor). The independent Shapely recheck finds 0 issues on all 12 floors.
+- **Shapely recheck of site A's generated layouts (2026-12-06):** clean worktree of HEAD b7f6106, run with `npm ci`, using `reference/shapely/parking/dump_concepts.ts` (read-only `generateConcepts` on `tests/fixtures/golden/site-A/site.json`) then `check_layouts.py`.
+  - The checker's fixed limits (2.40 × 5.00 m stalls, a 6 m manoeuvre box) equal rules.json R21 (`stallW` 2.4, `stallL90` 5, `aisleOver60` 6). Every stall is a standard 90° stall.
+
+    | Concept | Levels | Stalls per level | TS validator | Shapely issues |
+    |---|---|---|---|---|
+    | C (podium) | P1–P8 | 23 / 34 × 7 = 261 | 0 issues | 0 on every level |
+    | B | B1, B2 | 49 + 49 = 98 | 0 issues | 0 on every level |
+    | A | B1 | 98 | 0 issues | 0 |
+
+  - The aisle union is one piece on every level.
+  - The checker does not test connectivity or ramps; the TS validator does, and reports all checks true.
+  - Site A's zone, overlays and crowns are TEST-ONLY assumptions (see build_site.ts). This recheck is about physical layout only.
