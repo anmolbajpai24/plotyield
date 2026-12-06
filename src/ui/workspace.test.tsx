@@ -89,6 +89,11 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   trigger.focus();
   fireEvent.click(trigger);
   expect(screen.getAllByRole('tab')).toHaveLength(6);
+  const close = screen.getByRole('button', { name: 'Close details' });
+  fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+  expect(document.activeElement).not.toBe(trigger);
+  expect(document.activeElement).not.toBe(close);
+  expect(document.activeElement?.closest('#workspace-details')).toBeTruthy();
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Site inputs' }), { key: 'ArrowRight' });
   expect(screen.getByRole('tab', { name: 'Rules & limits' }).getAttribute('aria-selected')).toBe('true');
   expect(screen.getByTestId('envelope-panel')).toBeTruthy();

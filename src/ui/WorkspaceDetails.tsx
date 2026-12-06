@@ -47,6 +47,13 @@ export function WorkspaceDetails({
       hidden={!open}
       aria-label="Workspace detail drawer"
       onKeyDown={(e) => {
+        if (e.key === 'Tab') {
+          const controls = Array.from(drawer.current?.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]') ?? []).filter((el) => el.tabIndex >= 0 && !el.closest('[hidden]') && !el.matches(':disabled'));
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+        }
         if (e.key === 'Escape') {
           e.stopPropagation();
           onClose();
