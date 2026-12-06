@@ -1,3 +1,10 @@
+@font-face {
+  font-family: 'Noto Sans Thai';
+  src: url('/fonts/NotoSansThai.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 /* A fixed owner workspace; deep evidence scrolls in its own drawer. */
 .workspace {
   --bg: #eeeee9;
@@ -295,6 +302,24 @@ summary:focus-visible,
   max-height: 40px;
   overflow-y: auto;
 }
+.workspace .gm-map__status,
+.workspace .maplibregl-ctrl-attrib { font-family: 'Noto Sans Thai', system-ui, sans-serif; }
+.workspace .maplibregl-ctrl-attrib.maplibregl-compact { padding: 0; border-radius: 5px; }
+.workspace .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 24px;
+  padding: 4px 9px;
+  background: #fffffff0;
+  color: var(--ink);
+  font: 10px/1.5 'Noto Sans Thai', sans-serif;
+  cursor: pointer;
+  list-style: none;
+}
+.workspace .maplibregl-ctrl-attrib-button::before { display: none; }
+.workspace .maplibregl-ctrl-attrib-inner { padding: 4px 8px; }
 .workspace .gm-map__status:focus-within {
   outline: 2px solid #c58b45;
 }

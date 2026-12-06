@@ -10,7 +10,12 @@ test('phone workspace keeps status controls and tables usable without page overf
   const summaryBox = await summary.boundingBox();
   const countsBox = await summary.locator('.summary-step').first().locator('.summary-note').boundingBox();
   expect(countsBox!.y + countsBox!.height).toBeLessThanOrEqual(summaryBox!.y + summaryBox!.height);
-  if (!(await page.locator('.maplibregl-ctrl-attrib').evaluate((el) => (el as HTMLDetailsElement).open))) await page.locator('.maplibregl-ctrl-attrib-button').click();
+  await expect(page.getByTestId('map-status-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.maplibregl-ctrl-attrib')).not.toHaveAttribute('open');
+  await page.getByRole('button', { name: 'Map credits and attribution' }).click();
+  await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveAttribute('open');
+  await page.getByTestId('map-status-toggle').click();
+  await expect(page.getByTestId('map-status-toggle')).toHaveAttribute('aria-expanded', 'true');
   await page.getByTestId('map-status-toggle').click();
   await expect(page.getByTestId('map-status-toggle')).toHaveAttribute('aria-expanded', 'false');
   await page.getByTestId('map-status-toggle').click();

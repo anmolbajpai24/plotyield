@@ -90,7 +90,7 @@ export function MapView({ className }: MapViewProps) {
     lastKey.current[id] = key;
   };
   const framing = useRef<{ id: string; userMoved: boolean } | null>(null);
-  const [statusOpen, setStatusOpen] = useState(true);
+  const [statusOpen, setStatusOpen] = useState(false);
   /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
   const [toolsReady, setToolsReady] = useState(false);
   const [newer, setNewer] = useState<{ count: number; withHeight: number; maxHeight: number | null } | null>(null);
@@ -215,6 +215,16 @@ export function MapView({ className }: MapViewProps) {
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: [BMA_ZONING_ATTRIBUTION, BMA_BUILDINGS_ATTR, OSM_ATTR] }), 'bottom-right');
+    // Keep full provider credits available without opening a long attribution bar on arrival.
+    const credits = map.getContainer().querySelector<HTMLDetailsElement>('.maplibregl-ctrl-attrib');
+    credits?.removeAttribute('open');
+    credits?.classList.remove('maplibregl-compact-show');
+    const creditsToggle = credits?.querySelector('summary');
+    if (creditsToggle) {
+      creditsToggle.textContent = 'Credits';
+      creditsToggle.title = 'Map credits and attribution';
+      creditsToggle.setAttribute('aria-label', 'Map credits and attribution');
+    }
     (window as unknown as { __gmMap?: MLMap }).__gmMap = map; // e2e hook
 
     const ctl = new AbortController();
