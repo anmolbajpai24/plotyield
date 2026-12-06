@@ -6,6 +6,8 @@ type W = { __viewer3d?: { stats: () => Stats }; __noReload?: boolean };
 // The 3D viewer follows the store: a candidate, its designs, compare, views, sun and a site switch,
 // all without a reload. Needs WebGL in the test browser; context data is the shipped candidate file.
 test('3D viewer shows the site, two designs and updates live', async ({ page }) => {
+  // Software WebGL in CI draws the orbiting scene slowly; give the whole flow room.
+  test.setTimeout(120_000);
   await page.goto('/');
   await page.evaluate(() => ((window as unknown as W).__noReload = true));
   const stats = () => page.evaluate(() => (window as unknown as W).__viewer3d?.stats() ?? null);
