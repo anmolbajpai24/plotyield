@@ -27,7 +27,7 @@ describe('envelope env-01 vs Shapely', () => {
 
   it('removals: keys, simple pieces, alone volume = Σ removed bands, cap removes the prism above it', () => {
     if (!r.ok) return;
-    expect(r.removals.map((x) => x.key).sort()).toEqual(['fireRing:R14', 'heightCap:R18', 'heightPlane:R11', 'setback:R10', 'setback:R9']);
+    expect(r.removals.map((x) => x.key).sort()).toEqual(['fireRing:R14', 'heightCap:R18', 'heightPlane:R11', `heightPlane:R11:${scn.roads[0].id}`, 'setback:R10', 'setback:R9']);
     for (const x of r.removals) {
       const sum = x.removedBands.reduce((s, b) => s + piecesArea(b.pieces) * (b.top_m - b.base_m), 0);
       expect(Math.abs(sum - x.volumeRemovedAlone_m3!)).toBeLessThan(1e-3);
@@ -107,3 +107,51 @@ describe('contract v2 plane fields', () => {
   });
 });
 
+describe('height-plane removals per road', () => {
+  // A second, conditional road on another edge, same rule R11.
+  const plane0 = scn.spec.roadHeightPlanes[0];
+  const lane = { id: 'lane', edgeIndices: [((scn.roads[0].edgeIndices[0] as number) + 3) % ring.length], width_m: 4, crownAboveSiteGrade_m: 0 };
+  const two: EnvelopeInput = {
+    ...base,
+    roads: [...scn.roads, lane],
+    spec: { ...scn.spec, roadHeightPlanes: [...scn.spec.roadHeightPlanes, { ...plane0, roadId: 'lane', conditionalOnPublic: true }] },
+  };
+  const r = computeEnvelope(two);
+  const get = (k: string) => (r.ok ? r.removals.find((x) => x.key === k) : undefined);
+
+  it('keeps the combined entry and adds one entry per road, after it', () => {
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const keys = r.removals.map((x) => x.key);
+    const i = keys.indexOf('heightPlane:R11');
+    expect(keys.slice(i, i + 3)).toEqual(['heightPlane:R11', `heightPlane:R11:${scn.roads[0].id}`, 'heightPlane:R11:lane']);
+    expect(get('heightPlane:R11:lane')).toMatchObject({ roadId: 'lane', partOf: 'heightPlane:R11', kind: 'heightPlane', ruleId: 'R11', conditionalOnPublic: true });
+    expect(get(`heightPlane:R11:${scn.roads[0].id}`)!.conditionalOnPublic).toBeUndefined();
+    expect(get('heightPlane:R11')!.conditionalOnPublic).toBe(true);
+  });
+
+  it('parts are consistent with the combined rule', () => {
+    const all = get('heightPlane:R11')!, a = get(`heightPlane:R11:${scn.roads[0].id}`)!, b = get('heightPlane:R11:lane')!;
+    for (const p of [a, b]) {
+      expect(p.volumeRemovedAlone_m3!).toBeLessThanOrEqual(all.volumeRemovedAlone_m3! + 1e-6);
+      expect(p.volumeRemovedUnique_m3!).toBeLessThanOrEqual(all.volumeRemovedUnique_m3! + 1e-6);
+      expect(p.volumeRemovedUnique_m3!).toBeGreaterThanOrEqual(-1e-6);
+      const sum = p.removedBands.reduce((s, x) => s + piecesArea(x.pieces) * (x.top_m - x.base_m), 0);
+      expect(Math.abs(sum - p.volumeRemovedAlone_m3!)).toBeLessThan(1e-3);
+    }
+    expect(a.volumeRemovedAlone_m3! + b.volumeRemovedAlone_m3!).toBeGreaterThanOrEqual(all.volumeRemovedAlone_m3! - 1e-6);
+  });
+
+  it('an unplaced road leaves its own part unknown and the other part placed', () => {
+    const r2 = computeEnvelope({ ...two, roads: [...scn.roads, { ...lane, width_m: null }] });
+    expect(r2.ok).toBe(true);
+    if (!r2.ok) return;
+    const all = r2.removals.find((x) => x.key === 'heightPlane:R11')!, lanePart = r2.removals.find((x) => x.key === 'heightPlane:R11:lane')!;
+    const main = r2.removals.find((x) => x.key === `heightPlane:R11:${scn.roads[0].id}`)!;
+    expect(all.unknownReason).toMatch(/lane width unknown/);
+    expect(lanePart.unknownReason).toMatch(/lane width unknown/);
+    expect(main.unknownReason).toBeUndefined();
+    expect(main.volumeRemovedAlone_m3).not.toBeNull();
+    expect(main.volumeRemovedUnique_m3).toBeNull(); // the combined rule is not placed, so there is no baseline
+  });
+});

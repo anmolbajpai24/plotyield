@@ -79,6 +79,10 @@ export interface EnvelopeRemoval {
   conditionalOnPublic?: boolean;
   /** Placement notes, e.g. a reading chosen by rules for an unknown value. */
   notes?: string[];
+  /** Per-road part of a height-plane rule: the road, and the combined removal's key it belongs to.
+   *  Key `heightPlane:<ruleId>:<roadId>`. Toggling stays on the combined key (`enabled` mirrors it). */
+  roadId?: string;
+  partOf?: string;
 }
 
 export interface EnvelopeResult {
@@ -110,6 +114,9 @@ interface Constraint {
   unknownReason?: string;
   conditionalOnPublic?: boolean;
   notes: string[];
+  /** heightPlane only: the same rule split by road. */
+  roadParts?: Map<string, Constraint>;
+  roadId?: string;
 }
 
 function buildConstraints(input: EnvelopeInput): Constraint[] {
@@ -136,27 +143,38 @@ function buildConstraints(input: EnvelopeInput): Constraint[] {
     for (let e = 0; e < n; e++) c.distances.push({ edgeIndex: e, distanceM: spec.fireRing.width_m });
   }
   for (const p of spec.roadHeightPlanes) {
-    const c = get('heightPlane', p.ruleId);
+    const parent = get('heightPlane', p.ruleId);
+    if (!parent.roadParts) parent.roadParts = new Map();
+    let part = parent.roadParts.get(p.roadId);
+    if (!part) parent.roadParts.set(p.roadId, (part = { key: `${parent.key}:${p.roadId}`, ruleId: p.ruleId, kind: 'heightPlane', distances: [], planes: [], cap: null, notes: [], roadId: p.roadId }));
+    // Everything below is recorded on both the combined rule and this road's part.
+    const both = [parent, part];
+    const c = {
+      set conditionalOnPublic(v: boolean) { for (const x of both) x.conditionalOnPublic = v; },
+      notes: { push: (m: string) => { for (const x of both) x.notes.push(m); } },
+      planes: { push: (pl: RoadPlane) => { for (const x of both) x.planes.push(pl); } },
+    };
+    const unplacePlane = (_c: unknown, why: string) => { for (const x of both) unplace(x, why); };
     if (p.conditionalOnPublic) c.conditionalOnPublic = true;
     const road = input.roads.find((r) => r.id === p.roadId);
-    if (!road) { unplace(c, `road ${p.roadId} not in site.roads`); continue; }
+    if (!road) { unplacePlane(c, `road ${p.roadId} not in site.roads`); continue; }
     // v2: rules' widthUsed_m (case bound; 0 if unknown) wins over site.roads; far line = edge + nearLineOffset + width.
     const width = p.widthUsed_m ?? road.width_m;
-    if (width === null) { unplace(c, `road ${p.roadId} width unknown`); continue; }
+    if (width === null) { unplacePlane(c, `road ${p.roadId} width unknown`); continue; }
     const roadWidthM = (p.nearLineOffset_m ?? 0) + width;
     // Plane zero above siteGrade: it applies at (z − offset).
     let offset = 0;
     const crown = road.crownAboveSiteGrade_m;
     if (datumMode === 'stricter' && p.lowerBy_m !== undefined) {
       // v2: lowerBy_m is relative to the road-crown plane: applies at z − crown + lowerBy_m.
-      if (crown === null) { unplace(c, `road ${p.roadId} crown height above site grade unknown`); continue; }
+      if (crown === null) { unplacePlane(c, `road ${p.roadId} crown height above site grade unknown`); continue; }
       offset = crown - p.lowerBy_m;
     } else if (datumMode !== 'siteGrade') {
       if (crown === null) {
         if (datumMode === 'stricter' && p.conditionalOnPublic) {
           // Rules' call (v2): an unknown-status road with unknown crown is placed at the site-grade reading.
           c.notes.push(`road ${p.roadId}: site-grade reading only; road-crown reading not placed (crown unknown). The crown reading could be stricter if the crown is below grade.`);
-        } else { unplace(c, `road ${p.roadId} crown height above site grade unknown`); continue; }
+        } else { unplacePlane(c, `road ${p.roadId} crown height above site grade unknown`); continue; }
       } else offset = datumMode === 'roadCrown' ? crown : Math.min(crown, 0);
     }
     c.planes.push({ edgeIndices: road.edgeIndices, roadWidthM, ratio: p.ratio, heightOffsetM: offset });
@@ -281,11 +299,12 @@ function compute(input: EnvelopeInput, sliceM: number): EnvelopeResult {
   const envelopeVolume = enabledTop === null ? null : bands.reduce((s, b) => s + b.area_m2 * (b.top_m - b.base_m), 0);
 
   const fullVolume = volumeOf(placed, prismTop);
-  const removals: EnvelopeRemoval[] = all.map((c) => {
+  const removalOf = (c: Constraint, enabled: boolean, without: Constraint[] | null, extra: Partial<EnvelopeRemoval> = {}): EnvelopeRemoval => {
     const base = {
-      key: c.key, ruleId: c.ruleId, kind: c.kind, enabled: isEnabled(c),
+      key: c.key, ruleId: c.ruleId, kind: c.kind, enabled,
       ...(c.conditionalOnPublic ? { conditionalOnPublic: true } : {}),
       ...(c.notes.length ? { notes: c.notes } : {}),
+      ...extra,
     };
     if (c.unknownReason)
       return { ...base, footprintRemovedAtGrade_m2: null, volumeRemovedAlone_m3: null, volumeRemovedUnique_m3: null, removedBands: [], unknownReason: c.unknownReason };
@@ -308,11 +327,24 @@ function compute(input: EnvelopeInput, sliceM: number): EnvelopeResult {
         else if (cut.pieces.length) removedBands.push({ base_m: z0, top_m: z1, pieces: cut.pieces });
       }
     }
-    const without = placed.filter((x) => x !== c);
-    const withoutVol = prismTop === null ? null : volumeOf(without, prismTop);
+    const withoutVol = prismTop === null || without === null ? null : volumeOf(without, prismTop);
     const unique = withoutVol === null || fullVolume === null ? null : withoutVol - fullVolume;
     return { ...base, footprintRemovedAtGrade_m2: atGrade, volumeRemovedAlone_m3: aloneVol, volumeRemovedUnique_m3: unique, removedBands };
-  });
+  };
+  const removals: EnvelopeRemoval[] = [];
+  for (const c of all) {
+    removals.push(removalOf(c, isEnabled(c), placed.filter((x) => x !== c)));
+    // Per-road parts of a height-plane rule, after the combined entry.
+    for (const part of c.roadParts?.values() ?? []) {
+      // Unique = what dropping only this road's planes would give back. Needs the combined rule placed.
+      let without: Constraint[] | null = null;
+      if (!c.unknownReason) {
+        const rest: Constraint = { ...c, planes: c.planes.filter((pl) => !part.planes.includes(pl)), roadParts: undefined };
+        without = placed.map((x) => (x === c ? rest : x));
+      }
+      removals.push(removalOf(part, isEnabled(c), without, { roadId: part.roadId!, partOf: c.key }));
+    }
+  }
 
   if (prismTop === null) notes.push('No placeable cap and the placed constraints never close the envelope: prism volumes are null.');
   else if (!topOf(placed.filter((c) => c.cap === null)))

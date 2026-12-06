@@ -135,6 +135,10 @@ The reference is Shapely `LineString.buffer(d, quad_segs=1024)` unions, and a fl
   - `volumeRemovedUnique_m3`: envelope(all placed but this) − envelope(all placed). This is what switching it off would gain.
   - `removedBands`: what the constraint alone removes, banded, with identical adjacent cuts merged.
   - Removals ignore `enabled`, which affects only the drawn `bands`.
+  - **Per-road parts.** Each height-plane rule's combined entry (`heightPlane:<ruleId>`) is followed by one entry per road, keyed `heightPlane:<ruleId>:<roadId>`, with `roadId`, `partOf` and that road's own `conditionalOnPublic`, `notes` and `unknownReason`.
+    - A part's alone volume and removed bands are its road's planes only.
+    - Its unique volume is what dropping only that road's planes would give back. It is null if the combined rule is not placed, because there is then no all-placed baseline.
+    - Toggling stays on the combined key; a part's `enabled` mirrors it. (Requested by the director, 2026-12-06, so the map can dash a conditional lane's pieces.)
 - **Speed.** Zones are cached by their per-edge distance vector. The envelope tests take about 30 ms once warm. Timing is reported only with `PERF=1`, never asserted.
 - **Evidence.** The scenario `env-01` matches the band areas against Shapely (`reference/shapely/compare.py`, `envelope` section). Tests also cover the safeguards: an unknown crown is not placed; `stricter` ≤ either reading; enabled vs removals; v2 `widthUsed_m` precedence, `nearLineOffset_m`, `lowerBy_m` and `conditionalOnPublic`.
 
