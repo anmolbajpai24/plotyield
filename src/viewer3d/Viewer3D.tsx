@@ -229,8 +229,11 @@ export default function Viewer3D() {
             <ModeSwitch testIdPrefix="x-mode" className="x-mode" />
             <nav className="x-views" aria-label="Camera view">{views}</nav>
           </header>
-          {model.plot && generation === 'updating' && <div className="x-glass x-badge" data-testid="v3d-updating">Updating designs…</div>}
-          {model.plot && generation === 'error' && <div className="x-glass x-badge x-badge--warn">Designs could not be updated for this plot; showing the plot and envelope only.</div>}
+          <div className="x-warnings" role="status">
+            {model.plot && generation === 'updating' && <div className="x-glass x-badge" data-testid="v3d-updating">Updating designs…</div>}
+            {model.plot && generation === 'error' && <div className="x-glass x-badge x-badge--warn">Designs could not be updated for this plot; showing the plot and envelope only.</div>}
+            {model.plot && model.disabledRuleIds.length > 0 && <div className="x-glass x-badge x-badge--warn" data-testid="v3d-envelope-warning">Relaxed envelope — {model.disabledRuleIds.join(', ')} excluded. Not the all-rules allowed envelope.</div>}
+          </div>
 
           <aside className="x-glass x-card" aria-label="Design">
             {model.designs.length ? (
@@ -280,7 +283,7 @@ export default function Viewer3D() {
                   {DATE_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </select>
               </label>
-              <label><input type="checkbox" checked={showEnvelope} onChange={(e) => setShowEnvelope(e.target.checked)} data-testid="v3d-envelope" /> Allowed envelope</label>
+              <label><input type="checkbox" checked={showEnvelope} onChange={(e) => setShowEnvelope(e.target.checked)} data-testid="v3d-envelope" /> {model.disabledRuleIds.length ? 'Relaxed envelope' : 'Allowed envelope'}</label>
               <label><input type="checkbox" checked={showContext} onChange={(e) => setShowContext(e.target.checked)} data-testid="v3d-context" /> Neighbours and roads</label>
               <p data-testid="v3d-status">
                 {contextState === 'loading' && 'Loading neighbours and roads… '}

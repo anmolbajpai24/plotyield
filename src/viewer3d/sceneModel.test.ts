@@ -14,6 +14,17 @@ const concepts = generateConcepts(site, rules as never);
 const input = { frame: site.frame, plot: site.plot, roads: site.roads, envelope: null, designs: concepts.designs.map(asSource), selectedDesignId: null };
 
 describe('buildSceneModel', () => {
+  it('names disabled geometry rules without treating display-only opening toggles as relaxed geometry', () => {
+    const envelope = { status: 'Unknown', slices: [], constraints: [
+      { kind: 'setback', ruleId: 'R8', visible: false },
+      { kind: 'heightPlane', ruleId: 'R11', visible: true },
+      { kind: 'setback', ruleId: 'R8', visible: false, partOf: 'setback:R8' },
+      { kind: 'opening', ruleId: 'R13', visible: false },
+    ] } as unknown as EnvelopeView;
+    const m = buildSceneModel({ ...input, envelope });
+    expect(m.disabledRuleIds).toEqual(['R8']);
+    expect(m.envelope?.status).toBe('Unknown');
+  });
   it('passes at least two distinct designs through with every above-ground plate', () => {
     const m = buildSceneModel(input);
     expect(m.designs.length).toBeGreaterThanOrEqual(2);

@@ -66,6 +66,7 @@ export interface SceneModel {
   radius: number;
   /** Identity of the site: changes when a different plot is loaded, not when a corner moves a little. */
   siteKey: string;
+  disabledRuleIds: string[];
 }
 
 export type DesignSource = Pick<DesignView, 'id' | 'label' | 'overall' | 'counts' | 'metrics' | 'design'>;
@@ -225,5 +226,6 @@ export function buildSceneModel(input: SceneInput): SceneModel {
     centre,
     radius,
     siteKey,
+    disabledRuleIds: [...new Set((env?.constraints ?? []).filter((c) => !c.visible && c.kind !== 'opening' && !c.partOf).map((c) => c.ruleId))],
   };
 }

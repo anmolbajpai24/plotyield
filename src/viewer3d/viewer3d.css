@@ -35,6 +35,11 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
 
 .x-badge { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; font-size: 12px; max-width: calc(100vw - 28px); text-align: center; }
 .x-badge--warn { background: rgba(255, 244, 222, 0.92); color: #7a4b00; }
+.x-warnings { position: absolute; top: 76px; left: 14px; right: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.x-warnings .x-badge { position: static; transform: none; max-width: min(680px, 100%); box-sizing: border-box; }
+@media (max-width: 980px) { .x-warnings { top: 120px; } }
+@media (max-width: 560px) { .x-warnings { top: 164px; } }
+@media (max-height: 520px) { .x-warnings { top: 60px; } }
 
 .x-card { position: absolute; left: 14px; bottom: 14px; width: min(400px, calc(100vw - 28px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .x-chips { display: flex; flex-wrap: wrap; gap: 6px; }
