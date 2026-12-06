@@ -1,5 +1,5 @@
 import type { EnvelopeSpec, InputCase, InterpretationSelection, SiteInput } from '../contracts/engine';
-import { computeEnvelope, type EnvelopeInput, type EnvelopeResult, type XY } from '../engine/geom';
+import { computeEnvelope, type EnvelopeInput, type EnvelopeRemoval, type EnvelopeResult, type XY } from '../engine/geom';
 import { rules } from '../engine';
 import { crownAt, roadWidthAt } from '../engine/rules/model';
 import type { EnvelopeConstraint, EnvelopeLayers, EnvelopeView } from './envelopeView';
@@ -55,25 +55,43 @@ export function withGeometry(
   selection: InterpretationSelection,
   layers: EnvelopeLayers,
 ): EnvelopeView {
-  const keys = view.constraints.filter((c) => c.hasGeometry).map((c) => c.id);
+  const keys = view.constraints.filter((c) => c.hasGeometry && !c.partOf).map((c) => c.id);
   const input = envelopeInput(site, spec, selection);
   const hidden = new Set(Object.entries(layers).filter(([, v]) => v === false).map(([k]) => k));
   if (hidden.size > 0) input.enabled = new Set(keys.filter((k) => !hidden.has(k)));
   const r = computeMemo(input);
   if (!r.ok) return { ...view, notes: [...view.notes, `Envelope geometry could not be computed: ${r.error.message}`] };
 
-  const constraints: EnvelopeConstraint[] = view.constraints.map((c) => {
+  const measured = (rm: EnvelopeRemoval) => ({
+    removedFootprint_m2: rm.footprintRemovedAtGrade_m2,
+    removedAlone_m3: rm.volumeRemovedAlone_m3,
+    removedUnique_m3: rm.volumeRemovedUnique_m3,
+    removedNote: rm.unknownReason ? `Not placed: ${rm.unknownReason}` : null,
+    unknownReason: rm.unknownReason ?? null,
+    removed: rm.removedBands.map((b) => ({ bottom_m: b.base_m, top_m: b.top_m, pieces: b.pieces.map((ring) => ring.map(([x, y]) => [x, y] as [number, number])) })),
+  });
+  const constraints: EnvelopeConstraint[] = view.constraints.flatMap((c) => {
     const rm = r.removals.find((x) => x.key === c.id);
-    if (!rm) return c;
-    return {
-      ...c,
-      removedFootprint_m2: rm.footprintRemovedAtGrade_m2,
-      removedAlone_m3: rm.volumeRemovedAlone_m3,
-      removedUnique_m3: rm.volumeRemovedUnique_m3,
-      removedNote: rm.unknownReason ? `Not placed: ${rm.unknownReason}` : null,
-      unknownReason: rm.unknownReason ?? null,
-      removed: rm.removedBands.map((b) => ({ bottom_m: b.base_m, top_m: b.top_m, pieces: b.pieces.map((ring) => ring.map(([x, y]) => [x, y] as [number, number])) })),
-    };
+    if (!rm) return [c];
+    const combined: EnvelopeConstraint = { ...c, ...measured(rm) };
+    // Geometry's per-road parts of this rule follow it, mirroring its visibility.
+    const parts = r.removals.filter((x) => x.partOf === c.id && x.roadId !== undefined).map((x): EnvelopeConstraint => {
+      const road = site.roads.find((rd) => rd.id === x.roadId);
+      const name = road?.name ?? x.roadId!;
+      return {
+        ...c,
+        ...measured(x),
+        id: x.key,
+        label: `${c.ruleId} · ${name}`,
+        detail: x.conditionalOnPublic ? `Plane from ${name}; applies only if ${name} is a public road` : `Plane from ${name}`,
+        visible: c.visible,
+        partOf: c.id,
+        roadId: x.roadId,
+        conditionalOnPublic: x.conditionalOnPublic ?? false,
+        notes: x.notes ?? [],
+      };
+    });
+    return [combined, ...parts];
   });
   return {
     ...view,

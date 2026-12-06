@@ -25,6 +25,23 @@ function Removed({ c }: { c: EnvelopeConstraint }) {
   );
 }
 
+/** Per-road pieces of a combined road height plane: listed under it, with no switch of their own. */
+function RoadParts({ parts, onHover }: { parts: EnvelopeConstraint[]; onHover: (id: string | null) => void }) {
+  if (parts.length === 0) return null;
+  return (
+    <ul className="env__parts" data-testid="env-parts">
+      {parts.map((p) => (
+        <li key={p.id} data-testid={`env-${p.id}`} onMouseEnter={() => onHover(p.id)} onMouseLeave={() => onHover(null)}>
+          <strong>{p.label.replace(`${p.ruleId} · `, '')}</strong>
+          {p.conditionalOnPublic && <span className="env__tag"> applies only if this road is public</span>}
+          <Removed c={p} />
+          {(p.notes ?? []).map((n) => <p key={n} className="muted">{n}</p>)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * The constraints that shape the allowed envelope, each with a show/hide toggle and what it
  * removes. Hiding a constraint only changes the picture: rule statuses never depend on it.
@@ -59,7 +76,7 @@ export function EnvelopePanel() {
             same. Overlapping rules remove some of the same space, so the amounts don't add up to the total.
           </p>
           <ul className="env__list">
-            {envelope.constraints.map((c) => (
+            {envelope.constraints.filter((c) => !c.partOf).map((c) => (
               <li
                 key={c.id}
                 className={`env__item${c.visible ? '' : ' env__item--off'}`}
@@ -84,6 +101,7 @@ export function EnvelopePanel() {
                   </div>
                   <p className="env__detail">{c.detail}</p>
                   <Removed c={c} />
+                  <RoadParts parts={envelope.constraints.filter((p) => p.partOf === c.id)} onHover={setHighlighted} />
                 </div>
               </li>
             ))}

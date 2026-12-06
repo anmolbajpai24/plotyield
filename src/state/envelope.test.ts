@@ -46,7 +46,7 @@ describe('envelope panel state', () => {
     const env = s().result.envelope;
     expect(env).not.toBeNull();
     expect(env!.constraints.map((c) => c.id)).toEqual(expect.arrayContaining(['setback:R10', 'heightPlane:R11', 'fireRing:R14']));
-    for (const c of env!.constraints) expect(c.id).toBe(`${c.kind}:${c.ruleId}`);
+    for (const c of env!.constraints.filter((c) => !c.partOf)) expect(c.id).toBe(`${c.kind}:${c.ruleId}`);
   });
 
   it('hiding a constraint changes only its visibility, never any rule status', () => {
@@ -124,5 +124,27 @@ describe('envelope labels', () => {
       {},
     );
     expect(items[0]!.detail).toMatch(/applies only if Soi Test is a public road/);
+  });
+});
+
+describe('per-road height-plane parts', () => {
+  beforeEach(() => s().resetSite());
+
+  it('lists one part per road after the combined entry; parts mirror its visibility and have no switch', () => {
+    completeSite();
+    const lane: RoadFrontage = { ...road, id: 'lane', name: 'Soi Lane', plotEdgeIndices: [2], publicStatus: 'unknown' };
+    s().setRoads([road, lane]);
+    const cs = s().result.envelope!.constraints;
+    const combined = cs.find((c) => c.id === 'heightPlane:R11')!;
+    const parts = cs.filter((c) => c.partOf === 'heightPlane:R11');
+    expect(parts.map((p) => p.id).sort()).toEqual(['heightPlane:R11:lane', 'heightPlane:R11:r1']);
+    expect(parts.find((p) => p.roadId === 'lane')!.conditionalOnPublic).toBe(true);
+    expect(parts.find((p) => p.roadId === 'r1')!.conditionalOnPublic).toBe(false);
+    for (const p of parts) expect(p.removed).not.toBeNull();
+    // Hiding the combined entry hides its parts; hiding a part key does not feed back into geometry.
+    s().setEnvelopeLayerVisible('heightPlane:R11', false);
+    const after = s().result.envelope!.constraints;
+    expect(after.filter((c) => c.partOf).every((p) => p.visible === false)).toBe(true);
+    expect(after.find((c) => c.id === combined.id)!.visible).toBe(false);
   });
 });

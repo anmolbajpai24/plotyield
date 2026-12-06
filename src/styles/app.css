@@ -143,3 +143,4 @@ fieldset { min-width: 0; }
 .designs__divider th { background: var(--bg); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .section__svg { width: 100%; height: auto; max-height: 340px; background: #fbfaf8; border: 1px solid var(--line); border-radius: 6px; }
+.env__parts{margin:6px 0 0;padding-left:16px;font-size:12px}.env__parts li{margin:4px 0}.env__tag{color:#a15c00;font-weight:600}

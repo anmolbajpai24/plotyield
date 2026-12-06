@@ -31,6 +31,16 @@ export interface EnvelopeConstraint {
   unknownReason: string | null;
   /** Geometry has the constraint in its output (false for 'opening', which needs a design). */
   hasGeometry: boolean;
+  /**
+   * Per-road part of a combined height-plane constraint: id `heightPlane:<ruleId>:<roadId>`, `partOf` is the
+   * combined id. Parts have no switch of their own; `visible` mirrors the combined entry.
+   */
+  partOf?: string;
+  roadId?: string;
+  /** The part's plane applies only if its road is public (the road's public status is unknown). */
+  conditionalOnPublic?: boolean;
+  /** Placement notes from geometry for this part. */
+  notes?: string[];
 }
 
 /** Horizontal slice of the allowed envelope, for stacked extrusion on the map. */
