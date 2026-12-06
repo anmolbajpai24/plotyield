@@ -10,6 +10,11 @@ Junction curve starts:
      Points within MERGE_M of a kerb corner of the same junction are dropped (kerb is better).
 Bridge-ramp feet: OSM highway ways with bridge=* or layer>=1 near the plot, excluding
   footways/steps and private driveways; none found near A -> empty list with evidence.
+Meeting ways (bylaw cl. 5(28): a junction is where ways each >= 6 m wide and >= 200 m long meet):
+  every point's provenance note ends with "MEETING WAYS: ..." giving each way's ROW and length.
+  Length = all ROAD_BMA records with that ROAD_NAME (whole register, not just near the plot).
+  Kerb corners name their side road as the nearest non-fronting ROAD_BMA centreline within
+  KERB_ROAD_M; a BMA kerb-type-2 corner is the OSM service lane (no BMA record).
 Writes data/sites/raw/traffic_A.json (lng/lat; the app converts to the site frame).
 """
 import json, math, urllib.parse, urllib.request
@@ -24,6 +29,8 @@ KERB_RADIUS_M = 6.0  # typical urban kerb radius; BMA lines carry none. Disclose
 SEARCH_M = 120
 MERGE_M = 8  # only the same corner; an opposite-side junction (e.g. Soi 36 across Sukhumvit) is kept
 FRONTING = ["ถนนสุขุมวิท", "สุขุมวิท 53 (ไปดีมาดี)"]
+KERB_ROAD_M = 25
+LANE_OSM = "https://api.openstreetmap.org/api/0.6/way/607897971/full.json"
 
 
 def get(url):
@@ -85,6 +92,59 @@ def main():
                 roads.append({"layer": layer, "oid": f["attributes"]["OBJECTID"], "name": f["attributes"]["ROAD_NAME"],
                               "row": f["attributes"]["ROAD_WIDTH"], "path": [xy(p) for p in path]})
     front = [r for r in roads if r["name"] in FRONTING]
+
+    def geod_len(path_ll):
+        t = 0.0
+        for a, b in zip(path_ll, path_ll[1:]):
+            mx = 111320 * math.cos(math.radians((a[1] + b[1]) / 2))
+            t += math.hypot((b[0] - a[0]) * mx, (b[1] - a[1]) * 110574)
+        return t
+
+    lengths, rows = {}, {}
+
+    def road_info(name):
+        if name not in lengths:
+            tot, rws = 0.0, set()
+            for layer in (0, 1, 2):
+                q = urllib.parse.urlencode({"where": f"ROAD_NAME='{name}'", "outSR": 4326, "outFields": "ROAD_WIDTH",
+                                            "returnGeometry": "true", "f": "json"})
+                for f in get(f"{ROAD}/{layer}/query?{q}").get("features", []):
+                    rws.add(f["attributes"]["ROAD_WIDTH"])
+                    tot += sum(geod_len(pth) for pth in f["geometry"]["paths"])
+            lengths[name], rows[name] = tot, sorted(x for x in rws if x is not None)
+        return lengths[name], rows[name]
+
+    def way_text(name):
+        L, R = road_info(name)
+        row = "ROW " + ("/".join(f"{x:g}" for x in R) + " m" if R else "not recorded")
+        return f"{name}: {row}, register length {L:.0f} m"
+
+    lane = get(LANE_OSM)
+    lane_nodes = {e["id"]: (e["lon"], e["lat"]) for e in lane["elements"] if e["type"] == "node"}
+    lane_way = [e for e in lane["elements"] if e["type"] == "way"][0]
+    lane_len = geod_len([lane_nodes[n] for n in lane_way["nodes"]])
+    LANE_TEXT = f"service lane OSM way/607897971: width unknown (no BMA record), OSM length {lane_len:.0f} m"
+
+    def two_nearest(pt):
+        """The two nearest distinct named ROAD_BMA ways within KERB_ROAD_M of a kerb corner."""
+        best = {}
+        for r in roads:
+            d = min(seg_d(pt, r["path"][k], r["path"][k + 1])[0] for k in range(len(r["path"]) - 1))
+            if d <= KERB_ROAD_M and (r["name"] not in best or d < best[r["name"]]):
+                best[r["name"]] = d
+        return [n for n, _ in sorted(best.items(), key=lambda t: t[1])[:2]]
+
+    def nearest_front(pt):
+        return min(front, key=lambda r: min(seg_d(pt, r["path"][k], r["path"][k + 1])[0] for k in range(len(r["path"]) - 1)))
+
+    def meeting(pt, names, is_lane):
+        tail = "(bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
+        if is_lane:
+            return f" MEETING WAYS: {LANE_TEXT}; {way_text(nearest_front(pt)['name'])} {tail}"
+        if len(names) < 2:
+            return f" MEETING WAYS: not identified (BMA centrelines within {KERB_ROAD_M} m: {', '.join(names) or 'none'}) {tail}"
+        return f" MEETING WAYS: {way_text(names[0])}; {way_text(names[1])} {tail}"
+
     junctions = []
     for r in roads:
         if r["name"] in FRONTING:
@@ -111,7 +171,8 @@ def main():
                                      # status is unknown, so this is not asserted as a public junction (prefix read by rules).
                                      "note": (f"PUBLIC STATUS UNKNOWN: mouth of the service lane (OSM way/607897971, BMA kerb type 2); "
                                               if str(ltype.get(c['oid'])) == "2" else "")
-                                             + f"{dist_to_plot(c['xy']):.1f} m from the plot boundary"}})
+                                             + f"{dist_to_plot(c['xy']):.1f} m from the plot boundary."
+                                             + meeting(c["xy"], two_nearest(c["xy"]), str(ltype.get(c['oid'])) == "2")}})
     for j in jun:
         if any(math.dist(j["xy"], c["xy"]) < MERGE_M for c in uniq):
             continue
@@ -120,7 +181,7 @@ def main():
                       "tolerance": {"kind": "absolute", "value": round(tol, 1), "unit": "m", "basis": "capture-method",
                                     "note": f"Centreline junction of {j['side']['name']} (ROW {str(j['side']['row']) + ' m' if j['side']['row'] else 'not recorded; 10 m assumed for this tolerance'}) with {j['front']['name']}; curve start within half the side-road ROW plus one kerb radius ({KERB_RADIUS_M} m assumed)"},
                       "provenance": {"source": "bma-gis", "ref": f"{ROAD} layer {j['side']['layer']} OBJECTID {j['side']['oid']} × {j['front']['oid']}",
-                                     "licence": "licence not stated by BMA (risk R-1)", "note": f"{dist_to_plot(j['xy']):.1f} m from the plot boundary"}})
+                                     "licence": "licence not stated by BMA (risk R-1)", "note": f"{dist_to_plot(j['xy']):.1f} m from the plot boundary." + meeting(j["xy"], [j["side"]["name"], j["front"]["name"]], False)}})
     out = {
         "state": "present",
         "junctionCurveStarts": feats,
@@ -132,7 +193,7 @@ def main():
     }
     (RAW / "traffic_A.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     for f in feats:
-        print(f["id"], round(f["tolerance"]["value"], 1), f["provenance"]["note"], "|", f["tolerance"]["note"][:90])
+        print(f["id"], round(f["tolerance"]["value"], 1), f["provenance"]["note"])
 
 
 if __name__ == "__main__":

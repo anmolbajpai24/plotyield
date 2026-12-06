@@ -91,7 +91,8 @@ export async function fetchOverlays(ring: LngLatPair[], signal?: AbortSignal): P
     ? {
         state: 'present',
         value: {
-          name: hits.map((a) => `BMA bylaw ${String(a.BD_CODE)} ${String(a.BD_SHORTNAME ?? '').trim()}${a.BD_SITE ? ` (${String(a.BD_SITE)})` : ''}`).join('; '),
+          // Contract holds one name: stable id first ("BMA-<code>"), areas separated by " ; " (rules convention).
+          name: hits.map((a) => `BMA-${String(a.BD_CODE)} ${String(a.BD_SHORTNAME ?? '').trim()}${a.BD_SITE ? ` (${String(a.BD_SITE)})` : ''}`).join(' ; '),
         },
         provenance: controlProv(
           `${hits.map((a) => `${String(a.BD_CODE)}: Royal Gazette ${String(a.BD_DETAIL ?? '?')}${a.BD_URL1 ? ` ${String(a.BD_URL1).trim()}` : ''}`).join(' | ')}. ` +

@@ -18,7 +18,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 300324 meets 290067",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "34.8 m from the plot boundary"
+    "note": "34.8 m from the plot boundary. MEETING WAYS: สุขุมวิท 51 (ซอยช่องลม): ROW 8 m, register length 529 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   },
   {
@@ -38,7 +38,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 302912 meets 290067",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "15.2 m from the plot boundary"
+    "note": "15.2 m from the plot boundary. MEETING WAYS: สุขุมวิท 53 (ไปดีมาดี): ROW 12 m, register length 1116 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   },
   {
@@ -58,7 +58,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 300323 meets 290067",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "38.2 m from the plot boundary"
+    "note": "38.2 m from the plot boundary. MEETING WAYS: สุขุมวิท 51 (ซอยช่องลม): ROW 8 m, register length 529 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   },
   {
@@ -78,7 +78,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 300026 meets 290067",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "PUBLIC STATUS UNKNOWN: mouth of the service lane (OSM way/607897971, BMA kerb type 2); 3.9 m from the plot boundary"
+    "note": "PUBLIC STATUS UNKNOWN: mouth of the service lane (OSM way/607897971, BMA kerb type 2); 3.9 m from the plot boundary. MEETING WAYS: service lane OSM way/607897971: width unknown (no BMA record), OSM length 127 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   },
   {
@@ -98,7 +98,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 301003 meets 290067",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "8.1 m from the plot boundary"
+    "note": "8.1 m from the plot boundary. MEETING WAYS: สุขุมวิท 53 (ไปดีมาดี): ROW 12 m, register length 1116 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   },
   {
@@ -118,7 +118,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/GI_Platform/BMAGI_Basemap/MapServer/4 OBJECTID 300027 meets 290067",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "PUBLIC STATUS UNKNOWN: mouth of the service lane (OSM way/607897971, BMA kerb type 2); 3.5 m from the plot boundary"
+    "note": "PUBLIC STATUS UNKNOWN: mouth of the service lane (OSM way/607897971, BMA kerb type 2); 3.5 m from the plot boundary. MEETING WAYS: service lane OSM way/607897971: width unknown (no BMA record), OSM length 127 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   },
   {
@@ -138,7 +138,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 1 OBJECTID 5655 × 626",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "22.8 m from the plot boundary"
+    "note": "22.8 m from the plot boundary. MEETING WAYS: ซอยสุขุมวิท 36 (นภาศัพท์): ROW not recorded, register length 1318 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   },
   {
@@ -158,7 +158,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 1 OBJECTID 7208 × 626",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "43.6 m from the plot boundary"
+    "note": "43.6 m from the plot boundary. MEETING WAYS: สุขุมวิท 51 (ซอยช่องลม): ROW 8 m, register length 529 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   },
   {
@@ -178,7 +178,7 @@
     "source": "bma-gis",
     "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 1 OBJECTID 5600 × 626",
     "licence": "licence not stated by BMA (risk R-1)",
-    "note": "49.9 m from the plot boundary"
+    "note": "49.9 m from the plot boundary. MEETING WAYS: ซอยสุขุมวิท 34: ROW 9.1 m, register length 880 m; ถนนสุขุมวิท: ROW 30/31 m, register length 38381 m (bylaw cl. 5(28): each >= 6 m wide and >= 200 m long)."
    }
   }
  ],

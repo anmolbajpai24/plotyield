@@ -29,7 +29,7 @@ describe('overlays', () => {
     mockBma({ buildingControl: [{ attributes: bylaw }], railStations: [station], airports: [airport('ท่าอากาศยานสุวรรณภูมิ', 100.7311, 13.6757), airport('ท่าอากาศยานกรุงเทพ(ดอนเมือง)', 100.6018, 13.9151)] });
     const o = await fetchOverlays(ring);
     expect(o.specialControlArea.state).toBe('present');
-    expect(o.specialControlArea.value?.name).toContain('BMA bylaw 7.1');
+    expect(o.specialControlArea.value?.name).toMatch(/^BMA-7\.1 /);
     expect(o.specialControlArea.value?.maxHeight).toBeUndefined(); // not encoded as a height limit
     expect(o.specialControlArea.provenance.note).toContain('00156929.PDF');
     expect(o.transitStationDistance.state).toBe('present');
