@@ -15,6 +15,12 @@ The five existing Herd agents work concurrently under the project's existing per
 - **Rules**, in `src/engine/designs/**`, owns the concept definitions and their parameters: concept A is a tower on a podium toward Sukhumvit, concept B a slab or two towers. That covers unit mix, floor-to-floor, target GFA and the parking-level clear heights passed to the packer. Rules also emits `fireAccess`, `vehicleEntrances` and `units.mix`, and keeps all legal meaning.
 - **Geometry**, in `src/engine/geom/**`, owns the pure massing operations called by rules' generators: inset footprint, stacking plates under the planes and caps, core and fire-route layout. It also owns the parking packer and validator (`src/engine/geom/parking/**`), whose limits are passed in from `rules.json`. Geometry carries no regulatory assumptions.
 
+### External contributor and new paths (Mon 7 Dec 01:15 IST)
+
+- A separate agent (Devin), directed by the user, also contributes through GitHub pull requests from `devin/*` branches, merged into `main` on GitHub. The user approves its changes, including the rules changes in PR #4. Its commits appear under the user's git identity.
+- `src/viewer3d/**` (the Three.js "Explore 3D" viewer, added by PR #4) is owned by **ui**. The other new files sit in the existing owners' paths.
+- **GitHub `main` is the source of truth.** The shared folder fast-forwards to `origin/main`. Pushing to `main` (or merging a PR into it) triggers a **Vercel production build** through the Git integration, so every push to `main` is effectively a production deploy. It must pass the clean-worktree check first.
+
 ### Coordination rules
 
 - Each agent sends its acceptance evidence and blockers to the director, not just “done.”

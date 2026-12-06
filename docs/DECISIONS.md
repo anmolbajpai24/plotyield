@@ -167,6 +167,18 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - **Short-edge fix landed (Sun 20:15):** geometry b2c90c3 (plotBounds) and rules 4d8036a (evaluators). ui 23cd0de shows the bound rows; production deployment gitxel5ge is the first full pass of the guarded deploy script. Results: candidate B generates B and A with 0 Fail (contracted 6,246.8 m², 1 piece). Candidate C gives the note "no height fits the envelope" (a real result). Site A is unchanged.
 - **Edge numbering (director):** data is 0-based (contract edge i = vertex i → i+1). Every human-facing string (rule reasons, notes, map text, UI) is 1-based.
 
+## Upstream merge from Devin PRs (Mon 7 Dec, synced 01:15 IST)
+
+- 73 commits reached `origin/main` (3bc5342, PR #4 merged at 00:05) from `devin/*` branches.
+  - UI: a map-first workspace with Edit plot and Explore 3D modes, the Three.js viewer in `src/viewer3d`, phone layouts, edge-number labels.
+  - Sources: new Gazette and other source PDFs.
+  - Rules: R16 is confirmed against MR61. R19 now reads `restrictsUse` (new `overlayEffects.ts`: BMA-7.1 restricts retail, BMA-7.2 restricts signs). R18/R19 overlay disclosure is relabelled as capture-method. The 1-per-120 m² parking ratio applies only to large and extra-large buildings. Concept B gets compact slab fallbacks.
+  - Docs: `docs/FACT-SHEET.md` and `docs/POLISH.md`.
+- **The user approved these changes, including the rules changes.** The contract is unchanged (v4, a8a6011f…). Rules reviewed the diff: no rules.json value and no interpretation default changed beyond R16's verification status (secondary → confirmed, checked against the MR61 scan).
+- A clean worktree of 3bc5342 gives tsc 0 and vitest 487 passed with 1 failed: `src/viewer3d/sceneModel.test.ts`, which is load-sensitive and passes alone.
+- Production was built by the Vercel Git integration on merge (deployment p0p9ykmwy, 00:22), not by `deploy.mjs`.
+- The FACT-SHEET fuzz figure (seed 20261207, N=40) comes from commit 3bed444, not from geometry's own run. That commit also relaxed the fuzz band-simplicity tolerance to 1e-6 m. Geometry will report counts at both tolerances overnight.
+
 ## G1 closed early, Sun 6 Dec ~17:30 IST (scheduled 20:00)
 
 - **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
