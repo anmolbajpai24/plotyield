@@ -12,6 +12,7 @@
 import type { DesignInput, InterpretationSelection, RulesFile, SiteInput } from "../../contracts/engine";
 import { differencePieces, fitRect, frameFor, intersection, isInside, outsetUniform, union, type Ring, type XY } from "../geom";
 import { generatePodiumTower } from "./podium";
+import { countableStalls } from "./parking";
 import { MARGIN_LOW_M, allowedAt, assemble, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
 
 
@@ -122,60 +123,67 @@ export function planA(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   };
 }
 
-export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 = 1): ConceptPlan | null {
+function* slabPlans(ctx: SiteContext, acc: Access, storeys: number): Generator<ConceptPlan> {
   const roofDeck = storeys * F2F;
   const band = frontBand(ctx, 12 + 8 + 17);
   const full = allowedAt(ctx, acc, roofDeck + 4, MARGIN_LOW_M);
   // Prefer the main road's frontage; when the entrance is too far from it, build beside the ramp.
   const banded = band ? intersection(full, [band], frameFor(ctx.contracted)) : [];
-  let rect = null;
-  // Exhaust the original slabs in BOTH regions before a compact fallback. Otherwise a
-  // small frontage slab can preempt a standard slab that fits the wider rear envelope.
+  // Priority is preserved, but geometry alone must not select the winner: tallest()
+  // tries both basement variants and physical parking before accepting a candidate.
   for (const templates of [[[17, 28, 95], [15, 28, 95], [13, 28, 95]], [[12, 24, 24], [10, 20, 20]]] as const) {
     for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc.rampTop]] as const) {
       if (!region.length) continue;
       for (const [depth, minLength, maxLength] of templates) {
-        rect = fitRect(region, { depth_m: depth, minLength_m: minLength, maxLength_m: maxLength, near, stepM: depth < 13 ? 0.5 : 1 });
-        if (rect) break;
+        if (ctx.expired()) return;
+        const rect = fitRect(region, { depth_m: depth, minLength_m: minLength, maxLength_m: maxLength, near, stepM: depth < 13 ? 0.5 : 1 });
+        if (!rect) continue;
+        const levels: ConceptPlan["levels"] = [];
+        for (let k = 0; k < storeys; k++) levels.push({ use: k === 0 ? "lobby" : "residential", f2f_m: F2F, pieces: [rect.ring] });
+        const core = fitRect([rect.ring], { depth_m: 9, minLength_m: 12, maxLength_m: 12, near: rect.centre, stepM: 1 });
+        yield {
+          id: "concept-B", label: "B · Linear slab along the main road, compact units", levels, roofCore: core?.ring ?? null,
+          saleableShare: 0.76, unitMix: MIX_B, basementLevels: 1,
+          notes: [`Slab ${storeys} storeys; plate ${Math.round(rect.length_m)} × ${Math.round(rect.depth_m)} m, prismatic, long face to the main road.`],
+        };
       }
-      if (rect) break;
     }
-    if (rect) break;
   }
-  if (!rect) return null;
-  const levels: ConceptPlan["levels"] = [];
-  for (let k = 0; k < storeys; k++) levels.push({ use: k === 0 ? "lobby" : "residential", f2f_m: F2F, pieces: [rect.ring] });
-  const core = fitRect([rect.ring], { depth_m: 9, minLength_m: 12, maxLength_m: 12, near: rect.centre, stepM: 1 });
-  return {
-    id: "concept-B", label: "B · Linear slab along the main road, compact units", levels, roofCore: core?.ring ?? null,
-    saleableShare: 0.76, unitMix: MIX_B, basementLevels: lv,
-    notes: [`Slab ${storeys} storeys; plate ${Math.round(rect.length_m)} × ${Math.round(rect.depth_m)} m, prismatic, long face to the main road.`],
-  };
+}
+
+export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 = 1): ConceptPlan | null {
+  const p = slabPlans(ctx, acc, storeys).next().value;
+  return p ? { ...p, basementLevels: lv } : null;
 }
 
 /**
- * The passing configuration with the most floor area. Floor area grows with the storey count while
- * the stalls stay fixed, so the search walks UP from `from` and stops at the first height that fails
- * after one has passed (or whose plan no longer fits). Two basement levels are tried first: if they
- * pass they hold more floor area than one level at the same height.
+ * Largest floor area among the preferred, fully viable presets at each height. Geometry
+ * alone cannot choose a preset: try both basement variants and validated parking before
+ * moving to the next candidate. This bounded search walks UP and stops at the first
+ * height where every candidate fails after a passing one; it is not an exhaustive optimiser.
  */
 function tallest(
   ctx: SiteContext, acc: Access, plan: (n: number, lv: 1 | 2) => ConceptPlan | null, from: number, to: number,
+  candidates?: (n: number) => Iterable<ConceptPlan>,
 ): { built: Built; storeys: number } | null {
   let best: { built: Built; storeys: number } | null = null;
   for (let n = to; n <= from; n++) {
     if (ctx.expired()) break;
     let any = false, fits = false;
-    for (const lv of [2, 1] as const) {
-      const p = plan(n, lv);
-      if (!p) continue;
-      fits = true;
-      let built: Built;
-      try { built = assemble(ctx, acc, p); } catch { continue; }
-      if (!built.needsFire && built.stalls >= built.required) {
-        if (!best || built.gfa > best.built.gfa) best = { built, storeys: n };
-        any = true;
-        break;
+    candidate: for (const candidate of candidates ? candidates(n) : [null]) {
+      for (const lv of [2, 1] as const) {
+        if (ctx.expired()) return best;
+        const p = candidate ? { ...candidate, basementLevels: lv } : plan(n, lv);
+        if (!p) continue;
+        fits = true;
+        let built: Built;
+        try { built = assemble(ctx, acc, p); } catch { continue; }
+        const stalls = countableStalls(built.design.parking);
+        if (!built.needsFire && stalls !== null && stalls >= built.required) {
+          if (!best || built.gfa > best.built.gfa) best = { built, storeys: n };
+          any = true;
+          break candidate;
+        }
       }
     }
     if (best && (!any || !fits)) break;
@@ -240,7 +248,7 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   if (acc) {
     const a = acc;
     stage(0.6);
-    const B = tallest(ctx, a, (n, lv) => planB(ctx, a, n, lv), 30, 3);
+    const B = tallest(ctx, a, (n, lv) => planB(ctx, a, n, lv), 30, 3, (n) => slabPlans(ctx, a, n));
     if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
     check("B");
     stage(1);

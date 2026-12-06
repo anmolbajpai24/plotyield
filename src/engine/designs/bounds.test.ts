@@ -21,6 +21,19 @@ const sel = defaultSelection();
 const BIG = 120000; // generous budget: these tests must not depend on machine load
 
 describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
+  it("tries smaller slabs after a geometrically fitting standard slab fails parking", () => {
+    // Synthetic edit of C: the standard 489 m² plate fits, but its one-basement
+    // layout has only 16 stalls against 21 required. A smaller physical layout fits.
+    const site = { ...C, plot: { outer: C.plot.outer.map(([x, y]) => [x * 1.02, y * 1.05]) } } as SiteInput;
+    const result = generateConcepts(site, rules, undefined, BIG);
+    const b = result.designs.find((d) => d.id === 'concept-B');
+    expect(b).toBeDefined();
+    expect(b!.parking?.validation?.issues).toEqual([]);
+    expect(countableStalls(b!.parking)).toBeGreaterThan(0);
+    const ev = engine.evaluate(site, b!, sel);
+    if ('errors' in ev) throw new Error(JSON.stringify(ev.errors));
+    expect(ev.results.filter((r) => r.status === 'Fail')).toEqual([]);
+  });
   it("a compact frontage slab does not preempt a standard slab in the wider rear of an L-shaped plot", () => {
     const site = { ...rectangleSite,
       plot: { outer: [[0, 0], [34, 0], [34, 45], [75, 45], [75, 100], [0, 100]] },
