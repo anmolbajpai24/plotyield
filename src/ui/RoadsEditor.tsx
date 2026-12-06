@@ -45,6 +45,8 @@ export function roadWarnings(r: RoadFrontage): string[] {
 function RoadCard({ road, index, edgeCount }: { road: RoadFrontage; index: number; edgeCount: number }) {
   const { updateRoad, setRoads, setRoadCrownAboveSiteGrade } = useFeasibility.getState();
   const crown = useFeasibility((s) => s.site.datums.roadCrownAboveSiteGrade[road.id]);
+  const crownRow = useFeasibility((s) => s.result.disclosures.find((d) => d.id === `datum:roadCrown:${road.id}`));
+  const crownAssumed = crownRow?.source.startsWith('Assumed') ?? false;
   const name = road.name ?? road.id;
   const tid = (k: string) => `road-${index}-${k}`;
   const warnings = roadWarnings(road);
@@ -130,8 +132,14 @@ function RoadCard({ road, index, edgeCount }: { road: RoadFrontage; index: numbe
           data-testid={tid('crown')}
           type="number" step={0.05}
           value={crown?.value ?? ''}
+          placeholder={crownAssumed ? 'assumed 0 (site grade)' : undefined}
           onChange={(e) => setRoadCrownAboveSiteGrade(road.id, userMeasured(num(e.target.value), 0.05, 'Entered by user'))}
         />
+        {crownAssumed && (
+          <span className="hint" data-testid={tid('crown-assumed')}>
+            Assumed (rules default), not surveyed: site grade {crownRow!.tolerance}. Enter a measured crown to override it for this road.
+          </span>
+        )}
       </label>
     </li>
   );

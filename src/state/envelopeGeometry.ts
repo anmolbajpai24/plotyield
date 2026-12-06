@@ -1,6 +1,7 @@
 import type { EnvelopeSpec, InputCase, InterpretationSelection, SiteInput } from '../contracts/engine';
 import { computeEnvelope, type EnvelopeInput, type EnvelopeResult, type XY } from '../engine/geom';
-import { crownAt, roadWidthAt } from '../engine/rules/model';
+import { rules } from '../engine';
+import { assumedCrownTol, crownAt, roadWidthAt } from '../engine/rules/model';
 import type { EnvelopeConstraint, EnvelopeLayers, EnvelopeView } from './envelopeView';
 
 const NOMINAL: InputCase = { id: 'nominal', perturbations: {} };
@@ -25,7 +26,7 @@ export function envelopeInput(site: SiteInput, spec: EnvelopeSpec, selection: In
         id: rd.id,
         edgeIndices: rd.plotEdgeIndices,
         width_m: widths.some((w) => w === null) ? null : Math.min(...(widths as number[])),
-        crownAboveSiteGrade_m: crownAt(site, rd.id, NOMINAL),
+        crownAboveSiteGrade_m: crownAt(site, rd.id, NOMINAL, assumedCrownTol(rules)),
       };
     }),
     siteGradeAboveMSL_m: site.datums.siteGradeAboveMSL.value,

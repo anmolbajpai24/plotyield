@@ -1,6 +1,7 @@
 import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type DesignEvaluation, type DesignInput, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type Height, type LegalProvenance, type Measured, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
 import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
+import { assumedCrownTol, crownAt } from '../engine/rules/model';
 import { formatInputSource, formatMeasured, formatNumber, formatTolerance, toChecklistRow } from './format';
 import { withGeometry } from './envelopeGeometry';
 import { countStatuses, designMetrics, type DesignView } from './designsView';
@@ -154,6 +155,22 @@ function overlayValue(key: OverlayKey, o: Overlay<unknown> | undefined): { value
   };
 }
 
+/**
+ * Road crown row. A measured crown (the road editor's per-road override) wins; otherwise, when rules'
+ * default applies to this road (crownAt resolves it), it is shown as assumed, never as surveyed.
+ */
+export function crownDisclosure(site: Pick<SiteInput, 'datums' | 'roads'>, roadId: string, name: string, tol: number | null): InputDisclosure {
+  const crown = site.datums.roadCrownAboveSiteGrade[roadId];
+  const base = { id: `datum:roadCrown:${roadId}`, label: `Road crown above site grade, ${name}` };
+  if (crown && crown.value !== null) {
+    return { ...base, value: formatMeasured(crown), source: formatInputSource(crown.provenance), tolerance: formatTolerance(crown.tolerance) };
+  }
+  if (tol !== null && crownAt(site as SiteInput, roadId, { id: 'nominal', perturbations: {} }, tol) !== null) {
+    return { ...base, value: 'Assumed at site grade (0.00 m)', source: 'Assumed (rules default), not surveyed', tolerance: `±${formatNumber(tol, 'm')} (assumed)` };
+  }
+  return { ...base, value: 'Not known', source: 'Not measured', tolerance: 'n/a' };
+}
+
 function zoneValue(z: NonNullable<SiteDraft['zone']>): string {
   if (z.code === null) return 'Outside Y.10';
   const whole = z.wholePlotInZone === null ? 'whole-plot containment not checked' : z.wholePlotInZone ? 'whole plot in zone' : 'plot only partly in zone';
@@ -197,16 +214,7 @@ function disclose(site: SiteDraft, selection: InterpretationSelection): InputDis
       source: formatInputSource(r.continuity.provenance),
       tolerance: formatTolerance(r.continuity.tolerance),
     });
-    const crown = site.datums.roadCrownAboveSiteGrade[r.id];
-    if (crown) {
-      out.push({
-        id: `datum:roadCrown:${r.id}`,
-        label: `Road crown above site grade, ${name}`,
-        value: formatMeasured(crown),
-        source: formatInputSource(crown.provenance),
-        tolerance: formatTolerance(crown.tolerance),
-      });
-    }
+    out.push(crownDisclosure(site, r.id, name, assumedCrownTol(rules)));
   }
   if (site.trafficFeatures) {
     const t = site.trafficFeatures;

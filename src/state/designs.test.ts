@@ -63,3 +63,16 @@ describe('overlays reach the engine', () => {
     expect(toSiteInput(s().site)!.overlays.aviationHeightLimit).toMatchObject({ state: 'absent', provenance: { ref: 'CAAT check' } });
   });
 });
+
+describe('road crown default', () => {
+  it('shows the rules default as assumed, and a measured crown overrides it', async () => {
+    const { crownDisclosure } = await import('./engineAdapter');
+    const base = siteJson as unknown as SiteInput;
+    const id = base.roads[0]!.id;
+    const lane = { ...base, roads: [{ ...base.roads[0]!, publicStatus: 'unknown' as const }], datums: { ...base.datums, roadCrownAboveSiteGrade: {} } };
+    expect(crownDisclosure(lane, id, 'Lane', 0.5)).toMatchObject({ value: 'Assumed at site grade (0.00 m)', source: 'Assumed (rules default), not surveyed', tolerance: '±0.50 m (assumed)' });
+    expect(crownDisclosure(lane, id, 'Lane', null)).toMatchObject({ value: 'Not known' });
+    const measured = { ...lane, datums: { ...lane.datums, roadCrownAboveSiteGrade: { [id]: { value: 0.2, tolerance: { kind: 'absolute' as const, value: 0.05, unit: 'm' as const, basis: 'user-declared' as const }, provenance: { source: 'user' as const, note: 'Entered by user' } } } } };
+    expect(crownDisclosure(measured as never, id, 'Lane', 0.5).source).not.toMatch(/Assumed/);
+  });
+});
