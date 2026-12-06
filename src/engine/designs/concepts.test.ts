@@ -122,13 +122,18 @@ describe("generateConcepts worst cases", () => {
     plot: { outer: Array.from({ length: n }, (_, i) => [100 * Math.cos((2 * Math.PI * i) / n), 100 * Math.sin((2 * Math.PI * i) / n)] as [number, number]) },
     roads: site.roads.map((r, k) => ({ ...r, plotEdgeIndices: [[0, Math.floor(n / 8), Math.floor(n / 2)][k]!] })),
   });
-  it("a plot with thousands of corners returns at once with a stated reason", () => {
+  it("a plot with more corners than the limit returns at once with a stated reason", () => {
     const t0 = performance.now();
-    const r = generateConcepts(circle(2000), rules, undefined, BIG);
+    const r = generateConcepts(circle(5000), rules, undefined, BIG);
     expect(r.designs).toEqual([]);
-    expect(r.notes.join(" ")).toMatch(/2000 corners/);
+    expect(r.notes.join(" ")).toMatch(/5000 corners/);
     if (process.env.PERF === "1") expect(performance.now() - t0).toBeLessThan(500);
   });
+  it("a 2000-corner plot is handled within its budget: designs found so far, and a stated early stop", () => {
+    const r = generateConcepts(circle(2000), rules, undefined, 1500);
+    expect(r.stoppedEarly).toBe(true);
+    expect(r.notes.join(" ")).toMatch(/stopped early/);
+  }, 120000);
   it("notes never print Infinity or NaN", () => {
     for (const s of [site, circle(100)]) expect(generateConcepts(s, rules, undefined, BIG).notes.join(" ")).not.toMatch(/Infinity|NaN/);
   }, 120000);

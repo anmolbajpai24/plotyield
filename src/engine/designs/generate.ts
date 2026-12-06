@@ -188,7 +188,7 @@ export interface Concepts {
 }
 
 /** Most plot corners design generation accepts (envelope sectioning is quadratic in the corner count). */
-export const MAX_DESIGN_VERTICES = 400;
+export const MAX_DESIGN_VERTICES = 2500;
 
 /** Default time budget for one generateConcepts call (ms). Plots with thousands of corners make single steps slow. */
 export const DEFAULT_BUDGET_MS = 2000;
