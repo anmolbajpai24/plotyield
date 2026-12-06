@@ -258,7 +258,87 @@ const rules = [
 const toleranceDefaults = [
   { input: "roads.*.width", tolerance: { kind: "absolute", value: 1.0, unit: "m", basis: "rule-default", note: "BMA ROAD_WIDTH carries no stated accuracy." },
     rationale: "BMA road layer gives right-of-way in whole metres with no accuracy statement. ±1.0 m covers whole-metre rounding plus edge digitising; it is a conservative project default, not a measured accuracy. Approved by the user 2026-12-06 (relayed by director). Where BMA segments disagree, map should widen the tolerance to cover every published value rather than pick one." },
+  { input: "datums.roadCrown.unknownStatusRoad", tolerance: { kind: "absolute", value: 0.5, unit: "m", basis: "rule-default", note: "Assumed, never surveyed: crown of a road of unknown public status taken at site grade." },
+    rationale: "A road whose public status is unknown (e.g. the SKV53 service lane) usually has no crown level on record. It is tested as if public at its most restrictive position; its crown is assumed at site grade ±0.5 m so the height plane can be placed at both bounds. Results relying on it are capped to Conditional by the road's own case pair. Approved by the user 2026-12-06 (relayed by director, logged in docs/DECISIONS.md)." },
 ];
+
+/* ----------------------------------------- Royal Gazette cross-check (2026-12-06) */
+// gm-rules read the Gazette scans in docs/sources/gazette/ (saved by the user; identity checked
+// against each masthead). A citation is marked confirmed only when every clause it names was
+// read there and agrees with the ASA consolidated text. Parallel MR7 / MR41 citations are
+// noted as unchecked. Not confirmed: MR33 cl. 29/1 (added by MR69, not supplied), MR55 cl. 48
+// (2543 text differs in structure from the consolidated text), MR41 cl. 4, NEQA, aviation.
+const GZ = {
+  mr33: "mr33-1992.pdf sha256 69bb04d266e2660c986b4700024399817c599b96ac8ed68ca4a69db3bf5027f2 (vol. 109 pt. 11, 17 Feb 2535)",
+  mr50: "mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)",
+  mr55: "mr55-2000.pdf sha256 714c0b2db79f74ea54f86b6468ce67594cbe7331485423a35595b3545f5e45a7 (vol. 117 pt. 75 Kor, 7 Aug 2543)",
+  mr68: "mr68-2020.pdf sha256 e115e7ad2683fec76189f4f812e5ae7f56031050d28eb460dd107f462f0d7e7d (vol. 137 pt. 98 Kor, 3 Dec 2563)",
+  bylaw: "bkk-bylaw-2001.pdf sha256 b8fcbee692ecc706118e7046e2aa61c6ff5f57cbf06b10b877647b63891c3278 (vol. 118 special pt. 75 Ngor, 3 Aug 2544)",
+};
+const MR55_AMEND = " MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read.";
+const BYLAW_AMEND = " Later amendments to the 2544 bylaw, if any, not read.";
+const CONFIRM = new Map([
+  [`${BYLAW}|cl. 5(23), 5(31); MR33 cl. 2`, `Bylaw Gazette pp. 22–23 (${GZ.bylaw}); MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58 (${GZ.mr50}).`],
+  [`${BYLAW}|cl. 52(1); MR33 cl. 6(1)`, `Bylaw Gazette p. 54; MR33 cl. 6(1) as replaced by MR50 cl. 7, p. 59 (${GZ.mr50}).`],
+  [`${BYLAW}|cl. 50 para 1; MR55 cl. 41 para 1`, `Bylaw Gazette p. 53; MR55 Gazette p. 27 (${GZ.mr55}).` + MR55_AMEND],
+  [`${BYLAW}|cl. 50(1); MR55 cl. 41(1)`, `Bylaw Gazette p. 54; MR55 Gazette p. 28.` + MR55_AMEND],
+  [`${BYLAW}|cl. 50(2); MR55 cl. 41(2)`, `Bylaw Gazette p. 54; MR55 Gazette p. 28.` + MR55_AMEND],
+  [`${BYLAW}|cl. 50(3); MR55 cl. 41(3)`, `Bylaw Gazette p. 54; MR55 Gazette p. 28.` + MR55_AMEND],
+  [`${BYLAW}|cl. 54; MR55 cl. 50(1)`, `Bylaw Gazette p. 56 (≤ 2nd storey or ≤ 9 m: 2 m); MR55 Gazette p. 29.` + MR55_AMEND],
+  [`${BYLAW}|cl. 54; MR55 cl. 50(2)`, `Bylaw Gazette p. 56 (3rd storey up or > 9 m: 3 m); MR55 Gazette p. 29.` + MR55_AMEND],
+  [`${BYLAW}|cl. 55`, `Bylaw Gazette p. 56.`],
+  [`${BYLAW}|cl. 49; MR55 cl. 44`, `Bylaw Gazette p. 53; MR55 Gazette p. 28.` + MR55_AMEND],
+  [`${BYLAW}|cl. 5(101)`, `Bylaw Gazette p. 31.`],
+  [`${BYLAW}|cl. 5(14)`, `Bylaw Gazette p. 21.`],
+  [`${BYLAW}|cl. 83(3), 84(3); MR7 cl. 2(3), 3(1)(ค)`, `Bylaw Gazette pp. 81, 83; parallel MR7 citation not cross-checked.`],
+  [`${BYLAW}|cl. 83(3); MR7 cl. 2(3)`, `Bylaw Gazette p. 81; parallel MR7 citation not cross-checked.`],
+  [`${BYLAW}|cl. 84(16), 85; MR7 cl. 3(1)(ซ)`, `Bylaw Gazette p. 85; parallel MR7 citation not cross-checked.`],
+  [`${BYLAW}|cl. 86; MR41 cl. 2`, `Bylaw Gazette p. 85; parallel MR41 citation not cross-checked.`],
+  [`${BYLAW}|cl. 86(1)`, `Bylaw Gazette p. 85.`], [`${BYLAW}|cl. 86(2)`, `Bylaw Gazette p. 85.`], [`${BYLAW}|cl. 86(3)`, `Bylaw Gazette p. 85.`],
+  [`${BYLAW}|cl. 88(1)`, `Bylaw Gazette p. 86.`], [`${BYLAW}|cl. 88(2)`, `Bylaw Gazette p. 86.`], [`${BYLAW}|cl. 88(3)`, `Bylaw Gazette p. 86.`],
+  [`${BYLAW}|cl. 88 para 1; MR7 cl. 8`, `Bylaw Gazette p. 86; parallel MR7 citation not cross-checked.`],
+  [`${BYLAW}|cl. 99`, `Bylaw Gazette pp. 88–89.`], [`${BYLAW}|cl. 100`, `Bylaw Gazette p. 89.`],
+  [`${BYLAW}|cl. 89; MR7 cl. 8(1)`, `Bylaw Gazette p. 86 ("ทางร่วมทางแยก" defined in cl. 5(28), p. 22: ways ≥ 6 m wide and ≥ 200 m long); parallel MR7 citation not cross-checked.`],
+  [`${BYLAW}|cl. 91; MR7 cl. 8(2)`, `Bylaw Gazette pp. 86–87 (exceptions on p. 87); parallel MR7 citation not cross-checked.`],
+  [`${BYLAW}|cl. 90`, `Bylaw Gazette p. 86.`],
+  [`${BYLAW}|cl. 53`, `Bylaw Gazette p. 56.`], [`${BYLAW}|cl. 52(6)`, `Bylaw Gazette p. 55.`],
+  [`${BYLAW}|cl. 5(4) 'เขตทาง'`, `Bylaw Gazette p. 19.`],
+  [`${BYLAW}|cl. 5(7); MR55 cl. 44 para 2`, `Bylaw Gazette p. 20; MR55 Gazette p. 28.` + MR55_AMEND],
+  [`${BYLAW}|cl. 83(3), 84(3)`, `Bylaw Gazette pp. 81, 83.`],
+  [`${BYLAW}|cl. 5(62), 84(16)`, `Bylaw Gazette pp. 27, 85.`],
+  [`${BYLAW}|cl. 5(62); MR33 cl. 1 'พื้นที่อาคาร'`, `Bylaw Gazette p. 27; MR33 definition as replaced by MR50 cl. 2, Gazette p. 57 (${GZ.mr50}).`],
+  [`${BYLAW}|cl. 5(36); same definition in MR55 cl. 1 and MR33 cl. 1`, `Bylaw Gazette p. 23; MR33 definition as replaced by MR50 cl. 4, p. 58. MR55 cl. 1 definition not read.`],
+  [`${MR55}|cl. 33(1)`, `MR55 Gazette p. 25 (${GZ.mr55}).` + MR55_AMEND],
+  [`${MR55}|cl. 45, 46`, `MR55 Gazette pp. 28–29.` + MR55_AMEND],
+  [`${MR55}|cl. 45, 46; bylaw cl. 49`, `MR55 Gazette pp. 28–29; bylaw Gazette p. 53 (${GZ.bylaw}).` + MR55_AMEND],
+  [`${MR33}|cl. 4`, `MR33 cl. 4 as replaced by MR50 cl. 7, Gazette p. 59 (${GZ.mr50}).`],
+  [`${MR33}|cl. 1 'อาคารสูง'`, `MR33 Gazette p. 6 (${GZ.mr33}).`],
+  [`${MR33}|cl. 1 'อาคารขนาดใหญ่พิเศษ'; bylaw cl. 5(102)`, `MR33 Gazette p. 6 (${GZ.mr33}); bylaw Gazette p. 31.`],
+  [`${MR33}|cl. 2 para 1`, `MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58 (${GZ.mr50}).`],
+  [`${MR33}|cl. 2 para 2`, `MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58.`],
+  [`${MR33}|cl. 2`, `MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58 (> 30,000 m² takes 18 m).`],
+  [`${MR33}|cl. 2 para 3`, `MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58.`],
+  [`${MR33}|cl. 3`, `MR33 cl. 3 as replaced by MR50 cl. 6, Gazette pp. 58–59.`],
+  [`${MR33}|cl. 7`, `MR33 cl. 7 as replaced by MR50 cl. 7, Gazette p. 59.`],
+  [`${MR33}|cl. 8`, `MR33 cl. 8 as replaced by MR50 cl. 7, Gazette p. 59 (3rd level down or ≥ 7.00 m below the road in front).`],
+  [`${MR33}|cl. 3, cl. 4`, `MR33 cl. 3, 4 as replaced by MR50 cl. 6, 7, Gazette pp. 58–59 (silent on basements under the fire road).`],
+]);
+let confirmedCount = 0;
+const used = new Set();
+const confirmProv = (pv) => {
+  if (!pv || pv.verification !== "secondary") return pv;
+  const k = `${pv.instrument}|${pv.clause}`;
+  const ref = CONFIRM.get(k);
+  if (!ref) return pv;
+  used.add(k);
+  confirmedCount++;
+  return { ...pv, verification: "confirmed", verifiedBy: "gm-rules", verifiedOn: "2026-12-06",
+    note: `Royal Gazette cross-check (docs/sources/gazette/): ${ref}${pv.instrument === BYLAW ? BYLAW_AMEND : ""} Value agrees with the ASA consolidated text (${pv.url ?? "n/a"}).` };
+};
+for (const r of rules) for (const prm of Object.values(r.params)) prm.provenance = confirmProv(prm.provenance);
+for (const q of interpretations) q.source = confirmProv(q.source);
+for (const a of areaMeasures) a.source = confirmProv(a.source);
+for (const k of CONFIRM.keys()) if (!used.has(k)) throw new Error(`Gazette confirmation not applied (stale key): ${k}`);
 
 // Rules with an evaluator in src/engine/rules/evaluators.ts.
 for (const r of rules) if (["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26"].includes(r.id)) r.impl = "implemented";
@@ -267,5 +347,6 @@ const file = { contractVersion: 2, zone: "Y.10", evaluatedBuildingTypes: CONDO, 
 writeFileSync(process.argv[2], JSON.stringify(file, null, 2) + "\n");
 const v = {};
 for (const r of rules) for (const x of Object.values(r.params)) v[x.provenance.verification] = (v[x.provenance.verification] ?? 0) + 1;
+console.log(`gazette-confirmed citations: ${confirmedCount}`);
 console.log(`wrote ${rules.length} rules, ${interpretations.length} questions; params by verification:`, v,
   "; any-type rules:", rules.filter((r) => r.buildingTypes.length > 1).map((r) => r.id).join(","));

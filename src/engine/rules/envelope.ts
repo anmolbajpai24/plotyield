@@ -146,8 +146,10 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
     notes.push(`Not evaluated for this type: setback, height and fire-route rules are encoded for ${rf.evaluatedBuildingTypes.join(", ")} only.`);
   }
   // Sources: Pass only if every contributing param is confirmed.
-  const unconfirmed = [r9, r10, r11, r14, r18, r19].some((r) => r && Object.values(r.params).some((p) => p.provenance.verification !== "confirmed"));
-  if (unconfirmed) notes.push("Envelope parameters rest on sources not yet confirmed against the Royal Gazette: best status Conditional.");
+  // Only the parameters the envelope uses (R14: the fire-road width, not the bay sizes).
+  const used = [r9, r10, r11, r18, r19].flatMap((r) => (r ? Object.values(r.params) : [])).concat(r14?.params.roadWidth ? [r14.params.roadWidth] : []);
+  const unconfirmed = used.some((p) => p.provenance.verification !== "confirmed");
+  if (unconfirmed) notes.push("Some envelope parameters rest on sources not yet confirmed (e.g. the aviation / special-area overlay sources): best status Conditional.");
   const status: Status = worst.includes("Unknown") ? "Unknown" : unconfirmed ? "Conditional" : "Pass";
 
   return {

@@ -1,7 +1,7 @@
 {
  "fixture": "golden-lowrise on rect-40x50",
- "rulesJsonSha256AtAuthoring": "8ce07efbe2fda98282e5a5341a67268d17489f23d640b8daa7c5696141df6d7d",
- "statusPolicy": "Statuses expected once each rule's evaluator is implemented (RuleDef.impl != skeleton). Not-applicable rules: Pass when applicability is a design fact; Conditional when it rests on a non-confirmed legal threshold. Updates expected if ASA texts are later accepted as confirmed (Conditional -> Pass for R3, R8-R14, R25).",
+ "rulesJsonSha256AtAuthoring": "51a318bb22151fb962cf44462ab92574c472d72bbc0f2218f0667bcfb3884b2a",
+ "statusPolicy": "Statuses expected once each rule's evaluator is implemented (RuleDef.impl != skeleton). Not-applicable rules: Pass (n/a) when applicability is a design fact or a confirmed legal threshold; Conditional when it rests on a non-confirmed threshold. Royal Gazette cross-check 2026-12-06 confirmed the bylaw, MR33/MR50 and MR55 citations (R8-R14, R25 -> Pass); R3 stays Conditional on its assumed continuity.",
  "overall": "Unknown",
  "inputCases": [
   "plot:-",
@@ -165,7 +165,7 @@
   },
   "R3": {
    "status": "Conditional",
-   "why": "Public road; continuity is assumed; bylaw source secondary."
+   "why": "Public road, but its continuity is an assumed input: Conditional."
   },
   "R4": {
    "status": "Pass",
@@ -184,32 +184,32 @@
    "why": "Permeable 466.5 >= 379.5 (provided basis, plot:-); confirmed; I-permeable-over-basement restriction rests on confirmed cl. 17."
   },
   "R8": {
-   "status": "Conditional",
-   "why": "759 >= 573.3 at plot:-; MR33/bylaw/MR55 are secondary (ASA consolidation)."
+   "status": "Pass",
+   "why": "759 >= 573.3 at plot:-; sources Gazette-confirmed 2026-12-06."
   },
   "R9": {
-   "status": "Conditional",
-   "why": "8 m (7.5 at plot:-) >= 2.0 m for every width 19-21; source secondary."
+   "status": "Pass",
+   "why": "8 m (7.5 at plot:-) >= 2.0 m for every width 19-21; Gazette-confirmed."
   },
   "R10": {
-   "status": "Conditional",
-   "why": "3.5 m >= 3 m at plot:-; source secondary."
+   "status": "Pass",
+   "why": "3.5 m >= 3 m at plot:-; Gazette-confirmed."
   },
   "R11": {
-   "status": "Conditional",
-   "why": "22.4 <= 53.0 at the front face under both datum readings; source secondary."
+   "status": "Pass",
+   "why": "22.4 <= 53.0 at the front face under both datum readings; Gazette-confirmed; crown user-declared."
   },
   "R12": {
-   "status": "Conditional",
-   "why": "Not high-rise (22.4 < 23), large (8,112 > 2,000), not extra-large; source secondary."
+   "status": "Pass",
+   "why": "Not high-rise (22.4 < 23), large (8,112 > 2,000), not extra-large; Gazette-confirmed."
   },
   "R13": {
-   "status": "Conditional",
-   "why": "Not applicable (not high-rise), but applicability rests on the secondary 23 m threshold."
+   "status": "Pass",
+   "why": "Not applicable (not high-rise); the 23 m threshold is Gazette-confirmed, so Pass (n/a)."
   },
   "R14": {
-   "status": "Conditional",
-   "why": "Not applicable (not high-rise), applicability rests on a secondary source."
+   "status": "Pass",
+   "why": "Not applicable (not high-rise); confirmed threshold, so Pass (n/a)."
   },
   "R15": {
    "status": "Unknown",
@@ -252,8 +252,8 @@
    "why": "112 units >= 80 and 8,112 m2 >= 4,000 m2 -> EIA required; best is Conditional."
   },
   "R25": {
-   "status": "Conditional",
-   "why": "Facing line 32 m > 17 m and 8 m <= 20 m from the way; source secondary."
+   "status": "Pass",
+   "why": "Facing line 32 m > 17 m and 8 m <= 20 m from the way; Gazette-confirmed."
   },
   "R26": {
    "status": "Conditional",

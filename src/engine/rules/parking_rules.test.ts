@@ -126,10 +126,10 @@ describe("R23 vehicle entrances", () => {
     expect(rule({ ...site, trafficFeatures: tf([]) }, base, "R23").status).toBe("Unknown");
   });
 
-  it("clear of the junction at the tolerance bound -> all cases Pass (sources cap to Conditional)", () => {
+  it("clear of the junction at the tolerance bound -> all cases Pass; Gazette-confirmed sources and OSM points do not cap", () => {
     const r = rule({ ...site, trafficFeatures: tf([{ at: [30, -10], tol: 2 }]) }, d(5), "R23");
     expect(statuses(r)).toEqual(new Set(["Pass"]));
-    expect(r.status).not.toBe("Pass");
+    expect(r.status).toBe(r.inputsDisclosed.some((i) => i.provenance.source === "assumed") ? "Conditional" : "Pass");
     expect(r.inputsDisclosed.map((i) => i.input)).toContain("site.trafficFeatures.J0");
   });
 

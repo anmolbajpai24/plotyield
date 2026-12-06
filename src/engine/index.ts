@@ -20,7 +20,7 @@ import rulesJson from "./rules/rules.json";
 import { aggregateRule, interpretationKeys, overallStatus, standardInputCases, validateRulesFile } from "./rules/status";
 import { EVALUATORS, R26_COMPONENTS } from "./rules/evaluators";
 import { buildEnvelope } from "./rules/envelope";
-import { expandApproximateInputs, areaOf, bcaFloorArea, footprintRings, openSpace, permeable, planGFA, plotAt, plotErrors } from "./rules/model";
+import { assumedCrownTol, expandApproximateInputs, areaOf, bcaFloorArea, footprintRings, openSpace, permeable, planGFA, plotAt, plotErrors } from "./rules/model";
 import type { AreaMeasureValue, GeometryFailure, InputCase, RuleDef } from "../contracts/engine";
 
 export * from "../contracts/engine";
@@ -80,16 +80,34 @@ function plotDisclosure(site: SiteInput): RuleResult["inputsDisclosed"][number] 
   return { input: "site.plot (area)", value: a.ok ? Math.round(a.area * 100) / 100 : null, unit: "m2", tolerance: site.plotTolerance, provenance: site.plotProvenance };
 }
 
+/** Road widths, continuities and crowns a rule reads as approximate inputs (their provenance can cap a Pass). */
+function roadDisclosures(r: RuleDef, site: SiteInput): RuleResult["inputsDisclosed"] {
+  const out: RuleResult["inputsDisclosed"] = [];
+  for (const rd of site.roads) {
+    if (r.approximateInputs.includes("roads.*.width")) out.push({ input: `roads.${rd.id}.width`, value: rd.width.value, unit: "m", tolerance: rd.width.tolerance, provenance: rd.width.provenance });
+    if (r.approximateInputs.includes("roads.*.continuity")) out.push({ input: `roads.${rd.id}.continuity`, value: rd.continuity.value, unit: "m", tolerance: rd.continuity.tolerance, provenance: rd.continuity.provenance });
+    if (r.approximateInputs.includes("datums.roadCrown")) {
+      const c = site.datums.roadCrownAboveSiteGrade[rd.id];
+      const tol = rd.publicStatus === "unknown" && (!c || c.value === null) ? assumedCrownTol(rules) : null;
+      if (c && c.value !== null) out.push({ input: `datums.roadCrown.${rd.id}`, value: c.value, unit: "m", tolerance: c.tolerance, provenance: c.provenance });
+      else if (tol !== null)
+        out.push({ input: `datums.roadCrown.${rd.id}`, value: 0, unit: "m", tolerance: { kind: "absolute", value: tol, unit: "m", basis: "rule-default", note: "rules.json datums.roadCrown.unknownStatusRoad" }, provenance: { source: "assumed", note: "Crown assumed at site grade (approved project default); never surveyed" } });
+    }
+  }
+  return out;
+}
+
 function implementedResult(r: RuleDef, site: SiteInput, design: DesignInput, selection: InterpretationSelection): RuleResult {
   const keys = interpretationKeys(r, rules.interpretations, selection);
   const cases = standardInputCases(expandApproximateInputs(r.approximateInputs, site));
   const out = EVALUATORS[r.id]!({ site, design, rule: r, rulesFile: rules, keys, cases });
-  const disclosed = [...(r.approximateInputs.includes("plot") ? [plotDisclosure(site)] : []), ...(out.disclosed ?? [])];
+  const disclosed = [...(r.approximateInputs.includes("plot") ? [plotDisclosure(site)] : []), ...roadDisclosures(r, site), ...(out.disclosed ?? [])];
   const assumed = [...disclosed.filter((d) => d.provenance.source === "assumed").map((d) => d.input), ...(out.unverified ?? [])];
-  // A design-fact non-application (no basement, one building) is not capped by legal sources.
+  // Non-application decided by a design fact or a confirmed threshold is not capped by the
+  // rule's own sources or by inputs it would have read (they do not apply).
   const na = out.notApplicable === true && out.cases.every((c) => c.status === "Pass");
   const agg = na
-    ? aggregateRule({ ...r, params: {}, requiresExternalApproval: false }, keys, cases, out.cases, [], assumed)
+    ? aggregateRule({ ...r, params: {}, requiresExternalApproval: false }, keys, cases, out.cases, [], [])
     : aggregateRule(r, keys, cases, out.cases, narrowedQuestionSources(r, selection), assumed);
   return {
     ruleId: r.id,
@@ -102,6 +120,7 @@ function implementedResult(r: RuleDef, site: SiteInput, design: DesignInput, sel
     sources: sourcesOf(r.id),
     inputsDisclosed: disclosed,
     caps: agg.caps,
+    ...(na ? { displayLabel: "Not applicable" } : {}),
   };
 }
 

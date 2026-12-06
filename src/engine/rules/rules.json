@@ -15,6 +15,17 @@
         "note": "BMA ROAD_WIDTH carries no stated accuracy."
       },
       "rationale": "BMA road layer gives right-of-way in whole metres with no accuracy statement. ±1.0 m covers whole-metre rounding plus edge digitising; it is a conservative project default, not a measured accuracy. Approved by the user 2026-12-06 (relayed by director). Where BMA segments disagree, map should widen the tolerance to cover every published value rather than pick one."
+    },
+    {
+      "input": "datums.roadCrown.unknownStatusRoad",
+      "tolerance": {
+        "kind": "absolute",
+        "value": 0.5,
+        "unit": "m",
+        "basis": "rule-default",
+        "note": "Assumed, never surveyed: crown of a road of unknown public status taken at site grade."
+      },
+      "rationale": "A road whose public status is unknown (e.g. the SKV53 service lane) usually has no crown level on record. It is tested as if public at its most restrictive position; its crown is assumed at site grade ±0.5 m so the height plane can be placed at both bounds. Results relying on it are capped to Conditional by the road's own case pair. Approved by the user 2026-12-06 (relayed by director, logged in docs/DECISIONS.md)."
     }
   ],
   "areaMeasures": [
@@ -61,10 +72,10 @@
         "clause": "cl. 5(62); MR33 cl. 1 'พื้นที่อาคาร'",
         "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
         "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 27; MR33 definition as replaced by MR50 cl. 2, Gazette p. 57 (mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)). Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
       },
       "includes": [
         "all floors incl. basements",
@@ -103,10 +114,10 @@
         "clause": "cl. 5(36); same definition in MR55 cl. 1 and MR33 cl. 1",
         "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
         "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 23; MR33 definition as replaced by MR50 cl. 4, p. 58. MR55 cl. 1 definition not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
       },
       "includes": [
         "uncovered ground",
@@ -389,10 +400,10 @@
         "clause": "cl. 5(4) 'เขตทาง'",
         "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
         "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 19. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
       }
     },
     {
@@ -423,10 +434,10 @@
         "clause": "cl. 5(7); MR55 cl. 44 para 2",
         "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
         "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 20; MR55 Gazette p. 28. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
       }
     },
     {
@@ -457,10 +468,10 @@
         "clause": "cl. 49; MR55 cl. 44",
         "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
         "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 53; MR55 Gazette p. 28. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
       }
     },
     {
@@ -491,10 +502,10 @@
         "clause": "cl. 45, 46; bylaw cl. 49",
         "edition": "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)",
         "url": "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): MR55 Gazette pp. 28–29; bylaw Gazette p. 53 (bkk-bylaw-2001.pdf sha256 b8fcbee692ecc706118e7046e2aa61c6ff5f57cbf06b10b877647b63891c3278 (vol. 118 special pt. 75 Ngor, 3 Aug 2544)). MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf)."
       }
     },
     {
@@ -525,10 +536,10 @@
         "clause": "cl. 3, cl. 4",
         "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
         "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download). Default fixed by user-approved project decision."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 3, 4 as replaced by MR50 cl. 6, 7, Gazette pp. 58–59 (silent on basements under the fire road). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
       }
     },
     {
@@ -558,10 +569,10 @@
         "clause": "cl. 83(3), 84(3)",
         "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
         "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 81, 83. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
       }
     },
     {
@@ -591,10 +602,10 @@
         "clause": "cl. 5(62), 84(16)",
         "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
         "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-        "verification": "secondary",
+        "verification": "confirmed",
         "verifiedBy": "gm-rules",
         "verifiedOn": "2026-12-06",
-        "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+        "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 27, 85. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
       }
     },
     {
@@ -725,10 +736,10 @@
             "clause": "cl. 5(23), 5(31); MR33 cl. 2",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 22–23 (bkk-bylaw-2001.pdf sha256 b8fcbee692ecc706118e7046e2aa61c6ff5f57cbf06b10b877647b63891c3278 (vol. 118 special pt. 75 Ngor, 3 Aug 2544)); MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58 (mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)). Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         }
       },
@@ -988,10 +999,10 @@
             "clause": "cl. 52(1); MR33 cl. 6(1)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 54; MR33 cl. 6(1) as replaced by MR50 cl. 7, p. 59 (mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)). Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "minShareOfLargestFloor": {
@@ -1002,10 +1013,10 @@
             "clause": "cl. 33(1)",
             "edition": "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR55 Gazette p. 25 (mr55-2000.pdf sha256 714c0b2db79f74ea54f86b6468ce67594cbe7331485423a35595b3545f5e45a7 (vol. 117 pt. 75 Kor, 7 Aug 2543)). MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf)."
           }
         }
       },
@@ -1046,10 +1057,10 @@
             "clause": "cl. 50 para 1; MR55 cl. 41 para 1",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 53; MR55 Gazette p. 27 (mr55-2000.pdf sha256 714c0b2db79f74ea54f86b6468ce67594cbe7331485423a35595b3545f5e45a7 (vol. 117 pt. 75 Kor, 7 Aug 2543)). MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "under10_fromCentreline": {
@@ -1060,10 +1071,10 @@
             "clause": "cl. 50(1); MR55 cl. 41(1)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 54; MR55 Gazette p. 28. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "from10to20_fractionOfWidth": {
@@ -1074,10 +1085,10 @@
             "clause": "cl. 50(2); MR55 cl. 41(2)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 54; MR55 Gazette p. 28. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "over20_fromRoadLine": {
@@ -1088,10 +1099,10 @@
             "clause": "cl. 50(3); MR55 cl. 41(3)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 54; MR55 Gazette p. 28. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         }
       },
@@ -1132,10 +1143,10 @@
             "clause": "cl. 54; MR55 cl. 50(1)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 56 (≤ 2nd storey or ≤ 9 m: 2 m); MR55 Gazette p. 29. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "openingsHigh": {
@@ -1146,10 +1157,10 @@
             "clause": "cl. 54; MR55 cl. 50(2)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 56 (3rd storey up or > 9 m: 3 m); MR55 Gazette p. 29. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "aroundOver15m": {
@@ -1160,10 +1171,10 @@
             "clause": "cl. 55",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 56. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "highRiseAllParts": {
@@ -1174,10 +1185,10 @@
             "clause": "cl. 4",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 4 as replaced by MR50 cl. 7, Gazette p. 59 (mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         }
       },
@@ -1215,10 +1226,10 @@
             "clause": "cl. 49; MR55 cl. 44",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 53; MR55 Gazette p. 28. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "widerRoadMaxSpan_m": {
@@ -1229,10 +1240,10 @@
             "clause": "cl. 45, 46",
             "edition": "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR55 Gazette pp. 28–29. MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf)."
           }
         }
       },
@@ -1284,10 +1295,10 @@
             "clause": "cl. 1 'อาคารสูง'",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 Gazette p. 6 (mr33-1992.pdf sha256 69bb04d266e2660c986b4700024399817c599b96ac8ed68ca4a69db3bf5027f2 (vol. 109 pt. 11, 17 Feb 2535)). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "large_m2": {
@@ -1298,10 +1309,10 @@
             "clause": "cl. 5(101)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 31. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "largeHeight_m": {
@@ -1312,10 +1323,10 @@
             "clause": "cl. 5(101)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 31. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "largeAtHeight_m2": {
@@ -1326,10 +1337,10 @@
             "clause": "cl. 5(101)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 31. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "extraLarge_m2": {
@@ -1340,10 +1351,10 @@
             "clause": "cl. 1 'อาคารขนาดใหญ่พิเศษ'; bylaw cl. 5(102)",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 Gazette p. 6 (mr33-1992.pdf sha256 69bb04d266e2660c986b4700024399817c599b96ac8ed68ca4a69db3bf5027f2 (vol. 109 pt. 11, 17 Feb 2535)); bylaw Gazette p. 31. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         }
       },
@@ -1381,10 +1392,10 @@
             "clause": "cl. 2 para 1",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58 (mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "minRoadWidthOver30k": {
@@ -1395,10 +1406,10 @@
             "clause": "cl. 2 para 2",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "threshold_m2": {
@@ -1409,10 +1420,10 @@
             "clause": "cl. 2",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58 (> 30,000 m² takes 18 m). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "minFrontage": {
@@ -1423,10 +1434,10 @@
             "clause": "cl. 2",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58 (> 30,000 m² takes 18 m). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "accessStripWidth": {
@@ -1437,10 +1448,10 @@
             "clause": "cl. 2 para 3",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 2 as replaced by MR50 cl. 5, Gazette p. 58. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         }
       },
@@ -1484,10 +1495,10 @@
             "clause": "cl. 3",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 3 as replaced by MR50 cl. 6, Gazette pp. 58–59. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "fireBayW": {
@@ -1700,10 +1711,10 @@
             "clause": "cl. 5(14)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 21. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "minBoundaryDistance": {
@@ -1714,10 +1725,10 @@
             "clause": "cl. 4",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 4 as replaced by MR50 cl. 7, Gazette p. 59 (mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "noHabitation": {
@@ -1727,10 +1738,10 @@
             "clause": "cl. 7",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 7 as replaced by MR50 cl. 7, Gazette p. 59. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "deepTriggerLevels": {
@@ -1741,10 +1752,10 @@
             "clause": "cl. 8",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 8 as replaced by MR50 cl. 7, Gazette p. 59 (3rd level down or ≥ 7.00 m below the road in front). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         },
         "deepTrigger_m": {
@@ -1755,10 +1766,10 @@
             "clause": "cl. 8",
             "edition": "Royal Gazette vol. 109 part 11, 17 Feb 2535; No. 50 vol.114 pt.67 Kor 11 Nov 2540; No. 69 vol.138 pt.38 Kor 4 Jun 2564",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 2eba308ef7a92b745eb2c753ccdfb2ed32b2083f27da027786454cb103c7d47b. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR33 cl. 8 as replaced by MR50 cl. 7, Gazette p. 59 (3rd level down or ≥ 7.00 m below the road in front). Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf)."
           }
         }
       },
@@ -1881,10 +1892,10 @@
             "clause": "cl. 83(3), 84(3); MR7 cl. 2(3), 3(1)(ค)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 81, 83; parallel MR7 citation not cross-checked. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "unitThreshold_m2": {
@@ -1895,10 +1906,10 @@
             "clause": "cl. 83(3); MR7 cl. 2(3)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 81; parallel MR7 citation not cross-checked. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "largeBuildingAreaPerSpace": {
@@ -1909,10 +1920,10 @@
             "clause": "cl. 84(16), 85; MR7 cl. 3(1)(ซ)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 85; parallel MR7 citation not cross-checked. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         }
       },
@@ -1954,10 +1965,10 @@
             "clause": "cl. 86; MR41 cl. 2",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 85; parallel MR41 citation not cross-checked. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "stallL90": {
@@ -1968,10 +1979,10 @@
             "clause": "cl. 86(1)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 85. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "stallL30plus": {
@@ -1982,10 +1993,10 @@
             "clause": "cl. 86(3)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 85. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "stallLparallel": {
@@ -1996,10 +2007,10 @@
             "clause": "cl. 86(2)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 85. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "aisleOver60": {
@@ -2010,10 +2021,10 @@
             "clause": "cl. 88(3)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 86. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "aisle30to60": {
@@ -2024,10 +2035,10 @@
             "clause": "cl. 88(2)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 86. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "aisleUnder30": {
@@ -2038,10 +2049,10 @@
             "clause": "cl. 88(1)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 86. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "drivewayTwoWay": {
@@ -2052,10 +2063,10 @@
             "clause": "cl. 88 para 1; MR7 cl. 8",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 86; parallel MR7 citation not cross-checked. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "drivewayOneWay": {
@@ -2066,10 +2077,10 @@
             "clause": "cl. 88 para 1; MR7 cl. 8",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 86; parallel MR7 citation not cross-checked. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         }
       },
@@ -2101,10 +2112,10 @@
             "clause": "cl. 99",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 88–89. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "maxRunRise": {
@@ -2115,10 +2126,10 @@
             "clause": "cl. 99",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 88–89. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "landingLength": {
@@ -2129,10 +2140,10 @@
             "clause": "cl. 99",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 88–89. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "curvedMinRadius": {
@@ -2143,10 +2154,10 @@
             "clause": "cl. 99",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 88–89. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "curvedMaxSlope": {
@@ -2157,10 +2168,10 @@
             "clause": "cl. 99",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 88–89. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "rampFromEntrance": {
@@ -2171,10 +2182,10 @@
             "clause": "cl. 99",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 88–89. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "maxFloorSlope": {
@@ -2185,10 +2196,10 @@
             "clause": "cl. 100",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 89. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "minClearHeight": {
@@ -2235,10 +2246,10 @@
             "clause": "cl. 89; MR7 cl. 8(1)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 86 (\"ทางร่วมทางแยก\" defined in cl. 5(28), p. 22: ways ≥ 6 m wide and ≥ 200 m long); parallel MR7 citation not cross-checked. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "fromBridgeRamp": {
@@ -2249,10 +2260,10 @@
             "clause": "cl. 91; MR7 cl. 8(2)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette pp. 86–87 (exceptions on p. 87); parallel MR7 citation not cross-checked. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "accessRoadMin": {
@@ -2263,10 +2274,10 @@
             "clause": "cl. 90",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 86. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "accessRoadTrigger": {
@@ -2277,10 +2288,10 @@
             "clause": "cl. 90",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 86. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         }
       },
@@ -2372,10 +2383,10 @@
             "clause": "cl. 53",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 56. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "maxDistanceToWay": {
@@ -2386,10 +2397,10 @@
             "clause": "cl. 53",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 56. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         },
         "frontOpenSpaceOver3Storeys": {
@@ -2400,10 +2411,10 @@
             "clause": "cl. 52(6)",
             "edition": "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544",
             "url": "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Bylaw Gazette p. 55. Later amendments to the 2544 bylaw, if any, not read. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf)."
           }
         }
       },

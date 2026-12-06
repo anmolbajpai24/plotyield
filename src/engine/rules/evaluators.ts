@@ -441,12 +441,22 @@ Object.assign(EVALUATORS, { R9, R10, R11 });
 
 const EPS_M2 = 0.01;
 
+/**
+ * Not high-rise / extra-large. Shown as Pass (n/a) without source caps only when the R12
+ * thresholds that decide it are confirmed; otherwise the caps of those thresholds apply.
+ */
+function notHighRise(ctx: EvalCtx): EvalOut {
+  const r12 = R12def(ctx);
+  const confirmed = ["highRise_m", "extraLarge_m2"].every((k) => r12.params[k]?.provenance.verification === "confirmed");
+  const cases = ctx.cases.flatMap((ic) => ctx.keys.map((k) => ({ interpretationKey: k, inputCase: ic.id, status: "Pass" as Status, reason: `Not applicable: not high-rise (< ${num(r12, "highRise_m")} m) or extra-large (< ${num(r12, "extraLarge_m2")} m²) (R12)` })));
+  return confirmed ? { cases, missingInputs: [], notApplicable: true } : { cases, missingInputs: [], unverified: ["R12 high-rise / extra-large thresholds (source not confirmed)"] };
+}
+
 /* --------------------------------------------------- R13 high-rise access */
 const R13: Evaluator = (ctx) => {
   const cls = classify(ctx.design, R12def(ctx));
   if ("reason" in cls) return { cases: unknownAll(ctx, cls.reason), missingInputs: [] };
-  if (!cls.highRise && !cls.extraLarge)
-    return { cases: ctx.cases.flatMap((ic) => ctx.keys.map((k) => ({ interpretationKey: k, inputCase: ic.id, status: "Pass" as Status, reason: "Not applicable: not high-rise or extra-large (R12)" }))), missingInputs: [] };
+  if (!cls.highRise && !cls.extraLarge) return notHighRise(ctx);
   const [w10, w18, thr, front, strip] = ["minRoadWidth", "minRoadWidthOver30k", "threshold_m2", "minFrontage", "accessStripWidth"].map((k) => num(ctx.rule, k));
   if ([w10, w18, thr, front, strip].some((x) => x === null)) return { cases: unknownAll(ctx, "Access parameters not established"), missingInputs: [] };
   const need = cls.floorArea_m2 > thr! ? w18! : w10!;
@@ -517,8 +527,7 @@ const R13: Evaluator = (ctx) => {
 const R14: Evaluator = (ctx) => {
   const cls = classify(ctx.design, R12def(ctx));
   if ("reason" in cls) return { cases: unknownAll(ctx, cls.reason), missingInputs: [] };
-  if (!cls.highRise && !cls.extraLarge)
-    return { cases: ctx.cases.flatMap((ic) => ctx.keys.map((k) => ({ interpretationKey: k, inputCase: ic.id, status: "Pass" as Status, reason: "Not applicable: not high-rise or extra-large (R12)" }))), missingInputs: [] };
+  if (!cls.highRise && !cls.extraLarge) return notHighRise(ctx);
   const width = num(ctx.rule, "roadWidth");
   if (width === null) return { cases: unknownAll(ctx, "Fire-road width not established"), missingInputs: [] };
   if (ctx.design.fireRoute === null) return { cases: unknownAll(ctx, "Fire-access road not modelled"), missingInputs: ["design.fireRoute"] };
