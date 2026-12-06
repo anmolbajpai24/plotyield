@@ -23,3 +23,16 @@ How to find each document: search ratchakitcha.soc.go.th by volume (เล่ม
 | `mr64-2012.pdf` | Ministerial Regulation No. 64 (B.E. 2555) | vol. 129, part 112 ก, 30 Nov 2555 |
 
 Source of this list: gm-rules, Sun 6 Dec 2026, from the ASA consolidated texts' Gazette references.
+
+## Files received (saved by the user, Sun 6 Dec 03:32–03:43 IST)
+
+| File | Bytes | sha256 |
+|---|---|---|
+| `bkk-bylaw-2001.pdf` | 25,28,938 | `b8fcbee692ecc706118e7046e2aa61c6ff5f57cbf06b10b877647b63891c3278` |
+| `mr33-1992.pdf` | 7,74,254 | `69bb04d266e2660c986b4700024399817c599b96ac8ed68ca4a69db3bf5027f2` |
+| `mr50-1997.pdf` | 4,28,896 | `cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c` |
+| `mr55-2000.pdf` | 7,77,184 | `714c0b2db79f74ea54f86b6468ce67594cbe7331485423a35595b3545f5e45a7` |
+| `mr68-2020.pdf` | 1,09,649 | `e115e7ad2683fec76189f4f812e5ae7f56031050d28eb460dd107f462f0d7e7d` |
+
+The director checked that each file is a PDF (%PDF- header). Rules verifies that each one is the cited Gazette issue (volume, part, date) before relying on it.
+
