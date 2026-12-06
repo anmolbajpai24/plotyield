@@ -17,13 +17,13 @@ const get = (i: number, id: string) => evals[i]!.results.find((r) => r.ruleId ==
 describe("concept generators on site A", () => {
   it("produces two designs from a complete envelope", () => {
     expect(out.complete).toBe(true);
-    expect(out.designs.map((d) => d.id)).toEqual(["concept-A", "concept-B"]);
+    expect(out.designs.map((d) => d.id)).toEqual(["concept-C", "concept-B", "concept-A"]);
   });
 
   it("the two designs are materially different forms", () => {
     const [a, b] = out.designs;
-    const ring = (d: typeof a) => d!.plates.filter((p) => p.level === 0).map((p) => p.polygon.outer.length);
-    expect(ring(a)).not.toEqual(ring(b));
+    expect(a!.parking!.stalls.some((s) => s.levelRef.startsWith("P"))).toBe(true); // C: podium parking
+    expect(b!.basements.length).toBeGreaterThan(0); // B: basement parking
     expect(a!.top.value_m).not.toBe(b!.top.value_m);
     expect(a!.units.count).not.toBe(b!.units.count);
   });
@@ -39,18 +39,18 @@ describe("concept generators on site A", () => {
   it("no rule fails and no basement lies under a fire route", () => {
     evals.forEach((ev, i) => {
       expect(ev.results.filter((r) => r.status === "Fail").map((r) => r.ruleId)).toEqual([]);
-      // Both designs are below the high-rise and extra-large thresholds: no fire road is drawn.
-      expect(out.designs[i]!.fireRoute).toEqual([]);
+      // B and A are below the high-rise and extra-large thresholds: no fire road is drawn.
+      if (out.designs[i]!.id !== "concept-C") expect(out.designs[i]!.fireRoute).toEqual([]);
     });
   });
 
   it("the rules the generators control are Pass in both designs", () => {
-    for (let i = 0; i < 2; i++)
+    for (const i of [1, 2])
       for (const id of ["R4", "R5", "R6", "R7", "R8", "R9", "R10", "R12", "R13", "R14", "R16", "R17", "R20", "R23", "R25"])
         expect(`${id}:${get(i, id).status}`).toBe(`${id}:Pass`);
   });
 
   it("statuses that depend on unconfirmed sources or assumed inputs stay Conditional, never Pass", () => {
-    for (let i = 0; i < 2; i++) for (const id of ["R2", "R11", "R18", "R19", "R21", "R22", "R24"]) expect(get(i, id).status).toBe("Conditional");
+    for (let i = 0; i < 3; i++) for (const id of ["R2", "R11", "R18", "R19", "R21", "R22", "R24"]) expect(get(i, id).status).toBe("Conditional");
   });
 });

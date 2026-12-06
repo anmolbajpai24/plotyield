@@ -11,6 +11,7 @@
  */
 import type { DesignInput, RulesFile, SiteInput } from "../../contracts/engine";
 import { differencePieces, fitRect, frameFor, intersection, isInside, outsetUniform, union, type Ring, type XY } from "../geom";
+import { generatePodiumTower } from "./podium";
 import { MARGIN_LOW_M, allowedAt, assemble, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
 
 
@@ -110,7 +111,7 @@ export function planA(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
     b1 = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: 44, near: farFrontEnd(ctx, acc), stepM: 1, anglesDeg: roadAngleDeg(ctx).slice(0, 1) });
     if (b1) break;
   }
-  if (!b1) { console.error('DBG nob1', storeys); return null; }
+  if (!b1) return null;
   const wing = rearWing(b1.ring, allowedAt(ctx, acc, top2 + 4, MARGIN_LOW_M), frontPoint(ctx));
   if (!wing) return null;
   const levels: ConceptPlan["levels"] = [];
@@ -173,10 +174,14 @@ export function generateConcepts(site: SiteInput, rf: RulesFile): Concepts {
   const acc = planAccess(ctx);
   const notes: string[] = [`Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`];
   const designs: DesignInput[] = [];
-  const A = tallest(ctx, acc, (n, lv) => planA(ctx, acc, n, lv), 30, 2);
-  if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
+  // C (podium tower) leads: it is the high-rise showcase. B follows, then A (the small fallback).
+  let C: ReturnType<typeof generatePodiumTower> = null;
+  try { C = generatePodiumTower(site, rf, ctx); } catch (e) { notes.push(`Concept C failed: ${(e as Error).message}`); }
+  if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the strictest reading.");
   const B = tallest(ctx, acc, (n, lv) => planB(ctx, acc, n, lv), 30, 3);
   if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
+  const A = tallest(ctx, acc, (n, lv) => planA(ctx, acc, n, lv), 30, 2);
+  if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
   return { designs, notes, complete: ctx.complete, unplaced: ctx.unplaced };
 }
 

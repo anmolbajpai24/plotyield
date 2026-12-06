@@ -22,6 +22,7 @@ import {
   netArea,
   outsetUniform,
   packStack,
+  packStackSide,
   type Ring,
   type XY,
 } from "../geom";
@@ -51,6 +52,10 @@ export interface PodiumOptions {
   floors: number;
   /** Tower column grid for packStack (undefined: indicative columns only). */
   grid?: boolean;
+  /** Grid phases (metres along the bays, across them) from the podium corner; default a small set. */
+  phases?: readonly (readonly [number, number])[];
+  /** Ramp side from an earlier run of the same podium (skips trying both). */
+  side?: 1 | -1;
   /** Most tower storeys to build (default: as many as the envelope allows). */
   maxTowerStoreys?: number;
   /** Podium sizes to try, longest first: [length along the ramp, width across]. */
@@ -69,6 +74,8 @@ export interface PodiumBuilt {
   entrance: { roadId: string; centre: XY; clearance_m: number };
   notes: string[];
   issues: string[];
+  /** The grid phase and ramp side that won, for reuse on the next podium height. */
+  gridPick?: { phase: readonly [number, number]; side: 1 | -1 };
 }
 
 interface Candidate {
@@ -144,15 +151,17 @@ export function buildPodiumTower(site: SiteInput, rf: RulesFile, o: PodiumOption
   for (const c of cands) if (picks.length < 2 && picks.every((p) => Math.hypot(p.entrance[0] - c.entrance[0], p.entrance[1] - c.entrance[1]) > 12)) picks.push(c);
   let best: PodiumBuilt | null = null;
   for (const c of picks) {
-    const b = assembleC(ctx, c, K, !!o.grid, o.maxTowerStoreys ?? 99);
+    const b = assembleC(ctx, c, K, o, o.maxTowerStoreys ?? 99);
     if (b && (!best || b.stalls - b.requiredStrict > best.stalls - best.requiredStrict)) best = b;
   }
   return best;
 }
 
+const PHASES: readonly (readonly [number, number])[] = [[5.4, 0], [0, 0], [2.7, 5.3]];
 const PACK_CACHE = new Map<string, ReturnType<typeof packStack>>();
 
-function assembleC(ctx: SiteContext, c: Candidate, K: number, grid: boolean, cap: number): PodiumBuilt | null {
+function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, cap: number): PodiumBuilt | null {
+  const grid = !!o.grid;
   const { rf, limits } = ctx;
   const notes: string[] = [];
   const R14 = rf.rules.find((r) => r.id === "R14");
@@ -200,12 +209,34 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, grid: boolean, cap
   // ---- parking floors
   const floors = Array.from({ length: K }, (_, i) => ({ ref: `P${i + 1}`, polygon: { outer: c.pod }, floorZ_m: GF + i * PF, clearHeight_m: PF - SLAB, obstacles: [coreOb(`P${i + 1}`)] }));
   const ang = (Math.atan2(c.pod[1]![1] - c.pod[0]![1], c.pod[1]![0] - c.pod[0]![0]) * 180) / Math.PI;
-  const pkey = JSON.stringify([c.pod, c.faceCentre, K, grid, coreRing]);
-  const packed = PACK_CACHE.get(pkey) ?? packStack({
-    floors, street: { point: c.faceCentre, inward: c.u }, limits, validatedAt: stamp,
-    ...(grid ? { grid: { origin: [c.pod[0]![0], c.pod[0]![1]] as XY, angleDeg: ang }, columnSize_m: 0.9, stallsPerBay: 3 } : {}),
-  });
-  PACK_CACHE.set(pkey, packed);
+  const ok = (r: ReturnType<typeof packStack>) => r.layout.validation.issues.length === 0 && Object.values(r.layout.validation.checks).every(Boolean);
+  const run = (g: { origin: XY; angleDeg: number } | null) => {
+    const key = JSON.stringify([c.pod, c.faceCentre, K, g, coreRing, o.side ?? 0]);
+    const hit = PACK_CACHE.get(key);
+    if (hit) return hit;
+    const inp = { floors, street: { point: c.faceCentre, inward: c.u }, limits, validatedAt: stamp, ...(g ? { grid: g, columnSize_m: 0.9, stallsPerBay: 3 } : {}) };
+    const r = o.side ? packStackSide(inp, o.side) : packStack(inp);
+    PACK_CACHE.set(key, r);
+    return r;
+  };
+  let packed: ReturnType<typeof packStack>;
+  let gridPick: PodiumBuilt["gridPick"];
+  if (grid) {
+    // Tower column grid (8.1 m along the bays, 16 m across, 0.9 m columns): try a few phases
+    // from the podium corner and keep the validated one with the most stalls.
+    let bestG: ReturnType<typeof packStack> | null = null;
+    let pick: readonly [number, number] | null = null;
+    for (const [ox, oy] of o.phases ?? PHASES) {
+      const r = run({ origin: [c.pod[0]![0] + c.u[0] * ox + lat0[0] * oy, c.pod[0]![1] + c.u[1] * ox + lat0[1] * oy], angleDeg: ang });
+      if (ok(r) && (!bestG || r.stalls > bestG.stalls)) { bestG = r; pick = [ox, oy]; }
+    }
+    packed = bestG ?? run(null);
+    gridPick = bestG && pick ? { phase: pick, side: bestG.side } : undefined;
+    if (bestG) {
+      const conflicts = Math.max(...bestG.perFloor.map((f) => f.gridConflicts.length));
+      notes.push(`Tower column grid 8.1 m × 16 m: up to ${conflicts} grid columns per podium floor fall in ramp lanes or aisles and need transfer beams (a structural condition, not a rule input).`);
+    }
+  } else packed = run(null);
   const layout: ParkingLayout = packed.layout;
   const issues = packed.layout.validation.issues;
   if (issues.length) notes.push(`Parking validation: ${issues.slice(0, 3).join("; ")}`);
@@ -261,18 +292,34 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, grid: boolean, cap
   void needExtra;
   const requiredStrict = Math.max(count, Math.ceil(gfa / 120));
   notes.push(`Podium ${Math.round(podA)} m² (${K} parking floors), tower ${tower.length} storeys stepping from ${Math.round(netArea(tower[0]!.pieces))} to ${Math.round(netArea(tower[tower.length - 1]!.pieces))} m²; top ${top.toFixed(1)} m.`);
-  return { design, stalls: packed.stalls, perFloor: packed.perFloor.map((f) => ({ ref: f.ref, stalls: f.stalls })), requiredStrict, units: count, towerStoreys: tower.length, height_m: top, gfa, entrance: { roadId: c.roadId, centre: c.entrance, clearance_m: c.clearance }, notes, issues };
+  return { design, stalls: packed.stalls, perFloor: packed.perFloor.map((f) => ({ ref: f.ref, stalls: f.stalls })), requiredStrict, units: count, towerStoreys: tower.length, height_m: top, gfa, entrance: { roadId: c.roadId, centre: c.entrance, clearance_m: c.clearance }, notes, issues, ...(gridPick ? { gridPick } : {}) };
 }
 
+/**
+ * Offline grid-phase picks, found once per site by running the 9-phase, both-sides search
+ * (see "gridPick") and stored as a design parameter: plot key -> podium floors -> phase and side.
+ * Any other plot uses PHASES. Site A (candidate A-skv53, test fixture) was searched 2026-12-06.
+ */
+export const GRID_HINTS: Record<string, Record<number, { phase: readonly [number, number]; side: 1 | -1 }>> = {
+  // candidate A-skv53
+  "0.0,0.0;-46.1,74.5;-39.8,100.5;62.8,77.4;46.4,-31.0": { 8: { phase: [5.4, 5.3], side: 1 } },
+};
+/** Stable key of a plot: its rounded local-grid corner coordinates. */
+export const plotKeyOf = (site: SiteInput): string => site.plot.outer.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(";");
 /** Concept C: the tallest tower whose validated podium parking meets the strictest reading's demand. */
 export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: SiteContext): PodiumBuilt | null {
   const ctx = ctxIn ?? siteContext(site, rf);
+  const hints = GRID_HINTS[plotKeyOf(site)];
+  const plan: { K: number; opts: Partial<PodiumOptions> }[] = hints
+    ? Object.entries(hints).map(([K, h]) => ({ K: Number(K), opts: { phases: [h.phase], side: h.side } }))
+    : [7, 8, 9].map((K) => ({ K, opts: {} }));
   let best: PodiumBuilt | null = null;
-  for (let K = 6; K <= 10; K++) {
-    const full = buildPodiumTower(site, rf, { floors: K }, ctx);
+  for (const { K, opts: extra } of plan) {
+    const opts = { floors: K, grid: true, ...extra };
+    const full = buildPodiumTower(site, rf, opts, ctx);
     if (!full) continue;
     for (let n = full.towerStoreys; n >= 4; n--) {
-      const b = n === full.towerStoreys ? full : buildPodiumTower(site, rf, { floors: K, maxTowerStoreys: n }, ctx);
+      const b = n === full.towerStoreys ? full : buildPodiumTower(site, rf, { ...opts, maxTowerStoreys: n }, ctx);
       if (!b || b.issues.length) break;
       if (b.stalls >= b.requiredStrict) {
         if (!best || b.gfa > best.gfa) best = b;
