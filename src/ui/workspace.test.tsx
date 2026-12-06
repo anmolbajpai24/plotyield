@@ -181,6 +181,14 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   expect(document.activeElement).toBe(trigger);
 });
 
+it('wraps keyboard focus to visible controls rather than closed rule detail', () => {
+  render(<WorkspaceDetails tab="summary" onTab={() => {}} onClose={() => {}} />);
+  const close = screen.getByRole('button', { name: 'Close details' });
+  close.focus();
+  fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+  expect(document.activeElement?.textContent).toBe('Rules, sources and buildable-space detail');
+});
+
 it('explains the four statuses and the tolerance rule in the How this works tab', () => {
   render(<WorkspaceDetails tab="how" onTab={() => {}} onClose={() => {}} />);
   const how = screen.getByTestId('how-it-works');

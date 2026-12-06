@@ -61,7 +61,16 @@ export function WorkspaceDetails({
             drawer.current?.querySelectorAll<HTMLElement>(
               'button, input, select, textarea, a[href], summary, [tabindex]',
             ) ?? [],
-          ).filter((el) => el.tabIndex >= 0 && !el.closest('[hidden]') && !el.matches(':disabled'));
+          ).filter((el) => {
+            if (el.tabIndex < 0 || el.closest('[hidden]') || el.matches(':disabled')) return false;
+            for (let node = el.parentElement; node; node = node.parentElement) {
+              if (node instanceof HTMLDetailsElement && !node.open) {
+                const summary = Array.from(node.children).find((child) => child instanceof HTMLElement && child.tagName === 'SUMMARY');
+                if (el !== summary) return false;
+              }
+            }
+            return true;
+          });
           const first = controls[0];
           const last = controls[controls.length - 1];
           if (e.shiftKey && document.activeElement === first) {
