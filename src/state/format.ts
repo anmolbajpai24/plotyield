@@ -89,7 +89,7 @@ export function toChecklistRow(r: RuleResult, def?: Pick<RuleDef, 'category' | '
     actual: g?.measured ? formatNumber(g.measured.value, g.measured.unit) : '—',
     governing: r.governing ? `${formatInterpretationKey(r.governing.interpretationKey)} · ${formatInputCase(r.governing.inputCase)}` : null,
     tolerances: r.inputsDisclosed.map(
-      (i) => `${i.input}: ${i.value === null ? 'not known' : formatNumber(i.value, i.unit)} ${formatTolerance(i.tolerance)} · ${formatInputSource(i.provenance)}`,
+      (i) => `${i.input}: ${i.value === null && i.tolerance.value === 0 ? `categorical; no numeric tolerance` : `${i.value === null ? 'not known' : formatNumber(i.value, i.unit)} ${formatTolerance(i.tolerance)}`} · ${formatInputSource(i.provenance)}`,
     ),
     sources: r.sources.map(formatLegalSource),
     caps: r.caps,

@@ -699,7 +699,7 @@ const R18: Evaluator = (ctx) => {
   const all = (status: Status, reason: string, extra: Partial<CaseResult> = {}) =>
     ctx.cases.flatMap((ic) => ctx.keys.map((k) => ({ interpretationKey: k, inputCase: ic.id, status, reason, ...extra })));
   if (o.state === "unknown") return { cases: all("Unknown", "Aviation height overlay not checked"), missingInputs: ["site.overlays.aviationHeightLimit"] };
-  if (o.state === "absent") return { cases: all("Pass", "No aviation height limit applies"), missingInputs: [], disclosed: [{ input: "site.overlays.aviationHeightLimit", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "user-declared" }, provenance: o.provenance }] };
+  if (o.state === "absent") return { cases: all("Pass", "No aviation height limit applies"), missingInputs: [], disclosed: [{ input: "site.overlays.aviationHeightLimit", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "capture-method", note: "categorical overlay presence; no numeric tolerance" }, provenance: o.provenance }] };
   const lim = o.value;
   const g = ctx.site.datums.siteGradeAboveMSL;
   if (!lim || lim.datum !== "MSL" || g.value === null || ctx.design.top.datum !== "siteGrade")
@@ -722,7 +722,7 @@ const R19: Evaluator = (ctx) => {
   const o = ctx.site.overlays.specialControlArea;
   const all = (status: Status, reason: string) => ctx.cases.flatMap((ic) => ctx.keys.map((k) => ({ interpretationKey: k, inputCase: ic.id, status, reason })));
   if (o.state === "unknown") return { cases: all("Unknown", "Special control areas not checked"), missingInputs: ["site.overlays.specialControlArea"] };
-  if (o.state === "absent") return { cases: all("Pass", "No special control area applies"), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "user-declared" }, provenance: o.provenance }] };
+  if (o.state === "absent") return { cases: all("Pass", "No special control area applies"), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "capture-method", note: "categorical overlay presence; no numeric tolerance" }, provenance: o.provenance }] };
   const areas = o.value?.areas;
   if (areas && areas.length) {
     // v3: each area separately. A stated maximum height (datum siteGrade) is checked; every other restriction is not encoded.
@@ -733,7 +733,7 @@ const R19: Evaluator = (ctx) => {
     const matching = areas.filter((a) => a.restrictsUse && uses.has(a.restrictsUse));
     const unencoded = areas.filter((a) => !a.restrictsUse);
     if (!matching.length && !unencoded.length)
-      return { cases: all("Pass", `Inside ${areas.length} special control area(s), but none restricts a ${ctx.site.buildingType}: ${areas.map((a) => a.id).join(", ")}`), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "user-declared" }, provenance: o.provenance }] };
+      return { cases: all("Pass", `Inside ${areas.length} special control area(s), but none restricts a ${ctx.site.buildingType}: ${areas.map((a) => a.id).join(", ")}`), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "capture-method", note: "categorical overlay presence; no numeric tolerance" }, provenance: o.provenance }] };
     const unread = [...matching, ...unencoded];
     return { cases: all("Unknown", `Inside special control area(s) ${unread.map((a) => a.id).join(", ")}; their restrictions are not encoded for a ${ctx.site.buildingType}`), missingInputs: [] };
   }
