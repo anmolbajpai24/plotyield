@@ -24,6 +24,18 @@ How to find each document: search ratchakitcha.soc.go.th by volume (เล่ม
 
 Source of this list: gm-rules, Sun 6 Dec 2026, from the ASA consolidated texts' Gazette references.
 
+## Optional second batch (requested Sun 6 Dec ~04:15 IST)
+
+References come from rules' ASA source notes, and their mastheads are unchecked. Search ratchakitcha.soc.go.th by volume (เล่ม) and part (ตอน). The B.E. years for 58, 61 and 66 are inferred from the volume numbers.
+
+| Priority | Save as | Instrument | Gazette | Effect |
+|---|---|---|---|---|
+| **1** | `mr69-2021.pdf` | MR69 (B.E. 2564), amends MR33 and adds cl. 29/1 fire and ambulance bays | vol. 138, part 38 ก, 4 Jun 2564 | R14 can reach Pass on both high-rise designs, with the bays modelled |
+| 2 | `mr41-1994.pdf` | MR41 (B.E. 2537), cl. 4: 2.10 m clear height over parking | reportedly vol. 111, part 37 ก, 31 Aug 2537 | Firms up R22 |
+| 3 | `mr58.pdf` | MR55 amendment No. 58 | vol. 120, part 13 ก (≈ B.E. 2546) | Removes the "not read" caveat; R16 |
+| 3 | `mr61.pdf` | MR55 amendment No. 61 | vol. 124, part 17 ก (≈ B.E. 2550) | Same |
+| 3 | `mr66.pdf` | MR55 amendment No. 66 | vol. 133, part 72 ก (≈ B.E. 2559) | Same |
+
 ## Files received (saved by the user, Sun 6 Dec 03:32–03:43 IST)
 
 | File | Bytes | sha256 |
