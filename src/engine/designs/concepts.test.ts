@@ -53,8 +53,12 @@ describe("concept generators on site A", () => {
         expect(`${id}:${get(i, id).status}`).toBe(`${id}:Pass`);
   });
 
-  it("statuses that depend on unconfirmed sources or assumed inputs stay Conditional, never Pass", () => {
-    for (let i = 0; i < 3; i++) for (const id of ["R2", "R11", "R18", "R19", "R21", "R22", "R24"]) expect(get(i, id).status).toBe("Conditional");
+  it("unconfirmed/assumed-input statuses stay Conditional; Gazette-backed site-A overlays Pass", () => {
+    for (let i = 0; i < 3; i++) {
+      for (const id of ["R2", "R11", "R21", "R24"]) expect(get(i, id).status).toBe("Conditional");
+      expect(get(i, "R18").status).toBe("Pass");
+      expect(get(i, "R19").status).toBe("Pass");
+    }
   });
 });
 

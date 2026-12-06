@@ -217,17 +217,32 @@
   },
   "overlays": {
     "aviationHeightLimit": {
-      "state": "absent",
+      "state": "present",
+      "value": {
+        "value_m": 152.6,
+        "datum": "MSL"
+      },
       "provenance": {
-        "source": "assumed",
-        "note": "TEST FIXTURE ASSUMPTION: aviation height control not checked for the fixture"
+        "source": "derived",
+        "ref": "docs/sources/gazette/donmueang-safety-zone-2540.pdf; docs/sources/gazette/suvarnabhumi-safety-zone-2551.pdf",
+        "note": "Inside Don Mueang Area A; map aerodrome elevation 2.65 m plus 150 m horizontal approach surface, about 152.6 m MSL. Don Mueang notice vol. 114 part 86 Ngor pp. 5-7, 28 Oct 2540."
       }
     },
     "specialControlArea": {
-      "state": "absent",
+      "state": "present",
+      "value": {
+        "name": "phahonyothin-mr3-2498-mr4-2503 Phahonyothin / Chaeng Watthana / Ram Intra 100 m corridor control (MR No. 3 B.E. 2498 as amended by No. 4 B.E. 2503)",
+        "areas": [
+          {
+            "id": "phahonyothin-mr3-2498-mr4-2503",
+            "name": "Phahonyothin / Chaeng Watthana / Ram Intra 100 m corridor control (MR No. 3 B.E. 2498 as amended by No. 4 B.E. 2503)"
+          }
+        ]
+      },
       "provenance": {
-        "source": "assumed",
-        "note": "TEST FIXTURE ASSUMPTION: special control areas not checked for the fixture"
+        "source": "derived",
+        "ref": "docs/sources/gazette/",
+        "note": "Inside the Phahonyothin corridor controlled by MR No. 3 B.E. 2498 (vol. 72 part 73 special pp. 1-5) as amended by No. 4 B.E. 2503 (vol. 77 part 112 special pp. 45-47). Full effect not encoded."
       }
     },
     "transitStationDistance": {

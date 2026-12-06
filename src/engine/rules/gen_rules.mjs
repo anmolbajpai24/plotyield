@@ -35,7 +35,6 @@ const BYLAW_ED = "Royal Gazette vol. 118 special part 75 Ngor, 3 Aug 2544";
 const BYLAW_URL = "https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf";
 const BYLAW_SHA = "00c093149488d5c36e9c772a3d22342d20f7caa2af9aa4a44505c4007cb46df5";
 const NEQA = "Enhancement and Conservation of National Environmental Quality Act B.E. 2535 + MoNRE notification on projects requiring EIA";
-const AVI = "Civil aviation obstacle-limitation / height-control regulations around airports";
 const recall = "From memory; must be checked against the official text before any Pass.";
 
 const conf = (clause, note = planNote) => ({ instrument: PLAN, clause, edition: PLAN_ED, url: PLAN_URL, verification: "confirmed", verifiedBy: "gm-rules", verifiedOn: "2026-12-06", note });
@@ -217,12 +216,26 @@ const rules = [
     { basementDefinitionDepth: p(1.2, "m", bylaw("cl. 5(14)")), minBoundaryDistance: p(6, "m", mr33("cl. 4")), noHabitation: p(true, undefined, mr33("cl. 7")), deepTriggerLevels: p(3, "count", mr33("cl. 8")), deepTrigger_m: p(7, "m", mr33("cl. 8")) },
     { inputs: ["design.basements", "design.fireRoute", "site.roads"], approximateInputs: ["plot"], datums: ["siteGrade", "roadCrown"] }),
   R("R18", "Aviation height limit", "overlay",
-    "Highest point (MSL) ≤ aviation height limit where an overlay applies.", "when overlay present or unknown",
-    { source: p("site.overlays.aviationHeightLimit", undefined, unv(AVI, null, "Overlay data source not yet chosen.")) },
+    "Inside an air navigation safety zone, construction requires prior written permission; the indicative Gazette-map height is disclosed where available.", "when overlay present or unknown",
+    { source: p("site.overlays.aviationHeightLimit", undefined, {
+      instrument: "Air Navigation Act B.E. 2497 ss. 58-59 and airport safety-zone notices",
+      clause: "Don Mueang notice cl. 2 and appended map; Suvarnabhumi notice cl. 2",
+      edition: "Don Mueang: Royal Gazette vol. 114 part 86 Ngor pp. 5-7, 28 Oct 2540; Suvarnabhumi: vol. 125 special part 26 Ngor p. 5, 6 Feb 2551",
+      url: "https://www.ratchakitcha.soc.go.th/documents/1689733.pdf",
+      verification: "confirmed", verifiedBy: "gm-rules", verifiedOn: "2026-12-06",
+      note: "Royal Gazette cross-check (docs/sources/gazette/): donmueang-safety-zone-2540.pdf sha256 78d7de34f4db77294e32867109e522a57322ab844d513cd754bda188a46f6c74 and suvarnabhumi-safety-zone-2551.pdf sha256 7d9a6209a9a56632dc8207399e6babaded8cc958f8e374aa6953fec1322c4e69. Don Mueang map: aerodrome elevation 2.65 m, heights above ground, horizontal approach surface 150 m (about 152.6 m MSL) from 6.6-15 km. Section 59 permit requirement is outside the notice text and is cited from the Act, not the notice."
+    }) },
     { inputs: ["site.overlays.aviationHeightLimit", "site.datums.siteGradeAboveMSL", "design.top"], approximateInputs: ["datums.siteGrade"], datums: ["MSL", "siteGrade"], ...anyType }),
   R("R19", "Special control area", "overlay",
     "Heritage / palace / military or other special control area restrictions.", "when overlay present or unknown",
-    { source: p("site.overlays.specialControlArea", undefined, unv("Various special-area regulations", null, "Overlay data source not yet chosen.")) },
+    { source: p("site.overlays.specialControlArea", undefined, {
+      instrument: "Special-area control instruments encoded for Bangkok showcase overlays",
+      clause: "BMA retail bylaw cl. 3, 4(ค); BMA signs bylaw cl. 4; Victory Monument MR cl. 1; Phahonyothin MR No. 3/4 cl. 3",
+      edition: "Retail: vol. 122 special part 36 Ngor p. 5, 30 Apr 2548; signs: vol. 123 part 31 Ngor p. 127, 23 Mar 2549; Victory Monument: vol. 137 part 41 Kor pp. 33-35, 9 Jun 2563; MR3: vol. 72 part 73 special pp. 1-5, 13 Sep 2498; MR4: vol. 77 part 112 special pp. 45-47, 27 Dec 2503",
+      url: "https://www.ratchakitcha.soc.go.th/documents/17133950.pdf",
+      verification: "confirmed", verifiedBy: "gm-rules", verifiedOn: "2026-12-06",
+      note: "Royal Gazette cross-check (docs/sources/gazette/): Victory Monument cl. 1 imposes cream exterior walls, dark-grey roof and non-reflective facade within 300 m (design-control Conditional, not Fail). Phahonyothin MR4 cl. 3 uses a 100 m corridor each side of the centreline; its full effect is not encoded, so it is Unknown and never Fail. BMA retail/signs bylaws do not restrict condominium use."
+    }) },
     { inputs: ["site.overlays.specialControlArea", "design.top"], datums: ["siteGrade"], ...anyType }),
   R("R20", "Parking quantity", "parking",
     "Validated physical stalls ≥ required. Condo with units ≥ 60 m²: 1 per unit (I-parking-unit-count). Large building: the greater of 1 per 120 m² floor area and the per-use sum; fractions round up per use. Never computed from gross parking area.", "condo with any unit ≥ 60 m², or large building (R12)",
@@ -273,7 +286,7 @@ const toleranceDefaults = [
 // against each masthead). A citation is marked confirmed only when every clause it names was
 // read there and agrees with the ASA consolidated text. Parallel MR7 / MR41 citations are
 // noted as unchecked. MR33 cl. 29/1 confirmed against MR69 (read 2026-12-06). MR55 cl. 48(1)(ค)
-// confirmed against the MR61 replacement text (read 2026-12-06). Not confirmed: MR41 cl. 4, NEQA, aviation.
+// confirmed against the MR61 replacement text (read 2026-12-06). MR41 cl. 4 confirmed against the official MR41 Gazette scan. Not confirmed: NEQA.
 const GZ = {
   mr33: "mr33-1992.pdf sha256 69bb04d266e2660c986b4700024399817c599b96ac8ed68ca4a69db3bf5027f2 (vol. 109 pt. 11, 17 Feb 2535)",
   mr50: "mr50-1997.pdf sha256 cf9fd886405953511d516a3831dcca72b40367bbaa97dbe1f6bb88e5f64da05c (vol. 114 pt. 67 Kor, 11 Nov 2540)",
@@ -282,6 +295,7 @@ const GZ = {
   mr61: "mr61.pdf sha256 2192f323666cea58947ff8451c5d18c29a140701c2fd2f59dab187c8bbdf98d9 (vol. 124 pt. 17 Kor, 26 Mar 2550)",
   mr68: "mr68-2020.pdf sha256 e115e7ad2683fec76189f4f812e5ae7f56031050d28eb460dd107f462f0d7e7d (vol. 137 pt. 98 Kor, 3 Dec 2563)",
   bylaw: "bkk-bylaw-2001.pdf sha256 b8fcbee692ecc706118e7046e2aa61c6ff5f57cbf06b10b877647b63891c3278 (vol. 118 special pt. 75 Ngor, 3 Aug 2544)",
+  mr41: "mr41-1994.pdf sha256 00703990bdc4a7361fa14c1c1ab79e74fe77daa89ea18ab605bbc7b26b4886b7 (vol. 111 pt. 37 Kor p. 25, 31 Aug 2537)",
 };
 const MR55_AMEND = " MR55 as originally gazetted agrees with the ASA text consolidating Nos. 58, 61, 66, 68; MR68 read directly (adds cl. 44 para 3, cl. 51–53 only); Nos. 58, 61, 66 not read.";
 const BYLAW_AMEND = " Later amendments to the 2544 bylaw, if any, not read.";
@@ -316,6 +330,7 @@ const CONFIRM = new Map([
   [`${BYLAW}|cl. 5(62), 84(16)`, `Bylaw Gazette pp. 27, 85.`],
   [`${BYLAW}|cl. 5(62); MR33 cl. 1 'พื้นที่อาคาร'`, `Bylaw Gazette p. 27; MR33 definition as replaced by MR50 cl. 2, Gazette p. 57 (${GZ.mr50}).`],
   [`${BYLAW}|cl. 5(36); same definition in MR55 cl. 1 and MR33 cl. 1`, `Bylaw Gazette p. 23; MR33 definition as replaced by MR50 cl. 4, p. 58. MR55 cl. 1 definition not read.`],
+  [`${MR41}|cl. 4`, `MR41 cl. 4, Gazette p. 25 (${GZ.mr41}): clear height above parking, aisles and ramps, up to the lowest part of the building structure, must be at least 2.10 m. Ramp values stay on Bangkok bylaw cl. 99-100.`],
   [`${MR55}|cl. 48(1)(ค)`, `MR61 cl. 2 replacement of MR55 cl. 48, Gazette pp. 29–30 (${GZ.mr61}): opening walls/balconies of two buildings over 9 m and under 23 m high must be at least 6 m apart. MR61 replaces cl. 48 wholesale; no later cl. 48 amendment was found in the reviewed MR68 or MR66 texts.`],
   [`${MR55}|cl. 33(1)`, `MR55 Gazette p. 25 (${GZ.mr55}).` + MR55_AMEND],
   [`${MR55}|cl. 45, 46`, `MR55 Gazette pp. 28–29.` + MR55_AMEND],

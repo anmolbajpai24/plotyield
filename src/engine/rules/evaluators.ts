@@ -702,17 +702,18 @@ const R18: Evaluator = (ctx) => {
   if (o.state === "absent") return { cases: all("Pass", "No aviation height limit applies"), missingInputs: [], disclosed: [{ input: "site.overlays.aviationHeightLimit", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "capture-method", note: "categorical overlay presence; no numeric tolerance" }, provenance: o.provenance }] };
   const lim = o.value;
   const g = ctx.site.datums.siteGradeAboveMSL;
+  const permit = "Inside an air navigation safety zone: construction requires prior written permission from the aviation authority (Air Navigation Act B.E. 2497 s.59), so the result is Conditional even when the indicative height is not exceeded";
   if (!lim || lim.datum !== "MSL" || g.value === null || ctx.design.top.datum !== "siteGrade")
-    return { cases: all("Unknown", "Aviation limit or site grade above MSL unknown; no datum offset is assumed"), missingInputs: ["site.datums.siteGradeAboveMSL"] };
+    return { cases: all("Conditional", `${permit}. The indicative height comparison is not checked because the limit or site grade above MSL is unknown; no datum offset is assumed`), missingInputs: ["site.datums.siteGradeAboveMSL"] };
   const tol = g.tolerance.kind === "absolute" ? g.tolerance.value : Math.abs(g.value) * g.tolerance.value;
   return {
     missingInputs: [],
     cases: ctx.cases.flatMap((ic) => {
       const top = ctx.design.top.value_m + g.value! + (ic.perturbations["datums.siteGrade"] ?? 0) * tol;
       return ctx.keys.map((k) => ({
-        interpretationKey: k, inputCase: ic.id, status: (top <= lim.value_m ? "Pass" : "Fail") as Status,
+        interpretationKey: k, inputCase: ic.id, status: "Conditional" as Status,
         measured: { value: r2(top), unit: "m" as const }, limit: { value: lim.value_m, unit: "m" as const, comparator: "<=" as const },
-        reason: `Highest point ${r2(top)} m MSL vs aviation limit ${lim.value_m} m MSL`,
+        reason: `${permit}. Indicative highest point ${r2(top)} m MSL vs Gazette-map height ${lim.value_m} m MSL`,
       }));
     }),
   };
@@ -725,12 +726,27 @@ const R19: Evaluator = (ctx) => {
   if (o.state === "absent") return { cases: all("Pass", "No special control area applies"), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "capture-method", note: "categorical overlay presence; no numeric tolerance" }, provenance: o.provenance }] };
   const areas = o.value?.areas;
   if (areas && areas.length) {
-    // v3: each area separately. A stated maximum height (datum siteGrade) is checked; every other restriction is not encoded.
+    // v3: check every stated maximum height before showcase-area precedence, so overlapping
+    // Gazette/BMA controls cannot hide a known height violation.
     const top = ctx.design.top.value_m;
     const over = areas.filter((a) => a.maxHeight && a.maxHeight.datum === "siteGrade" && top !== null && top > a.maxHeight.value_m);
     if (over.length) return { cases: all("Fail", `Height ${r2(top!)} m exceeds the limit of ${over.map((a) => `${a.id} (${a.maxHeight!.value_m} m)`).join(", ")}`), missingInputs: [] };
-    const uses = new Set<string>([ctx.site.buildingType, ...ctx.design.plates.map((p) => p.use)]);
-    const matching = areas.filter((a) => a.restrictsUse && uses.has(a.restrictsUse));
+
+    // Gazette-encoded showcase areas. Phahonyothin's applicability/effect is not fully encoded:
+    // it is never a Fail; Victory Monument is a facade design condition, not a use prohibition.
+    const phahon = areas.filter((a) => a.id === "phahonyothin-mr3-2498-mr4-2503");
+    if (phahon.length)
+      return { cases: all("Unknown", `Inside ${phahon.map((a) => a.id).join(", ")}; MR No. 3 B.E. 2498 as amended by No. 4 B.E. 2503 is not fully encoded. If it applies to this building the outcome is Conditional, never Fail`), missingInputs: [] };
+    const victory = areas.filter((a) => a.id === "victory-monument-mr-2563");
+    if (victory.length) {
+      const unchecked = areas.filter((a) => a.id !== "victory-monument-mr-2563" && !a.restrictsUse && !a.maxHeight);
+      const overlap = unchecked.length ? `; overlapping control area(s) also apply and are not yet checked: ${unchecked.map((a) => `${a.id} (${a.name})`).join(", ")}` : "";
+      return { cases: all("Conditional", `Inside the Victory Monument 300 m control area: exterior walls must be cream-toned, the roof dark-grey, and facade materials non-reflective/non-glossy (MR B.E. 2563 cl. 1)${overlap}`), missingInputs: [] };
+    }
+
+    // These encoded bylaws restrict the building's classified use; incidental floor uses
+    // (for example retail space inside a condominium) do not reclassify the building here.
+    const matching = areas.filter((a) => a.restrictsUse === ctx.site.buildingType);
     const unencoded = areas.filter((a) => !a.restrictsUse);
     if (!matching.length && !unencoded.length)
       return { cases: all("Pass", `Inside ${areas.length} special control area(s), but none restricts a ${ctx.site.buildingType}: ${areas.map((a) => a.id).join(", ")}`), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "capture-method", note: "categorical overlay presence; no numeric tolerance" }, provenance: o.provenance }] };

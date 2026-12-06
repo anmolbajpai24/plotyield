@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BMA_LAYERS } from './bmaClient';
 import { distanceToPlot, fetchOverlays } from './overlays';
 import type { LngLatPair } from './plotInput';
+import type { Candidate } from './candidates';
 
 // Site A outline (approx) and real BMA attribute shapes.
 const ring: LngLatPair[] = [[100.5770, 13.7250], [100.5766, 13.7257], [100.5767, 13.7259], [100.5776, 13.7257], [100.5774, 13.7247]];
@@ -26,7 +29,7 @@ describe('overlays', () => {
     expect(d).toBeLessThan(130);
   });
 
-  it('site A shape: bylaws present by code, station distance with tolerance, aviation unknown with evidence', async () => {
+  it('site A shape: bylaws present by code, station distance with tolerance, aviation absent with Gazette evidence', async () => {
     mockBma({ buildingControl: [{ attributes: bylaw }, { attributes: signsBylaw }], railStations: [station], airports: [airport('ท่าอากาศยานสุวรรณภูมิ', 100.7311, 13.6757), airport('ท่าอากาศยานกรุงเทพ(ดอนเมือง)', 100.6018, 13.9151)] });
     const o = await fetchOverlays(ring);
     expect(o.specialControlArea.state).toBe('present');
@@ -44,8 +47,37 @@ describe('overlays', () => {
     expect(o.transitStationDistance.state).toBe('present');
     expect(o.transitStationDistance.value?.value).toBeGreaterThan(50);
     expect(o.transitStationDistance.value?.tolerance.value).toBe(80);
-    expect(o.aviationHeightLimit.state).toBe('unknown'); // CAAT guidance gives no site-specific height limit
+    expect(o.aviationHeightLimit.state).toBe('absent'); // outside both Gazette safety zones
     expect(o.aviationHeightLimit.provenance.note).toMatch(/ดอนเมือง\) \d+\.\d km/);
+  });
+
+  it('Gazette airport geometry: sites A and C absent, site B present in Don Mueang Area A at about 152.6 m MSL', async () => {
+    const candidates = (JSON.parse(readFileSync(resolve(__dirname, '../../public/data/candidates.json'), 'utf8')) as { candidates: Candidate[] }).candidates;
+    mockBma({ buildingControl: [], railStations: [], airports: [] });
+    for (const id of ['A-skv53', 'C-ratchawithi']) {
+      const c = candidates.find((x) => x.id === id)!;
+      const o = await fetchOverlays(c.ring as LngLatPair[]);
+      expect(o.aviationHeightLimit.state, id).toBe('absent');
+    }
+    const b = candidates.find((x) => x.id === 'B-phahon')!;
+    const o = await fetchOverlays(b.ring as LngLatPair[]);
+    expect(o.aviationHeightLimit.state).toBe('present');
+    expect(o.aviationHeightLimit.value?.value_m).toBe(152.6);
+    expect(o.aviationHeightLimit.provenance.note).toContain('Don Mueang Area A');
+  });
+
+  it('Gazette special areas: Victory Monument at site C and Phahonyothin corridor at site B', async () => {
+    const candidates = (JSON.parse(readFileSync(resolve(__dirname, '../../public/data/candidates.json'), 'utf8')) as { candidates: Candidate[] }).candidates;
+    mockBma({
+      buildingControl: [], railStations: [], airports: [],
+      roadsPWD: [{ attributes: { OBJECTID: 741, ROAD_NAME: 'ถนนพหลโยธิน', ROAD_WIDTH: 28, SURFACE_WIDTH: 20 }, geometry: { paths: [[[100.5511, 13.794], [100.5515, 13.8]]] } }],
+    });
+    const c = candidates.find((x) => x.id === 'C-ratchawithi')!;
+    const oc = await fetchOverlays(c.ring as LngLatPair[]);
+    expect(oc.specialControlArea.value?.areas?.some((a) => a.id === 'victory-monument-mr-2563')).toBe(true);
+    const b = candidates.find((x) => x.id === 'B-phahon')!;
+    const ob = await fetchOverlays(b.ring as LngLatPair[]);
+    expect(ob.specialControlArea.value?.areas?.some((a) => a.id === 'phahonyothin-mr3-2498-mr4-2503')).toBe(true);
   });
 
   it('no bylaw hit is "unknown", never "absent"; no station in range is "absent" with the radius', async () => {

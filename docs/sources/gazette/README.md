@@ -90,3 +90,18 @@ Unofficial copies (secondary evidence at most):
 | `mr66-unofficial.pdf` | 46,162 | `f6537785529e5e263b0ab8d6006707d1ab5cd202bf0982f9cf590f155d99f567` |
 
 Checked Sun 6 Dec 2026: each file is a PDF. The official BMA retail and signs PDFs have text-layer mastheads matching the cited Gazette volume/part/date. The CAAT document is guidance, not the air-navigation-zone instrument in force. MR61 and MR64 have text-layer Gazette mastheads; the unofficial copies are not evidence above `secondary` even where their text matches.
+
+### Gazette rule-status batch received
+
+Official Gazette PDFs used for the R18/R19/R22 status update:
+
+| File | Gazette masthead checked | sha256 |
+|---|---|---|
+| `donmueang-safety-zone-2540.pdf` | Don Mueang air navigation safety zone notice, vol. 114 part 86 ง pp. 5-7, 28 Oct 2540 | `78d7de34f4db77294e32867109e522a57322ab844d513cd754bda188a46f6c74` |
+| `suvarnabhumi-safety-zone-2551.pdf` | Suvarnabhumi air navigation safety zone notice, vol. 125 special part 26 ง p. 5, 6 Feb 2551 | `7d9a6209a9a56632dc8207399e6babaded8cc958f8e374aa6953fec1322c4e69` |
+| `victory-monument-mr-2563.pdf` | Victory Monument Ministerial Regulation, vol. 137 part 41 ก pp. 33-35, 9 Jun 2563 | `4599866d77b5e2db5068befdc3a220c5a4cb4f718110d80d1577972fa687b822` |
+| `mr3-2498-phahonyothin.pdf` | Ministerial Regulation No. 3 (B.E. 2498), vol. 72 part 73 special pp. 1-5, 13 Sep 2498 | `5e8d14ed4ca731ec273bb37e8f168c909fd2139b1d6c73b403f453aec819c70d` |
+| `mr4-2503-phahonyothin.pdf` | Ministerial Regulation No. 4 (B.E. 2503), vol. 77 part 112 special pp. 45-47, 27 Dec 2503 | `4b6086a665361de7b372add29e0d45aceb77fe633202559aeadb304dbc9edc3d` |
+| `mr41-1994.pdf` | Ministerial Regulation No. 41 (B.E. 2537), vol. 111 part 37 ก p. 25, 31 Aug 2537 | `00703990bdc4a7361fa14c1c1ab79e74fe77daa89ea18ab605bbc7b26b4886b7` |
+
+These are the evidence for the confirmed Gazette citations in R18, R19 and R22. The Don Mueang notice is issued under Air Navigation Act s.58 and does not itself contain the s.59 permit text; s.59 is cited separately for the approval condition.

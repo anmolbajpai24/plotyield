@@ -37,6 +37,7 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
     "Road-line setbacks (R9) are listed only where they exceed 6 m; the fire road (R14) may lie inside the setback zone.",
   ];
   const worst: Status[] = [];
+  let conditional = false;
 
   const hr = num(r10, "highRiseAllParts");
   const nEdges = site.plot.outer.length;
@@ -108,10 +109,14 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
       if (assumedCrownTol(rf, "public") === null) {
         worst.push("Unknown");
         notes.push(`Road ${rd.id}: road crown level relative to site grade unknown; the plane cannot be placed.`);
-      } else notes.push(`Road ${rd.id}: crown not given; assumed at site grade ±${assumedCrownTol(rf, "public")} m (rules.json datums.roadCrown.publicRoad, never surveyed).`);
+      } else {
+        conditional = true;
+        notes.push(`Road ${rd.id}: crown not given; assumed at site grade ±${assumedCrownTol(rf, "public")} m (rules.json datums.roadCrown.publicRoad, never surveyed).`);
+      }
     }
   }
   for (const rd of site.roads.filter((r) => r.publicStatus === "unknown" && r.plotEdgeIndices.length > 0)) {
+    conditional = true;
     if (ratio !== null) roadHeightPlanes.push({ roadId: rd.id, ratio, datum: "roadCrown", ruleId: "R11", ...placement(rd), conditionalOnPublic: true });
     const cr = site.datums.roadCrownAboveSiteGrade[rd.id];
     if ((!cr || cr.value === null) && assumedCrownTol(rf, "unknown") === null) {
@@ -130,7 +135,11 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
 
   const heightCaps: EnvelopeSpec["heightCaps"] = [];
   const av = site.overlays.aviationHeightLimit;
-  if (av.state === "present" && av.value) heightCaps.push({ height: av.value, ruleId: "R18" });
+  // R18 is permission-based inside a safety zone, not an absolute envelope cap; evaluate() discloses the indicative height.
+  if (av.state === "present") {
+    conditional = true;
+    notes.push("R18: inside an air navigation safety zone; aviation-authority written permission is required before construction, so the envelope is Conditional even though no absolute height cap is applied.");
+  }
   const sc = site.overlays.specialControlArea;
   if (sc.state === "present" && sc.value?.maxHeight) heightCaps.push({ height: sc.value.maxHeight, ruleId: "R19" });
   for (const [o, id] of [[av, "R18"], [sc, "R19"]] as const)
@@ -152,7 +161,7 @@ export function buildEnvelope(site: SiteInput, selection: InterpretationSelectio
   const used = [r9, r10, r11, r18, r19].flatMap((r) => (r ? Object.values(r.params) : [])).concat(r14?.params.roadWidth ? [r14.params.roadWidth] : []);
   const unconfirmed = used.some((p) => p.provenance.verification !== "confirmed");
   if (unconfirmed) notes.push("Some envelope parameters rest on sources not yet confirmed (e.g. the aviation / special-area overlay sources): best status Conditional.");
-  const status: Status = worst.includes("Unknown") ? "Unknown" : unconfirmed ? "Conditional" : "Pass";
+  const status: Status = worst.includes("Unknown") ? "Unknown" : unconfirmed || conditional ? "Conditional" : "Pass";
 
   return {
     edgeSetbacks,

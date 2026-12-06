@@ -383,10 +383,11 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
 
   // ---- clear height --------------------------------------------------------------------------
   const used = new Set([...layout.stalls, ...layout.aisles].map((x) => x.levelRef));
+  for (const r of layout.ramps) for (const ref of [r.fromLevelRef, r.toLevelRef]) if (ref !== 'street') used.add(ref);
   for (const ref of used) {
     const lv = levels.get(ref);
     if (!lv) continue;
-    if (lv.clearHeight_m === null) fail('clearHeightOk', `level ${ref} clear height unknown`);
+    if (lv.clearHeight_m === null) fail('clearHeightOk', `level ${ref} clear height unknown (parking, aisle or ramp)`);
     else if (lv.clearHeight_m + LEN_EPS_M < L.minClearHeight) fail('clearHeightOk', `level ${ref} clear height ${lv.clearHeight_m} m < ${L.minClearHeight} m`);
   }
 
