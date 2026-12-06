@@ -34,6 +34,10 @@ describe("Gazette-backed showcase overlay statuses", () => {
       const ev = run(json as unknown as SiteInput, base);
       expect(rule(ev, "R18").status, `${label} R18`).toBe(r18);
       expect(rule(ev, "R19").status, `${label} R19`).toBe(r19);
+      if (label === "C") {
+        expect(rule(ev, "R19").cases[0]?.reason).toContain("BMA-2.1");
+        expect(rule(ev, "R19").cases[0]?.reason).toContain("BMA-2.2");
+      }
     }
   });
 });

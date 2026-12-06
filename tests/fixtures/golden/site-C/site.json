@@ -190,8 +190,16 @@
     "specialControlArea": {
       "state": "present",
       "value": {
-        "name": "victory-monument-mr-2563 Victory Monument 300 m control area (cream walls, dark-grey roof, non-reflective facade)",
+        "name": "BMA-2.1 BMA Victory Monument bylaw B.E. 2522 control area 1 ; BMA-2.2 BMA Chitralada palace bylaw control area 2 ; victory-monument-mr-2563 Victory Monument 300 m control area (cream walls, dark-grey roof, non-reflective facade)",
         "areas": [
+          {
+            "id": "BMA-2.1",
+            "name": "BMA Victory Monument bylaw B.E. 2522 control area 1"
+          },
+          {
+            "id": "BMA-2.2",
+            "name": "BMA Chitralada palace bylaw control area 2"
+          },
           {
             "id": "victory-monument-mr-2563",
             "name": "Victory Monument 300 m control area (cream walls, dark-grey roof, non-reflective facade)"

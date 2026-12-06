@@ -726,19 +726,24 @@ const R19: Evaluator = (ctx) => {
   if (o.state === "absent") return { cases: all("Pass", "No special control area applies"), missingInputs: [], disclosed: [{ input: "site.overlays.specialControlArea", value: null, unit: "m", tolerance: { kind: "absolute", value: 0, unit: "m", basis: "capture-method", note: "categorical overlay presence; no numeric tolerance" }, provenance: o.provenance }] };
   const areas = o.value?.areas;
   if (areas && areas.length) {
+    // v3: check every stated maximum height before showcase-area precedence, so overlapping
+    // Gazette/BMA controls cannot hide a known height violation.
+    const top = ctx.design.top.value_m;
+    const over = areas.filter((a) => a.maxHeight && a.maxHeight.datum === "siteGrade" && top !== null && top > a.maxHeight.value_m);
+    if (over.length) return { cases: all("Fail", `Height ${r2(top!)} m exceeds the limit of ${over.map((a) => `${a.id} (${a.maxHeight!.value_m} m)`).join(", ")}`), missingInputs: [] };
+
     // Gazette-encoded showcase areas. Phahonyothin's applicability/effect is not fully encoded:
     // it is never a Fail; Victory Monument is a facade design condition, not a use prohibition.
     const phahon = areas.filter((a) => a.id === "phahonyothin-mr3-2498-mr4-2503");
     if (phahon.length)
       return { cases: all("Unknown", `Inside ${phahon.map((a) => a.id).join(", ")}; MR No. 3 B.E. 2498 as amended by No. 4 B.E. 2503 is not fully encoded. If it applies to this building the outcome is Conditional, never Fail`), missingInputs: [] };
     const victory = areas.filter((a) => a.id === "victory-monument-mr-2563");
-    if (victory.length)
-      return { cases: all("Conditional", `Inside the Victory Monument 300 m control area: exterior walls must be cream-toned, the roof dark-grey, and facade materials non-reflective/non-glossy (MR B.E. 2563 cl. 1)`), missingInputs: [] };
+    if (victory.length) {
+      const unchecked = areas.filter((a) => a.id !== "victory-monument-mr-2563" && !a.restrictsUse && !a.maxHeight);
+      const overlap = unchecked.length ? `; overlapping control area(s) also apply and are not yet checked: ${unchecked.map((a) => `${a.id} (${a.name})`).join(", ")}` : "";
+      return { cases: all("Conditional", `Inside the Victory Monument 300 m control area: exterior walls must be cream-toned, the roof dark-grey, and facade materials non-reflective/non-glossy (MR B.E. 2563 cl. 1)${overlap}`), missingInputs: [] };
+    }
 
-    // v3: each area separately. A stated maximum height (datum siteGrade) is checked; every other restriction is not encoded.
-    const top = ctx.design.top.value_m;
-    const over = areas.filter((a) => a.maxHeight && a.maxHeight.datum === "siteGrade" && top !== null && top > a.maxHeight.value_m);
-    if (over.length) return { cases: all("Fail", `Height ${r2(top!)} m exceeds the limit of ${over.map((a) => `${a.id} (${a.maxHeight!.value_m} m)`).join(", ")}`), missingInputs: [] };
     // These encoded bylaws restrict the building's classified use; incidental floor uses
     // (for example retail space inside a condominium) do not reclassify the building here.
     const matching = areas.filter((a) => a.restrictsUse === ctx.site.buildingType);
