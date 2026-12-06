@@ -10,7 +10,7 @@
  * physically validated parking allow. The search never counts a stall the validator rejected.
  */
 import type { DesignInput, InterpretationSelection, RulesFile, SiteInput } from "../../contracts/engine";
-import { differencePieces, fitRect, frameFor, intersection, isInside, outsetUniform, union, type Ring, type XY } from "../geom";
+import { differencePieces, fitRect, frameFor, insetUniform, intersection, isInside, netArea, outsetUniform, union, type Ring, type XY } from "../geom";
 import { generatePodiumTower } from "./podium";
 import { countableStalls, retainParkingFailure } from "./parking";
 import { diagnosticMassing } from './diagnostic';
@@ -132,7 +132,7 @@ function* slabPlans(ctx: SiteContext, acc: Access, storeys: number): Generator<C
   const banded = band ? intersection(full, [band], frameFor(ctx.contracted)) : [];
   // Priority is preserved, but geometry alone must not select the winner: tallest()
   // tries both basement variants and physical parking before accepting a candidate.
-  for (const templates of [[[17, 28, 95], [15, 28, 95], [13, 28, 95]], [[12, 24, 24], [10, 20, 20]]] as const) {
+  for (const templates of [[[17, 28, 95], [15, 28, 95], [13, 28, 95]], [[12, 24, 24], [10, 20, 20], [10, 18, 18]]] as const) {
     for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc.rampTop]] as const) {
       if (!region.length) continue;
       for (const [depth, minLength, maxLength] of templates) {
@@ -212,7 +212,11 @@ function withAccessRetries(ctx: SiteContext, initial: Access | null, search: (ac
     .filter((r) => r.segment).sort((a, b) => {
       const length = (r: typeof a) => Math.hypot(r.segment![1][0] - r.segment![0][0], r.segment![1][1] - r.segment![0][1]);
       return length(b) - length(a);
-    }).slice(0, 4);
+    }).slice(0, 3)
+    // Centre-first search can strand a ramp in the middle of a small plot. Retry a
+    // bounded set of side-biased positions on the same legal frontage before giving up.
+    .flatMap((frontage) => [0.18, 0.82, 0.35, 0.65].map((t) => ({ ...frontage, t })))
+    .slice(0, 8);
   for (const frontage of frontages) {
     if (ctx.expired()) break;
     let access: Access;
@@ -292,6 +296,12 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     const A = withAccessRetries(ctx, acc, (a) => tallest(ctx, a, (n, lv) => planA(ctx, a, n, lv), 30, 2));
     if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
     check("A");
+  }
+  if (!designs.length) {
+    const envelopeArea = Math.max(0, ...ctx.section(0).flatMap((r) => insetUniform(r, MARGIN_LOW_M)).map((r) => netArea([r])));
+    notes.push(envelopeArea < 96
+      ? `No diagnostic design is shown: after the plot tolerance, setbacks and height planes, the largest conservative buildable footprint is about ${Math.round(envelopeArea)} m², below even the smallest 8 × 12 m diagnostic plate (96 m²). On these inputs the plot is too small for a codifiable condominium massing; this is not a parking-layout failure.`
+      : 'No diagnostic design is shown: the conservative envelope has area, but no rectangular diagnostic plate fits inside it. The plot shape or split buildable pieces need a bespoke layout rather than a preset concept.');
   }
   for (const design of designs) {
     const failure = design.conditions?.find((c) => c.id === 'parking-failed');

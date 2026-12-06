@@ -83,6 +83,8 @@ export interface ValidateParkingInput {
     corridor: { outer: XY[] };
     plot: { outer: XY[] };
   }[];
+  /** Empty layouts are valid only when the caller has established that zero stalls are required. */
+  allowEmpty?: boolean;
   /** ISO time stamp, supplied by the caller so results are reproducible. */
   validatedAt: string;
   /**
@@ -194,7 +196,7 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
     if (seen.has(x.id)) fail('stallsNonOverlapping', `id ${x.id} is used twice in the layout`);
     seen.add(x.id);
   }
-  if (!layout.stalls.length) issue('layout has no stalls');
+  if (!input.allowEmpty && !layout.stalls.length) issue('layout has no stalls');
 
   const byLevel = <T extends { levelRef: string }>(xs: readonly T[]) => {
     const m = new Map<string, T[]>();

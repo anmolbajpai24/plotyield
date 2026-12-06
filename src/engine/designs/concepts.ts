@@ -196,7 +196,7 @@ export interface Access {
 
 const RAMP_W = 6.2;
 
-export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: number }): Access {
+export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: number; t?: number }): Access {
   const { site, rf } = ctx;
   const nominal = plotAt(site, NOM);
   if (!nominal.ok) throw new Error(nominal.reason);
@@ -251,7 +251,7 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
     const c: XY = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
     const score = pts.length ? Math.min(...pts.map((p) => Math.hypot(c[0] - p.at[0], c[1] - p.at[1]) - p.tol - p.min)) : 1e6;
     // Prefer a clear spot, and among clear ones the middle third of the frontage.
-    const adj = Math.min(score, 25) - Math.abs(t - (retry ? 0.5 : 0.55)) * 10;
+    const adj = Math.min(score, 25) - Math.abs(t - (retry?.t ?? (retry ? 0.5 : 0.55))) * 10;
     if (adj > best.score) best = { t, score: adj };
   }
   const entrance: XY = [A[0] + (B[0] - A[0]) * best.t, A[1] + (B[1] - A[1]) * best.t];
@@ -270,7 +270,9 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
   const setback = num(rf.rules.find((r) => r.id === "R10"), "highRiseAllParts");
   const rampTop: XY = [onC[0] + inward[0] * (setback + 0.05), onC[1] + inward[1] * (setback + 0.05)];
   const L1 = Math.ceil(BASEMENT_F2F_M / RAMP_SLOPE), L2 = L1;
-  const mid0 = centroidOf(ctx.section(0).flatMap((r) => insetUniform(r, MARGIN_M)));
+  const buildable = ctx.section(0).flatMap((r) => insetUniform(r, MARGIN_M));
+  if (!buildable.length) throw new Error('the tolerance-and-setback buildable envelope is empty');
+  const mid0 = centroidOf(buildable);
   const toMid = norm([mid0[0] - rampTop[0], mid0[1] - rampTop[1]]);
   // Blend toward the middle of the site but stay within ~50 degrees of the inward normal.
   const cosA = toMid[0] * inward[0] + toMid[1] * inward[1];
@@ -434,9 +436,10 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   const side: XY = [-acc.inward[1] * acc.rampWidth_m / 2, acc.inward[0] * acc.rampWidth_m / 2];
   const street: Ring = [[acc.entrance[0] - side[0], acc.entrance[1] - side[1]],
     [acc.entrance[0] + side[0], acc.entrance[1] + side[1]], acc.ramp1.ring[1]!, acc.ramp1.ring[0]!];
-  merged.validation = validateParkingLayout({ layout: merged, levels, limits, entrances: [entrance],
+  const parkingValidationInput = { layout: merged, levels, limits, entrances: [entrance],
     streetConnections: [{ rampId: ramp1.id, entranceId: entrance.id, frontage: acc.frontage, corridor: poly(street), plot: ctx.site.plot }],
-    validatedAt: stamp });
+    validatedAt: stamp };
+  merged.validation = validateParkingLayout(parkingValidationInput);
   notes.push(...pack1.notes.map((n) => `B1 packer: ${n}`), ...pk2.notes.map((n) => `B2 packer: ${n}`));
   notes.push(`Parking: ${pack1.stalls} stalls on B1, ${pk2.stalls} on B2; merged layout validated by ${merged.validation.validator} ${merged.validation.validatorVersion} (${merged.validation.issues.length} issues).`);
   // ---- planting: contracted plot minus fire ring, body and driveway (nothing over a basement)
@@ -482,8 +485,14 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
     vehicleEntrances: [entrance],
   };
   const basementArea = basements.reduce((s, b) => s + netArea([b.polygon.outer as Ring]), 0);
+  const required = parkingDemand(design, rf, ctx.selection);
+  if (required === 0) {
+    merged.validation = validateParkingLayout({ ...parkingValidationInput, allowEmpty: true });
+    if (pack1.stalls + pk2.stalls === 0)
+      notes.push('No stalls are required for this massing; the validated entrance and ramp establish the available vehicle access.');
+  }
   return {
-    design, stalls: pack1.stalls + pk2.stalls, required: parkingDemand(design, rf, ctx.selection),
+    design, stalls: pack1.stalls + pk2.stalls, required,
     unitsCount: count, gfa, height_m: top, notes, bcaAll_m2: gfa + basementArea, needsFire,
   };
 }
