@@ -24,9 +24,9 @@ function fail(msg) {
   process.exit(1);
 }
 function run(cmd, args, opts = {}) {
-  const r = spawnSync(cmd, args, { encoding: 'utf8', shell: process.platform === 'win32', stdio: opts.capture ? ['ignore', 'pipe', 'inherit'] : 'inherit', env: { ...process.env, ...opts.env } });
+  const r = spawnSync(cmd, args, { encoding: 'utf8', shell: process.platform === 'win32', stdio: opts.capture ? ['ignore', 'pipe', opts.both ? 'pipe' : 'inherit'] : 'inherit', env: { ...process.env, ...opts.env } });
   if (r.status !== 0) fail(`\`${cmd} ${args.join(' ')}\` failed with exit code ${r.status}.`);
-  return r.stdout ?? '';
+  return (r.stdout ?? '') + (opts.both ? (r.stderr ?? '') : '');
 }
 const git = (...a) => run('git', a, { capture: true }).trim();
 const step = (s) => console.log(`\n=== ${s}`);
@@ -73,7 +73,8 @@ const out = run('vercel', ['deploy', '--prod', '--yes'], { capture: true });
 console.log(out);
 const deployed = out.match(/https:\/\/bangkok-y10-condo-feasibility-[a-z0-9]+-[a-z0-9-]+\.vercel\.app/g)?.pop();
 if (!deployed) fail('could not read the deployment URL from the Vercel output.');
-const inspect = run('vercel', ['inspect', PROD.replace(/^https:\/\//, '')], { capture: true });
+// `vercel inspect` prints to stderr, so read both streams.
+const inspect = run('vercel', ['inspect', PROD.replace(/^https:\/\//, '')], { capture: true, both: true });
 const serving = inspect.match(/https:\/\/bangkok-y10-condo-feasibility-[a-z0-9]+-[a-z0-9-]+\.vercel\.app/)?.[0];
 if (serving !== deployed) fail(`the production domain serves ${serving}, not the new deployment ${deployed}. After a rollback, run \`vercel promote ${deployed}\` and re-run the production e2e.`);
 step(`production domain serves ${deployed}`);
