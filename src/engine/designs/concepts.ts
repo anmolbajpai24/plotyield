@@ -276,6 +276,12 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
     const tolerance = road.width.tolerance.kind === "absolute" ? road.width.tolerance.value : W * road.width.tolerance.value;
     setback = Math.max(setback, ...[W - tolerance, W, W + tolerance].map((w) => roadSetbackFromRoadLine(r9, w) ?? Infinity));
   }
+  // The envelope setback is measured inside the contracted plot; R22's entrance clearance is
+  // measured from the entrance on the nominal boundary. Add only the missing part of that
+  // clearance rather than charging the boundary tolerance against the ramp a second time.
+  const rampFromEntrance = num(rf.rules.find((r) => r.id === "R22"), "rampFromEntrance");
+  const nominalToContracted = Math.hypot(onC[0] - entrance[0], onC[1] - entrance[1]);
+  setback = Math.max(setback, rampFromEntrance - nominalToContracted);
   const rampTop: XY = [onC[0] + inward[0] * (setback + 0.05), onC[1] + inward[1] * (setback + 0.05)];
   const L1 = Math.ceil(BASEMENT_F2F_M / RAMP_SLOPE), L2 = L1;
   const buildable = ctx.section(0).flatMap((r) => insetUniform(r, MARGIN_M));

@@ -44,6 +44,19 @@ describe('custom plots retain honest parking diagnostics', () => {
     expect(result.designs.some((d) => d.id === 'concept-A')).toBe(true);
   }, 120000);
 
+  it('keeps a passing low-rise ramp at least 6 m from its vehicle entrance after tolerance', () => {
+    const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
+    site.plot = { outer: [[0, 0], [34, 0], [34, 45], [0, 45]] };
+    const result = generateConcepts(site, rules, defaultSelection(), 120000);
+    const passing = result.designs.find((d) => d.parking && !d.conditions?.some((c) => c.id === 'parking-failed'));
+    expect(passing, result.notes.join(' | ')).toBeDefined();
+    const evaluated = engine.evaluate(site, passing!, defaultSelection());
+    if ('errors' in evaluated) throw new Error(JSON.stringify(evaluated.errors));
+    const r22 = evaluated.results.find((r) => r.ruleId === 'R22');
+    expect(r22?.status).not.toBe('Fail');
+    expect(r22?.cases.every((c) => c.status === 'Pass')).toBe(true);
+  }, 120000);
+
   it('validates the driveway and ramp on a 40 x 40 m plot with a full Soi 53 frontage', () => {
     const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
     site.plot = { outer: [[0, 0], [40, 0], [40, 40], [0, 40]] };
