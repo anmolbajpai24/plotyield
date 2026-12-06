@@ -87,8 +87,11 @@ describe('async evaluation (workers installed)', () => {
 
 describe('plot edits per frame', () => {
   let frames: (() => void)[] = [];
+  let now = 1_000_000; // the store's frame throttle reads performance.now(); the test owns the clock
   beforeEach(() => {
     frames = [];
+    now += 1_000; // far past the last edit of any earlier test
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
     vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
     vi.stubGlobal('cancelAnimationFrame', () => {});
     s().setAsyncEvaluation(false);
@@ -99,13 +102,17 @@ describe('plot edits per frame', () => {
   afterEach(() => {
     s().setAsyncEvaluation(false);
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('coalesces a burst of plot edits to one recalculation, the latest, on the next frame', () => {
     s().setPlot(plotUpdate(0.1)); // first edit of a burst applies at once
     const rev = s().result.revision;
+    now += 5; // under one frame (16 ms) later, however slow the machine running the test is
     s().setPlot(plotUpdate(0.2));
+    now += 5;
     s().setPlot(plotUpdate(0.3));
+    now += 5;
     s().setPlot(plotUpdate(0.4));
     expect(s().result.revision).toBe(rev);
     expect(frames).toHaveLength(1);
@@ -116,6 +123,7 @@ describe('plot edits per frame', () => {
 
   it('applies a pending plot edit before any other action, so inputs never apply out of order', () => {
     s().setPlot(plotUpdate(0.1));
+    now += 5;
     s().setPlot(plotUpdate(0.5)); // pending
     s().setRoads(site.roads.map((r) => ({ ...r })));
     expect(s().site.plot!.outer[0]![0]).toBeCloseTo(site.plot.outer[0]![0] + 0.5, 9);
