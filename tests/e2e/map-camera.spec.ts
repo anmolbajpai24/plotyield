@@ -38,6 +38,8 @@ test('plot drawing flattens north-up, then restores the prior camera on cancel a
   await page.goto('/');
   const canvas = page.getByTestId('map-canvas');
   await expect(page.getByTestId('map-draw')).toBeEnabled({ timeout: 30_000 });
+  const box = (await canvas.boundingBox())!;
+  const at = (fx: number, fy: number) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
 
   const prior: Camera = { center: [100.5775, 13.7255], zoom: 17.4, pitch: 55, bearing: -35 };
   await page.evaluate((c) => {
@@ -58,6 +60,19 @@ test('plot drawing flattens north-up, then restores the prior camera on cancel a
   await page.mouse.up();
   await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
 
+  // Terra Draw may re-enable MapLibre rotation after canvas pointer-up; drawing locks it again,
+  // so even a Ctrl+left-drag cannot rotate the plan view.
+  expect(await page.evaluate(() => (window as unknown as { __gmMap: { dragRotate: { isEnabled(): boolean } } }).__gmMap.dragRotate.isEnabled())).toBe(false);
+  const rotateStart = at(0.4, 0.75);
+  await page.keyboard.down('Control');
+  await page.mouse.move(rotateStart.x, rotateStart.y);
+  await page.mouse.down();
+  await page.mouse.move(rotateStart.x + 120, rotateStart.y, { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  expect(await page.evaluate(() => (window as unknown as { __gmMap: { dragRotate: { isEnabled(): boolean } } }).__gmMap.dragRotate.isEnabled())).toBe(false);
+  await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
+
   // Escape inside the details drawer closes only the drawer; it does not discard the drawing session.
   await page.getByRole('button', { name: 'Edit site', exact: true }).click();
   await expect(page.locator('#workspace-details')).toBeVisible();
@@ -76,8 +91,6 @@ test('plot drawing flattens north-up, then restores the prior camera on cancel a
   // Completion: drawing a plot also restores the same exploratory camera.
   await page.getByTestId('map-draw').click();
   await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
-  const box = (await canvas.boundingBox())!;
-  const at = (fx: number, fy: number) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
   const pts = [at(0.55, 0.3), at(0.8, 0.25), at(0.88, 0.5), at(0.72, 0.62), at(0.52, 0.55)];
   for (const p of pts) await page.mouse.click(p.x, p.y);
   await page.mouse.click(pts[4]!.x, pts[4]!.y); // closing click on the previous vertex

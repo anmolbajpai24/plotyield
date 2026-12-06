@@ -101,6 +101,7 @@ export function MapView({ className }: MapViewProps) {
   const framing = useRef<{ id: string; userMoved: boolean } | null>(null);
   const drawingCamera = useRef<CameraSnapshot | null>(null);
   const drawingInteractions = useRef<DrawingInteractionState | null>(null);
+  const drawingPlanReady = useRef(false);
   const [statusOpen, setStatusOpen] = useState(false);
   /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
   const [toolsReady, setToolsReady] = useState(false);
@@ -224,6 +225,7 @@ export function MapView({ className }: MapViewProps) {
       cooperativeGestures: true,
     });
     mapRef.current = map;
+    map.on('move', enforceDrawingPlanView);
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: [BMA_ZONING_ATTRIBUTION, BMA_BUILDINGS_ATTR, OSM_ATTR] }), 'bottom-right');
@@ -431,6 +433,12 @@ export function MapView({ className }: MapViewProps) {
       cancelDraw();
     };
     document.addEventListener('keydown', escapeDraw);
+    const relockDrawingRotations = () => {
+      if (mapRef.current && drawingCamera.current) lockDrawingRotations(mapRef.current);
+    };
+    document.addEventListener('mouseup', relockDrawingRotations);
+    document.addEventListener('pointerup', relockDrawingRotations);
+    document.addEventListener('touchend', relockDrawingRotations);
 
     loadCandidates(ctl.signal)
       .then((cs) => {
@@ -449,6 +457,9 @@ export function MapView({ className }: MapViewProps) {
       ctl.abort();
       zoneAbort.current?.abort();
       document.removeEventListener('keydown', escapeDraw);
+      document.removeEventListener('mouseup', relockDrawingRotations);
+      document.removeEventListener('pointerup', relockDrawingRotations);
+      document.removeEventListener('touchend', relockDrawingRotations);
       window.clearTimeout(debounce.current);
       drawRef.current?.stop();
       drawRef.current = null;
@@ -599,18 +610,19 @@ export function MapView({ className }: MapViewProps) {
 
   /* ------------------------------------------------------------------ toolbar actions */
   const lockDrawingRotations = (map: MLMap) => {
-    if (drawingInteractions.current) return;
-    drawingInteractions.current = {
-      dragRotate: map.dragRotate.isEnabled(),
-      touchPitch: map.touchPitch.isEnabled(),
-      touchZoomRotationDisabled: map.touchZoomRotate._rotationDisabled,
-      keyboardRotationDisabled: map.keyboard._rotationDisabled,
-      compass: Array.from(map.getContainer().querySelectorAll<HTMLButtonElement>('.maplibregl-ctrl-compass')).map((button) => ({
-        button,
-        disabled: button.disabled,
-        pointerEvents: button.style.pointerEvents,
-      })),
-    };
+    if (!drawingInteractions.current) {
+      drawingInteractions.current = {
+        dragRotate: map.dragRotate.isEnabled(),
+        touchPitch: map.touchPitch.isEnabled(),
+        touchZoomRotationDisabled: map.touchZoomRotate._rotationDisabled,
+        keyboardRotationDisabled: map.keyboard._rotationDisabled,
+        compass: Array.from(map.getContainer().querySelectorAll<HTMLButtonElement>('.maplibregl-ctrl-compass')).map((button) => ({
+          button,
+          disabled: button.disabled,
+          pointerEvents: button.style.pointerEvents,
+        })),
+      };
+    }
     map.dragRotate.disable();
     map.touchPitch.disable();
     map.touchZoomRotate.disableRotation();
@@ -633,18 +645,31 @@ export function MapView({ className }: MapViewProps) {
       c.button.style.pointerEvents = c.pointerEvents;
     }
   };
+  const enforceDrawingPlanView = () => {
+    const map = mapRef.current;
+    if (!map || !drawingCamera.current || !drawingPlanReady.current) return;
+    if (map.getPitch() !== 0 || map.getBearing() !== 0) map.jumpTo({ pitch: 0, bearing: 0 });
+  };
   const flattenForDrawing = () => {
     const map = mapRef.current;
     if (!map || drawingCamera.current) return;
     drawingCamera.current = captureCamera(map);
     lockDrawingRotations(map);
+    drawingPlanReady.current = map.getPitch() === 0 && map.getBearing() === 0;
+    if (drawingPlanReady.current) return;
     map.easeTo({ pitch: 0, bearing: 0, duration: 450 });
+    map.once('moveend', () => {
+      if (!drawingCamera.current) return;
+      drawingPlanReady.current = true;
+      enforceDrawingPlanView();
+    });
   };
   const restoreDrawingCamera = () => {
     const map = mapRef.current;
     const camera = drawingCamera.current;
     if (!map || !camera) return;
     drawingCamera.current = null;
+    drawingPlanReady.current = false;
     map.easeTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch, bearing: camera.bearing, duration: 450 });
     unlockDrawingRotations(map);
   };
