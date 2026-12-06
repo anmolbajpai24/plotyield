@@ -15,7 +15,7 @@ import type { Candidate } from "../../../../src/map/candidates";
 
 const here = new URL(".", import.meta.url);
 const cands = JSON.parse(readFileSync(new URL("../../../../public/data/candidates.json", here), "utf-8")).candidates as Candidate[];
-const c = cands.find((x) => x.id === "A-skv53")!;
+const c = cands.find((x) => x.id === (process.env.CAND ?? "A-skv53"))!;
 const conv = toPlotUpdate(c.ring, c.tolerance, c.provenance);
 if (!conv.ok) throw new Error(JSON.stringify(conv.errors));
 const u = conv.update;
@@ -42,5 +42,5 @@ const site: SiteInput = {
     transitStationDistance: { state: "unknown", provenance: assumed("not checked") },
   },
 };
-writeFileSync(new URL("site.json", here), JSON.stringify(site, null, 2) + "\n");
+writeFileSync(process.env.OUT ?? new URL("site.json", here), JSON.stringify(site, null, 2) + "\n");
 console.log("plot", JSON.stringify(site.plot.outer.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100])));

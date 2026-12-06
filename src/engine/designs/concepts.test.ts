@@ -75,3 +75,13 @@ describe("generateConcepts with an interpretation selection", () => {
     }
   });
 });
+
+describe("generateConcepts on a plot it cannot size", () => {
+  it("returns no designs and says why, instead of throwing", () => {
+    // A thin sliver: the contracted bound collapses.
+    const sliver = { ...site, plot: { outer: [[0, 0], [40, 0], [40, 4], [0, 4]] as [number, number][] }, plotTolerance: { kind: "absolute", value: 3, unit: "m", basis: "user-declared" } } as unknown as SiteInput;
+    const r = generateConcepts(sliver, rules);
+    expect(r.designs).toEqual([]);
+    expect(r.notes.join(" ")).toMatch(/No designs generated/);
+  });
+});

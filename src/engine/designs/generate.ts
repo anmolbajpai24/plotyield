@@ -163,18 +163,32 @@ export interface Concepts {
 
 /** `selection`: the interpretation options the designs must satisfy (absent: all, the strictest). */
 export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): Concepts {
-  const ctx = siteContext(site, rf, selection);
-  const acc = planAccess(ctx);
-  const notes: string[] = [`Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`];
+  let ctx: SiteContext;
+  try {
+    ctx = siteContext(site, rf, selection);
+  } catch (e) {
+    // e.g. the plot collapses at a tolerance bound: designs cannot be sized for a bound that is Unknown.
+    return { designs: [], notes: [`No designs generated: ${(e as Error).message}`], complete: false, unplaced: [] };
+  }
+  const notes: string[] = [];
   const designs: DesignInput[] = [];
   // C (podium tower) leads: it is the high-rise showcase. B follows, then A (the small fallback).
+  // Each concept is independent: a failure in one is a note, never a thrown error.
   let C: ReturnType<typeof generatePodiumTower> = null;
   try { C = generatePodiumTower(site, rf, ctx); } catch (e) { notes.push(`Concept C failed: ${(e as Error).message}`); }
-  if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the strictest reading.");
-  const B = tallest(ctx, acc, (n, lv) => planB(ctx, acc, n, lv), 30, 3);
-  if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
-  const A = tallest(ctx, acc, (n, lv) => planA(ctx, acc, n, lv), 30, 2);
-  if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
+  if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the selected readings.");
+  let acc: Access | null = null;
+  try {
+    acc = planAccess(ctx);
+    notes.push(`Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`);
+  } catch (e) { notes.push(`Concepts B and A not generated: ${(e as Error).message}`); }
+  if (acc) {
+    const a = acc;
+    const B = tallest(ctx, a, (n, lv) => planB(ctx, a, n, lv), 30, 3);
+    if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
+    const A = tallest(ctx, a, (n, lv) => planA(ctx, a, n, lv), 30, 2);
+    if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
+  }
   return { designs, notes, complete: ctx.complete, unplaced: ctx.unplaced };
 }
 
