@@ -195,3 +195,27 @@ export async function fetchRoadsNear(ringLngLat: [number, number][], padM = 40, 
       })),
   );
 }
+
+export interface Y10Polygon {
+  subzone: string;
+  far: number | null;
+  osr: number | null;
+  /** Esri rings in lng/lat as published: clockwise = outer, counter-clockwise = hole. */
+  rings: [number, number][][];
+}
+
+/** Y.10 polygons (all subzones) intersecting a lng/lat ring, with geometry, for coverage proofs. */
+export async function fetchY10Polygons(ringLngLat: [number, number][], signal?: AbortSignal): Promise<Y10Polygon[]> {
+  const closed = [...ringLngLat, ringLngLat[0]!];
+  const res = await bmaQuery<{ features: { attributes: Record<string, unknown>; geometry?: { rings?: [number, number][][] } }[] }>('landUse', {
+    geometry: JSON.stringify({ rings: [closed], spatialReference: { wkid: 4326 } }),
+    geometryType: 'esriGeometryPolygon', inSR: 4326, outSR: 4326, spatialRel: 'esriSpatialRelIntersects',
+    where: `LUP_ZONE='${Y10_CODE}'`, outFields: 'LUP_SUBZON,LUP_FAR,LUP_OSR', returnGeometry: true,
+  }, signal);
+  return res.features.map((f) => ({
+    subzone: String(f.attributes.LUP_SUBZON),
+    far: typeof f.attributes.LUP_FAR === 'number' ? f.attributes.LUP_FAR : null,
+    osr: typeof f.attributes.LUP_OSR === 'number' ? f.attributes.LUP_OSR : null,
+    rings: f.geometry?.rings ?? [],
+  }));
+}
