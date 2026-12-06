@@ -27,7 +27,10 @@ describe("concept C: podium tower on site A", () => {
     expect(ev.results.filter((r) => r.status === "Fail").map((r) => r.ruleId)).toEqual([]);
     for (const id of ["R4", "R7", "R9", "R10", "R13", "R16", "R17", "R20", "R23", "R25"]) expect(`${id}:${st(id)}`).toBe(`${id}:Pass`);
     expect(st("R14")).toBe("Conditional");
-    for (const id of ["R2", "R11", "R18", "R19", "R21", "R22", "R24"]) expect(st(id)).toBe("Conditional");
+    for (const id of ["R2", "R11", "R21", "R24"]) expect(st(id)).toBe("Conditional");
+    expect(st("R18")).toBe("Pass");
+    expect(st("R19")).toBe("Pass");
+    expect(st("R22")).toBe("Pass");
   }, 120000);
 
   it("declares its inlet, a lobby entrance and its structural conditions (v3 fields)", () => {

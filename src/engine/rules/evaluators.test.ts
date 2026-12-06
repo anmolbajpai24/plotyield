@@ -4,6 +4,9 @@ import { defaultSelection, engine, rules } from "../index";
 import { assumedCrownTol } from "./model";
 import siteJson from "../../../tests/fixtures/golden/rect-40x50/site.json";
 import designJson from "../../../tests/fixtures/golden/rect-40x50/design-lowrise.json";
+import siteAJson from "../../../tests/fixtures/golden/site-A/site.json";
+import siteBJson from "../../../tests/fixtures/golden/site-B/site.json";
+import siteCJson from "../../../tests/fixtures/golden/site-C/site.json";
 
 const site = siteJson as unknown as SiteInput;
 const base = designJson as unknown as DesignInput;
@@ -18,6 +21,22 @@ function run(s: SiteInput, d: DesignInput) {
   return ev;
 }
 const rule = (ev: ReturnType<typeof run>, id: string) => ev.results.find((r) => r.ruleId === id)!;
+
+
+describe("Gazette-backed showcase overlay statuses", () => {
+  it("gives the requested R18/R19 statuses on sites A, B and C", () => {
+    const expected = [
+      [siteAJson, "A", "Pass", "Pass"],
+      [siteBJson, "B", "Conditional", "Unknown"],
+      [siteCJson, "C", "Pass", "Conditional"],
+    ] as const;
+    for (const [json, label, r18, r19] of expected) {
+      const ev = run(json as unknown as SiteInput, base);
+      expect(rule(ev, "R18").status, `${label} R18`).toBe(r18);
+      expect(rule(ev, "R19").status, `${label} R19`).toBe(r19);
+    }
+  });
+});
 
 describe("R4 FAR at tolerance bounds", () => {
   it("passes nominal but fails the contracted plot -> Conditional, governed by plot:-", () => {
@@ -74,7 +93,7 @@ describe("envelope spec", () => {
     expect(env.edgeSetbacks.every((e) => e.distance_m === 6 && e.ruleId === "R10")).toBe(true);
     expect(env.roadHeightPlanes).toEqual([{ roadId: "r1", ratio: 2, datum: "roadCrown", ruleId: "R11", widthUsed_m: 19, nearLineOffset_m: 0, lowerBy_m: 0.3 }]);
     expect(env.fireRing).toEqual({ width_m: 6, basementBelowAllowed: false, ruleId: "R14" });
-    expect(env.status).toBe("Conditional"); // BCA sources secondary
+    expect(env.status).toBe("Pass"); // Gazette-backed overlay sources are confirmed and the fixture supplies the datum inputs
   });
 
   it("unknown overlay or uncertain abutment makes the envelope Unknown", () => {

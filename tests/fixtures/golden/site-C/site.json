@@ -182,15 +182,26 @@
     "aviationHeightLimit": {
       "state": "absent",
       "provenance": {
-        "source": "assumed",
-        "note": "TEST FIXTURE ASSUMPTION: aviation height control not checked for the fixture"
+        "source": "derived",
+        "ref": "docs/sources/gazette/donmueang-safety-zone-2540.pdf; docs/sources/gazette/suvarnabhumi-safety-zone-2551.pdf",
+        "note": "Gazette geometry check: outside the Don Mueang and Suvarnabhumi safety zones (Don Mueang notice vol. 114 part 86 Ngor pp. 5-7, 28 Oct 2540; Suvarnabhumi notice vol. 125 special part 26 Ngor p. 5, 6 Feb 2551)."
       }
     },
     "specialControlArea": {
-      "state": "absent",
+      "state": "present",
+      "value": {
+        "name": "victory-monument-mr-2563 Victory Monument 300 m control area (cream walls, dark-grey roof, non-reflective facade)",
+        "areas": [
+          {
+            "id": "victory-monument-mr-2563",
+            "name": "Victory Monument 300 m control area (cream walls, dark-grey roof, non-reflective facade)"
+          }
+        ]
+      },
       "provenance": {
-        "source": "assumed",
-        "note": "TEST FIXTURE ASSUMPTION: special control areas not checked for the fixture"
+        "source": "derived",
+        "ref": "docs/sources/gazette/",
+        "note": "Inside the Victory Monument 300 m control area: cream exterior walls, dark-grey roof, non-reflective/non-glossy facade. MR B.E. 2563 cl. 1, Gazette vol. 137 part 41 Kor pp. 33-35, 9 Jun 2563."
       }
     },
     "transitStationDistance": {

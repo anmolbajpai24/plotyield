@@ -230,11 +230,17 @@ describe("contract v3: areas[], pedestrian entrances, fire-brigade inlet", () =>
     const pass = rule(present([{ id: "BMA-7.1", name: "retail area", restrictsUse: "retail" }, { id: "BMA-7.2", name: "signs area", restrictsUse: "signs" }]), base, "R19");
     expect(statuses(pass)).toEqual(new Set(["Pass"]));
     expect(pass.cases[0]?.reason).toContain("none restricts");
-    expect(pass.status).toBe("Conditional"); // the generic special-area source remains unconfirmed
+    expect(pass.status).toBe("Pass"); // the encoded BMA restrictions are confirmed and do not restrict a condominium
+    const victory = rule(present([{ id: "victory-monument-mr-2563", name: "Victory Monument control area" }]), base, "R19");
+    expect(victory.status).toBe("Conditional");
+    expect(victory.cases[0]?.reason).toContain("cream-toned");
+    const phahon = rule(present([{ id: "phahonyothin-mr3-2498-mr4-2503", name: "Phahonyothin corridor" }]), base, "R19");
+    expect(phahon.status).toBe("Unknown");
+    expect(phahon.cases[0]?.reason).toContain("never Fail");
     const retail = rule({ ...present([{ id: "BMA-7.1", name: "retail area", restrictsUse: "retail" }]), buildingType: "retail" }, base, "R19");
     expect(retail.status).toBe("Unknown");
     const mixed = rule(present([{ id: "BMA-7.1", name: "retail area", restrictsUse: "retail" }]), { ...base, plates: [{ ...base.plates[0]!, use: "retail" }] }, "R19");
-    expect(statuses(mixed)).toEqual(new Set(["Unknown"]));
+    expect(statuses(mixed)).toEqual(new Set(["Pass"])); // incidental retail space does not reclassify a condominium
   });
 
   const pk = validated(10);

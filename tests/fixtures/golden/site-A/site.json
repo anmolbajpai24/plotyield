@@ -499,15 +499,32 @@
     "aviationHeightLimit": {
       "state": "absent",
       "provenance": {
-        "source": "assumed",
-        "note": "TEST FIXTURE ASSUMPTION: aviation height control not checked for the fixture"
+        "source": "derived",
+        "ref": "docs/sources/gazette/donmueang-safety-zone-2540.pdf; docs/sources/gazette/suvarnabhumi-safety-zone-2551.pdf",
+        "note": "Gazette geometry check: outside the Don Mueang and Suvarnabhumi safety zones (Don Mueang notice vol. 114 part 86 Ngor pp. 5-7, 28 Oct 2540; Suvarnabhumi notice vol. 125 special part 26 Ngor p. 5, 6 Feb 2551)."
       }
     },
     "specialControlArea": {
-      "state": "absent",
+      "state": "present",
+      "value": {
+        "name": "BMA-7.1 BMA retail/wholesale commercial-building control area 3 ; BMA-7.2 BMA signs control area 3",
+        "areas": [
+          {
+            "id": "BMA-7.1",
+            "name": "BMA retail/wholesale commercial-building control area 3",
+            "restrictsUse": "retail"
+          },
+          {
+            "id": "BMA-7.2",
+            "name": "BMA signs control area 3",
+            "restrictsUse": "signs"
+          }
+        ]
+      },
       "provenance": {
-        "source": "assumed",
-        "note": "TEST FIXTURE ASSUMPTION: special control areas not checked for the fixture"
+        "source": "derived",
+        "ref": "docs/sources/gazette/",
+        "note": "Inside BMA retail/wholesale area 3 and signs area 3; the confirmed bylaws restrict retail buildings and signs respectively, not condominium use. Gazette vol. 122 special part 36 Ngor p. 5 and vol. 123 part 31 Ngor p. 127."
       }
     },
     "transitStationDistance": {

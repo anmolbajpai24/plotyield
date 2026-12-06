@@ -331,16 +331,16 @@ Rules run every default-applicable option; the strictest governs.
 
 ### R18. Aviation height limit
 
-- **Rule** (overlay; applies: when overlay present or unknown; building types: condominium, rental-apartment, hotel, office, retail): Highest point (MSL) ≤ aviation height limit where an overlay applies.
+- **Rule** (overlay; applies: when overlay present or unknown; building types: condominium, rental-apartment, hotel, office, retail): Inside an air navigation safety zone, construction requires prior written permission; the indicative Gazette-map height is disclosed where available.
 - **Interpretation readings run**: 1 per input case
 - **Approximate inputs tested at both bounds**: datums.siteGrade
 - **Other inputs read**: site.overlays.aviationHeightLimit, site.datums.siteGradeAboveMSL, design.top; datums: MSL, siteGrade
 
-**How it is checked.** Compares the highest point (above sea level) with the aviation height limit where an overlay applies. Needs the overlay state (present, absent or unknown), the limit if present, and the site's height above sea level. State unknown gives Unknown; the CAAT 2022 obstacle-control guidance reviewed for site A is generic guidance for aerodrome operators and gives no site-specific height limit, so it does not lift this Unknown.
+**How it is checked.** Reads the Gazette-derived Don Mueang/Suvarnabhumi safety-zone overlay. State absent gives Pass. Inside a zone gives Conditional: Air Navigation Act B.E. 2497 s. 59 requires prior written permission from the aviation authority, whether or not the indicative Gazette-map height is exceeded. The map-derived height is disclosed when available; fringe cases the simplified geometry cannot prove outside remain Unknown.
 
 | Parameter | Value | Source (clause) | Verification |
 |---|---|---|---|
-| source | site.overlays.aviationHeightLimit | Civil aviation obstacle-limitation / height-control regulations around airports — null | unverified |
+| source | site.overlays.aviationHeightLimit | Air Navigation Act B.E. 2497 ss. 58-59 and airport safety-zone notices — Don Mueang notice cl. 2 and appended map; Suvarnabhumi notice cl. 2 | confirmed |
 
 ### R19. Special control area
 
@@ -349,11 +349,11 @@ Rules run every default-applicable option; the strictest governs.
 - **Approximate inputs tested at both bounds**: none
 - **Other inputs read**: site.overlays.specialControlArea, design.top; datums: siteGrade
 
-**How it is checked.** Reads each special control area the plot meets. A stated height limit above site grade is checked (Fail if exceeded). An area with a use restriction encoded in the input is Unknown when it matches the building type; when every area is encoded and none matches the building type, the cases pass. Areas without an encoded restriction are Unknown. State absent gives Pass, capped by the unconfirmed source and the assumed input.
+**How it is checked.** Reads each special control area the plot meets. A stated height limit above site grade is checked (Fail if exceeded). BMA retail/signs areas with encoded restrictions pass for a condominium when none matches. Victory Monument MR B.E. 2563 cl. 1 gives Conditional facade controls (cream walls, dark-grey roof, non-reflective facade) inside 300 m. Phahonyothin MR No. 3/4 remains Unknown because its full effect is not encoded; if applicable it is Conditional, never Fail. State absent gives Pass.
 
 | Parameter | Value | Source (clause) | Verification |
 |---|---|---|---|
-| source | site.overlays.specialControlArea | Various special-area regulations — null | unverified |
+| source | site.overlays.specialControlArea | Special-area control instruments encoded for Bangkok showcase overlays — BMA retail bylaw cl. 3, 4(ค); BMA signs bylaw cl. 4; Victory Monument MR cl. 1; Phahonyothin MR No. 3/4 cl. 3 | confirmed |
 
 ### R20. Parking quantity
 
@@ -401,7 +401,7 @@ Rules run every default-applicable option; the strictest governs.
 - **Approximate inputs tested at both bounds**: none
 - **Other inputs read**: design.parking, design.basements
 
-**How it is checked.** Reads the validator's ramp and clear-height checks (slope, run rise, landings, headroom), and checks that a ground ramp starts at least 6 m from each vehicle entrance and, when the design gives them, each building entrance. Without building entrances that is stated as unchecked. MR41 cl. 4 (clear height) is a secondary source, so the result is at most Conditional.
+**How it is checked.** Reads the validator's ramp and clear-height checks (slope, run rise, landings, headroom), and checks that a ground ramp starts at least 6 m from each vehicle entrance and, when the design gives them, each building entrance. Without building entrances that is stated as unchecked. MR41 cl. 4 (clear height) is confirmed against the official Gazette scan, while ramp values remain on Bangkok bylaw cl. 99-100.
 
 | Parameter | Value | Source (clause) | Verification |
 |---|---|---|---|
@@ -412,7 +412,7 @@ Rules run every default-applicable option; the strictest governs.
 | curvedMaxSlope | 12 percent | Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544) — cl. 99 | confirmed |
 | rampFromEntrance | 6 m | Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544) — cl. 99 | confirmed |
 | maxFloorSlope | 5 percent | Bangkok Building Control Bylaw B.E. 2544 (2001) (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544) — cl. 100 | confirmed |
-| minClearHeight | 2.1 m | Ministerial Regulation No. 41 B.E. 2537 (1994) under the Building Control Act — cl. 4 | secondary |
+| minClearHeight | 2.1 m | Ministerial Regulation No. 41 B.E. 2537 (1994) under the Building Control Act — cl. 4 | confirmed |
 
 ### R23. Vehicle entrance location
 

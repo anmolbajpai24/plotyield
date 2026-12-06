@@ -1843,18 +1843,20 @@
       "id": "R18",
       "title": "Aviation height limit",
       "category": "overlay",
-      "statement": "Highest point (MSL) ≤ aviation height limit where an overlay applies.",
+      "statement": "Inside an air navigation safety zone, construction requires prior written permission; the indicative Gazette-map height is disclosed where available.",
       "appliesWhen": "when overlay present or unknown",
       "params": {
         "source": {
           "value": "site.overlays.aviationHeightLimit",
           "provenance": {
-            "instrument": "Civil aviation obstacle-limitation / height-control regulations around airports",
-            "clause": null,
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "Overlay data source not yet chosen."
+            "instrument": "Air Navigation Act B.E. 2497 ss. 58-59 and airport safety-zone notices",
+            "clause": "Don Mueang notice cl. 2 and appended map; Suvarnabhumi notice cl. 2",
+            "edition": "Don Mueang: Royal Gazette vol. 114 part 86 Ngor pp. 5-7, 28 Oct 2540; Suvarnabhumi: vol. 125 special part 26 Ngor p. 5, 6 Feb 2551",
+            "url": "https://www.ratchakitcha.soc.go.th/documents/1689733.pdf",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): donmueang-safety-zone-2540.pdf sha256 78d7de34f4db77294e32867109e522a57322ab844d513cd754bda188a46f6c74 and suvarnabhumi-safety-zone-2551.pdf sha256 7d9a6209a9a56632dc8207399e6babaded8cc958f8e374aa6953fec1322c4e69. Don Mueang map: aerodrome elevation 2.65 m, heights above ground, horizontal approach surface 150 m (about 152.6 m MSL) from 6.6-15 km. Section 59 permit requirement is outside the notice text and is cited from the Act, not the notice."
           }
         }
       },
@@ -1892,12 +1894,14 @@
         "source": {
           "value": "site.overlays.specialControlArea",
           "provenance": {
-            "instrument": "Various special-area regulations",
-            "clause": null,
-            "edition": null,
-            "url": null,
-            "verification": "unverified",
-            "note": "Overlay data source not yet chosen."
+            "instrument": "Special-area control instruments encoded for Bangkok showcase overlays",
+            "clause": "BMA retail bylaw cl. 3, 4(ค); BMA signs bylaw cl. 4; Victory Monument MR cl. 1; Phahonyothin MR No. 3/4 cl. 3",
+            "edition": "Retail: vol. 122 special part 36 Ngor p. 5, 30 Apr 2548; signs: vol. 123 part 31 Ngor p. 127, 23 Mar 2549; Victory Monument: vol. 137 part 41 Kor pp. 33-35, 9 Jun 2563; MR3: vol. 72 part 73 special pp. 1-5, 13 Sep 2498; MR4: vol. 77 part 112 special pp. 45-47, 27 Dec 2503",
+            "url": "https://www.ratchakitcha.soc.go.th/documents/17133950.pdf",
+            "verification": "confirmed",
+            "verifiedBy": "gm-rules",
+            "verifiedOn": "2026-12-06",
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): Victory Monument cl. 1 imposes cream exterior walls, dark-grey roof and non-reflective facade within 300 m (design-control Conditional, not Fail). Phahonyothin MR4 cl. 3 uses a 100 m corridor each side of the centreline; its full effect is not encoded, so it is Unknown and never Fail. BMA retail/signs bylaws do not restrict condominium use."
           }
         }
       },
@@ -2254,10 +2258,10 @@
             "clause": "cl. 4",
             "edition": "Royal Gazette vol. 111 part 37 Kor, 31 Aug 2537",
             "url": "https://download.asa.or.th/03media/04law/cba/mr37-41.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 97b6ab57888457f44a53d9d517d97ed8f9333a7d2eface09a4754eefe2cdde36. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR41 cl. 4, Gazette p. 25 (mr41-1994.pdf sha256 00703990bdc4a7361fa14c1c1ab79e74fe77daa89ea18ab605bbc7b26b4886b7 (vol. 111 pt. 37 Kor p. 25, 31 Aug 2537)): clear height above parking, aisles and ramps, up to the lowest part of the building structure, must be at least 2.10 m. Ramp values stay on Bangkok bylaw cl. 99-100. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr37-41.pdf)."
           }
         }
       },
