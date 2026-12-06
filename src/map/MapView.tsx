@@ -8,10 +8,11 @@ import { fromUtm, type GeomError } from '../engine/geom';
 import { useFeasibility } from '../state/store';
 import { BMA_ZONING_ATTRIBUTION, fetchRoadsNear, fetchY10Zones, type ZoneCheck } from './bmaClient';
 import { CONTINUITY_SEARCH_M, detectFrontage } from './frontage';
-import { envelopeKey, envelopeLegend, envelopeToGeoJSON } from './envelopeLayer';
+import { idOf, envelopeKey, envelopeLegend, envelopeToGeoJSON } from './envelopeLayer';
 import { basementSummary, designToGeoJSON, MASSING_COLOUR } from './designLayer';
 import { loadCandidates, type Candidate } from './candidates';
 import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
+import { boundsToGeoJSON } from './boundsLayer';
 import { chooseBearing, type ContextBuilding } from './camera';
 import { checkZoneAtBound } from './zoneBound';
 import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
@@ -291,6 +292,12 @@ export function MapView({ className }: MapViewProps) {
         id: 'envelope-removed-conditional-line', type: 'line', source: 'envelope', filter: ['all', ['==', ['get', 'kind'], 'removed'], ['get', 'conditional']],
         paint: { 'line-color': ['get', 'colour'], 'line-width': 2, 'line-dasharray': [2, 1.5] },
       });
+      // ±d tolerance bounds: thin dashed lines inside (contracted) and outside (expanded) the drawn plot.
+      map.addSource('plot-bounds', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'plot-bounds-line', type: 'line', source: 'plot-bounds',
+        paint: { 'line-color': ['get', 'colour'], 'line-width': 1.4, 'line-dasharray': [3, 2], 'line-opacity': 0.95 },
+      });
       map.addSource('road-edges', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'road-edges-line', type: 'line', source: 'road-edges', paint: { 'line-color': '#e67e22', 'line-width': 5, 'line-opacity': 0.9 } });
       map.addLayer({
@@ -423,6 +430,11 @@ export function MapView({ className }: MapViewProps) {
     const timer = window.setTimeout(() => { lastEnvelopeAt.current = performance.now(); run(); }, wait);
     return () => window.clearTimeout(timer);
   }, [envelope, site.frame, highlightedId]);
+
+  const bounds = useMemo(() => boundsToGeoJSON(site.plot?.outer ?? null, site.frame, site.plotTolerance), [site.plot, site.frame, site.plotTolerance]);
+  useEffect(() => {
+    setIfChanged('plot-bounds', `${idOf(bounds)}`, () => bounds.fc);
+  }, [bounds]);
 
   useEffect(() => {
     const src = mapRef.current?.getSource('design') as GeoJSONSource | undefined;
@@ -613,6 +625,13 @@ export function MapView({ className }: MapViewProps) {
                   `${r.name ?? r.id} on edge ${r.plotEdgeIndices.map((i) => i + 1).join(', ')}: ROW ${r.width.value ?? '?'} ±${r.width.tolerance.value} m (${r.width.tolerance.basis})` +
                   ((r.edgeProvenance.note ?? '').startsWith('ABUTMENT UNCERTAIN:') ? ', abutment uncertain' : '') +
                   (r.continuity.value == null ? ', continuity not established' : `, continuity ${r.continuity.value} m via ${r.continuity.reachesRoadName ?? '?'}`)).join('; ')}
+          </div>
+        )}
+        {bounds.summary?.warning && <div className="gm-map__warn" data-testid="map-bounds-warning">{bounds.summary.warning}</div>}
+        {bounds.summary && (
+          <div data-testid="map-bounds">
+            {bounds.summary.legend}
+            {bounds.summary.details.map((d) => <div key={d}>{d}</div>)}
           </div>
         )}
         {overlayState.status !== 'none' && (
