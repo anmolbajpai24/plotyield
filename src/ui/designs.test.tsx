@@ -54,7 +54,7 @@ describe('generation status', () => {
     render(<DesignComparison />);
     expect(screen.getByTestId('generation-updating').textContent).toMatch(/Updating for the new site/);
     expect((screen.getByTestId('generate-designs') as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('generation-readings-note').textContent).toBe("Designs are sized for the rules' default readings; narrowing a reading re-checks them but doesn't resize them.");
+    expect(screen.getByTestId('generation-readings-note').textContent).toBe("Designs are sized for the readings selected under Interpretations, and regenerate when you change them.");
     useFeasibility.getState().setGeneration({ status: 'idle' });
   });
 });
@@ -72,5 +72,18 @@ describe('design conditions', () => {
     render(<DesignConditions />);
     expect(screen.getByTestId('condition-tb').textContent).toContain('Transfer beams at 7 grid columns.');
     expect(screen.getByTestId('design-conditions').textContent).toMatch(/No rule reads these/);
+  });
+});
+
+describe('no designs for a site', () => {
+  it('shows the generator\'s reason in the panel, not an error or a bare empty list', () => {
+    const st = useFeasibility.getState();
+    st.resetSite();
+    st.setGeneration({ status: 'idle', notes: ['No designs generated: the plot collapses at the contracted bound.', 'No concept design fits this site.'] });
+    render(<DesignComparison />);
+    expect(screen.getByTestId('designs-empty')).toBeTruthy();
+    expect(screen.getByTestId('generate-notes').textContent).toMatch(/No designs generated: the plot collapses/);
+    expect(screen.queryByTestId('generation-error')).toBeNull();
+    st.setGeneration({ status: 'idle', notes: [] });
   });
 });

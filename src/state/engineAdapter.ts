@@ -20,7 +20,7 @@ import type { EvaluationView, InputDisclosure } from './viewModel';
  */
 
 /** The user's overrides on top of rules.json defaults. The UI never invents a default. */
-export function effectiveSelection(user: InterpretationSelection): InterpretationSelection {
+export export function effectiveSelection(user: InterpretationSelection): InterpretationSelection {
   return { ...defaultSelection(), ...user };
 }
 
