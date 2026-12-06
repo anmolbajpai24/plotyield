@@ -196,6 +196,9 @@ export class ViewerEngine {
   private lastRenderMs = 0;
   private frames = 0;
 
+  /** Called when state shown outside the canvas changes on its own (the aerial photo finishing). */
+  onStatsChange: (() => void) | null = null;
+
   constructor(private host: HTMLElement, private labels: HTMLElement, opts: ViewerOptions) {
     this.opts = opts;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -519,7 +522,7 @@ export class ViewerEngine {
     const far = tileRange(frame, centre, 3500, 15);
     Promise.all([loadMosaic(near, ctl.signal), loadMosaic(far, ctl.signal)]).then(([tn, tf]) => {
       if (ctl.signal.aborted || this.disposed) { tn?.dispose(); tf?.dispose(); return; }
-      if (!tn) { this.imagery = 'failed'; tf?.dispose(); return; }
+      if (!tn) { this.imagery = 'failed'; tf?.dispose(); this.onStatsChange?.(); return; }
       const mk = (tex: THREE.Texture, r: typeof near, y: number, order: number) => {
         const mesh = new THREE.Mesh(groundGeometry(frame, r, y), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, color: 0xf2f2f2, polygonOffset: true, polygonOffsetFactor: order, polygonOffsetUnits: order }));
         mesh.receiveShadow = true;
@@ -531,7 +534,8 @@ export class ViewerEngine {
       this.plainGround.visible = false;
       this.roadsOverPhoto();
       this.requestRender();
-    }).catch(() => { this.imagery = 'failed'; });
+      this.onStatsChange?.();
+    }).catch(() => { this.imagery = 'failed'; this.onStatsChange?.(); });
   }
 
   private applySun() {

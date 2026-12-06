@@ -86,6 +86,7 @@ export default function Viewer3D() {
           const engine = new ViewerEngine(host, labels, options);
           engineRef.current = engine;
           window.__viewer3d = { stats: () => engine.stats() };
+          engine.onStatsChange = () => setStats(engine.stats());
           engine.setModel(model);
           engine.setContext(shownContext);
           setStats(engine.stats());
