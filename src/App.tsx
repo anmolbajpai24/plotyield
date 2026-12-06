@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useFeasibility } from './state/store';
 import { InputsPanel } from './ui/InputsPanel';
 import { Checklist } from './ui/Checklist';
@@ -10,6 +11,8 @@ import { DesignConditions } from './ui/DesignConditions';
 import { MapView } from './map';
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
+
+const Viewer3D = lazy(() => import('./viewer3d/Viewer3D'));
 
 export function App() {
   const result = useFeasibility((s) => s.result);
@@ -41,6 +44,9 @@ export function App() {
           <section className="panel viewport" aria-label="Map and 3D view">
             <MapView />
           </section>
+          <Suspense fallback={<section className="panel">Loading the 3D viewer…</section>}>
+            <Viewer3D />
+          </Suspense>
           {!isTypeEvaluated(buildingType) && (
             <section className="panel notice" aria-label="Partial check" data-testid="type-notice">
               <h2>Partial check for {buildingTypeLabel(buildingType)}</h2>

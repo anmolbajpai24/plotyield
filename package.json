@@ -19,6 +19,7 @@
     "react-dom": "18.3.1",
     "terra-draw": "1.40.0",
     "terra-draw-maplibre-gl-adapter": "1.5.0",
+    "three": "0.169.0",
     "zustand": "4.5.7"
   },
   "devDependencies": {
@@ -28,6 +29,7 @@
     "@types/node": "22.20.7",
     "@types/react": "18.3.32",
     "@types/react-dom": "18.3.7",
+    "@types/three": "0.169.0",
     "@vitejs/plugin-react": "4.7.0",
     "jsdom": "25.0.1",
     "typescript": "5.6.3",
