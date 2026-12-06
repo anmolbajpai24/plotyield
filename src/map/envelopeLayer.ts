@@ -24,6 +24,8 @@ export const STATUS_COLOUR: Record<Status, string> = {
   Fail: '#c0392b',
 };
 export const GHOST_COLOUR = '#d0021b';
+/** Space removed only if a road of unknown public status is public: dashed outline, amber, never solid red. */
+export const CONDITIONAL_GHOST_COLOUR = '#e67e00';
 
 type XY = [number, number];
 type Ring = XY[];
@@ -77,6 +79,8 @@ export interface EnvelopeFeatureProps {
   top: number;
   colour: string;
   highlighted: boolean;
+  /** Removed space that applies only if the road is public (per-road R11 part). */
+  conditional: boolean;
 }
 
 export function envelopeToGeoJSON(
@@ -93,15 +97,22 @@ export function envelopeToGeoJSON(
   };
   for (const s of env.slices ?? []) {
     push(ringsOf(s.pieces), {
-      kind: 'envelope', constraintId: null, ruleId: null, base: s.bottom_m, top: s.top_m, colour: STATUS_COLOUR[env.status], highlighted: false,
+      kind: 'envelope', constraintId: null, ruleId: null, base: s.bottom_m, top: s.top_m, colour: STATUS_COLOUR[env.status], highlighted: false, conditional: false,
     });
   }
+  // Per-road parts (partOf) carry the same space as their combined constraint, split by road. When
+  // parts exist, draw only the parts, so nothing is drawn twice and conditional roads are separable.
+  const combinedWithParts = new Set(env.constraints.filter((c) => c.partOf).map((c) => c.partOf));
   for (const c of env.constraints) {
-    const showGhost = !c.visible || c.id === highlightedId;
+    if (combinedWithParts.has(c.id)) continue;
+    const parent = c.partOf ?? c.id;
+    const showGhost = !c.visible || c.id === highlightedId || parent === highlightedId;
     if (!showGhost || !c.removed) continue;
+    const conditional = !!c.conditionalOnPublic;
     for (const band of c.removed) {
       push(ringsOf(band.pieces), {
-        kind: 'removed', constraintId: c.id, ruleId: c.ruleId, base: band.bottom_m, top: band.top_m, colour: GHOST_COLOUR, highlighted: c.id === highlightedId,
+        kind: 'removed', constraintId: c.id, ruleId: c.ruleId, base: band.bottom_m, top: band.top_m,
+        colour: conditional ? CONDITIONAL_GHOST_COLOUR : GHOST_COLOUR, highlighted: c.id === highlightedId || parent === highlightedId, conditional,
       });
     }
   }
@@ -116,6 +127,7 @@ export function envelopeLegend(env: EnvelopeView | null): string | null {
   return (
     `Envelope: ${env.status}${env.top_m != null ? `, top ${env.top_m.toFixed(1)} m above site grade` : ''}. ` +
     `Stepped: each band is drawn at its upper section (conservative).` +
-    (hidden.length ? ` Hidden for comparison (statuses unchanged): ${hidden.join(', ')}; red = space they remove.` : '')
+    (hidden.length ? ` Hidden for comparison (statuses unchanged): ${hidden.join(', ')}; red = space they remove.` : '') +
+    (env.constraints.some((c) => c.partOf && c.conditionalOnPublic && c.removed?.length) ? ' Dashed amber = space removed only if a road of unknown public status is public.' : '')
   );
 }

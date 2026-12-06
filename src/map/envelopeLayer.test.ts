@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { envelopeToGeoJSON, groupRings, STATUS_COLOUR } from './envelopeLayer';
+import { CONDITIONAL_GHOST_COLOUR, envelopeLegend, envelopeToGeoJSON, groupRings, STATUS_COLOUR } from './envelopeLayer';
 import type { EnvelopeView } from '../state/envelopeView';
 
 const frame = { crs: 'EPSG:32647-local' as const, origin: { lat: 13.73, lon: 100.57 }, originUtm: [669000, 1518000] as [number, number] };
@@ -29,5 +29,37 @@ describe('envelopeLayer', () => {
     const ring = fc.features[0]!.geometry.coordinates[0]!;
     expect(ring[0]).toEqual(ring[ring.length - 1]); // closed for GeoJSON
     expect(envelopeToGeoJSON(env, frame, 'heightCap:R18').features.some((f) => f.properties.constraintId === 'heightCap:R18')).toBe(true);
+  });
+});
+
+describe('per-road R11 parts', () => {
+  const env = {
+    status: 'Unknown', top_m: 30, notes: [], computed: null, slices: [],
+    constraints: [
+      { id: 'heightPlane:R11', ruleId: 'R11', visible: false, removed: [{ bottom_m: 0, top_m: 30, pieces: [[sq(0, 0, 10)]] }] },
+      { id: 'heightPlane:R11:A-soi53', ruleId: 'R11', partOf: 'heightPlane:R11', roadId: 'A-soi53', visible: false, removed: [{ bottom_m: 10, top_m: 30, pieces: [[sq(0, 0, 5)]] }] },
+      { id: 'heightPlane:R11:A-lane', ruleId: 'R11', partOf: 'heightPlane:R11', roadId: 'A-lane', conditionalOnPublic: true, visible: false, removed: [{ bottom_m: 20, top_m: 30, pieces: [[sq(5, 5, 5)]] }] },
+    ],
+  } as unknown as EnvelopeView;
+
+  it('draws only the parts (not the combined entry) and marks the conditional lane', () => {
+    const removed = envelopeToGeoJSON(env, frame, null).features.filter((f) => f.properties.kind === 'removed');
+    expect(removed.map((f) => f.properties.constraintId).sort()).toEqual(['heightPlane:R11:A-lane', 'heightPlane:R11:A-soi53']);
+    const lane = removed.find((f) => f.properties.constraintId!.endsWith('A-lane'))!;
+    expect(lane.properties.conditional).toBe(true);
+    expect(lane.properties.colour).toBe(CONDITIONAL_GHOST_COLOUR);
+    expect(removed.find((f) => f.properties.constraintId!.endsWith('A-soi53'))!.properties.conditional).toBe(false);
+  });
+
+  it('a visible combined constraint draws no ghost; highlighting it draws its parts', () => {
+    const vis = { ...env, constraints: env.constraints.map((c) => ({ ...c, visible: true })) } as unknown as EnvelopeView;
+    expect(envelopeToGeoJSON(vis, frame, null).features.filter((f) => f.properties.kind === 'removed')).toHaveLength(0);
+    expect(envelopeToGeoJSON(vis, frame, 'heightPlane:R11').features.filter((f) => f.properties.kind === 'removed')).toHaveLength(2);
+  });
+
+  it('legend explains dashed amber only when a conditional part removes space', () => {
+    expect(envelopeLegend(env)).toContain('Dashed amber');
+    const noCond = { ...env, constraints: env.constraints.map((c) => ({ ...c, conditionalOnPublic: false })) } as unknown as EnvelopeView;
+    expect(envelopeLegend(noCond)).not.toContain('Dashed amber');
   });
 });

@@ -12,6 +12,7 @@ import { envelopeLegend, envelopeToGeoJSON } from './envelopeLayer';
 import { basementSummary, designToGeoJSON, MASSING_COLOUR } from './designLayer';
 import { loadCandidates, type Candidate } from './candidates';
 import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
+import { chooseBearing, type ContextBuilding } from './camera';
 import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
 import './map.css';
@@ -75,6 +76,7 @@ export function MapView({ className }: MapViewProps) {
   const [frontage, setFrontage] = useState<'idle' | 'detecting' | 'ok' | 'none' | string>('idle');
   const [context, setContext] = useState<{ count: number; withStoreys: number; hiddenOnSite: number; onSite: string } | null>(null);
   const [overlayState, setOverlayState] = useState<{ status: 'none' | 'checking' } | { status: 'done'; o: Overlays } | { status: 'error'; message: string }>({ status: 'none' });
+  const framing = useRef<{ id: string; userMoved: boolean } | null>(null);
   const [statusOpen, setStatusOpen] = useState(true);
   /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
   const [toolsReady, setToolsReady] = useState(false);
@@ -246,7 +248,7 @@ export function MapView({ className }: MapViewProps) {
         paint: { 'fill-extrusion-color': ['get', 'colour'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 0.55 },
       });
       map.addLayer({
-        id: 'envelope-removed-3d', type: 'fill-extrusion', source: 'envelope', filter: ['==', ['get', 'kind'], 'removed'],
+        id: 'envelope-removed-3d', type: 'fill-extrusion', source: 'envelope', filter: ['all', ['==', ['get', 'kind'], 'removed'], ['!', ['get', 'conditional']]],
         paint: { 'fill-extrusion-color': ['get', 'colour'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 0.25 },
       });
       // Selected concept design: massing, basement outlines at grade (cannot extrude below 0 m), fire route.
@@ -267,6 +269,15 @@ export function MapView({ className }: MapViewProps) {
         id: 'design-basement-label', type: 'symbol', source: 'design', filter: ['==', ['get', 'kind'], 'basement-label'],
         layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-font': ['Noto Sans Regular'], 'text-max-width': 14, 'text-allow-overlap': true },
         paint: { 'text-color': '#1b6e8a', 'text-halo-color': '#fff', 'text-halo-width': 1.4 },
+      });
+      // Conditional removals (a road of unknown public status): amber, lighter, with a dashed footprint outline.
+      map.addLayer({
+        id: 'envelope-removed-conditional-3d', type: 'fill-extrusion', source: 'envelope', filter: ['all', ['==', ['get', 'kind'], 'removed'], ['get', 'conditional']],
+        paint: { 'fill-extrusion-color': ['get', 'colour'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 0.12 },
+      });
+      map.addLayer({
+        id: 'envelope-removed-conditional-line', type: 'line', source: 'envelope', filter: ['all', ['==', ['get', 'kind'], 'removed'], ['get', 'conditional']],
+        paint: { 'line-color': ['get', 'colour'], 'line-width': 2, 'line-dasharray': [2, 1.5] },
       });
       map.addSource('road-edges', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'road-edges-line', type: 'line', source: 'road-edges', paint: { 'line-color': '#e67e22', 'line-width': 5, 'line-opacity': 0.9 } });
@@ -308,6 +319,8 @@ export function MapView({ className }: MapViewProps) {
       draw.setMode('select');
       drawRef.current = draw;
       setToolsReady(true);
+      // Only user-initiated moves (they carry the DOM event) cancel the automatic framing.
+      map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent && framing.current) framing.current.userMoved = true; });
 
       draw.on('finish', (id, ctx) => {
         if (ctx.mode === 'polygon') {
@@ -405,6 +418,23 @@ export function MapView({ className }: MapViewProps) {
     const map = mapRef.current;
     if (!map) return;
     const ctl = new AbortController();
+    const frameAwayFromTowers = (cand: Candidate | undefined, bma: GeoJSON.FeatureCollection, id: string) => {
+      const f = framing.current;
+      if (!cand || !f || f.id !== id || f.userMoved) return;
+      framing.current = null;
+      const lons = cand.ring.map((p) => p[0]), lats = cand.ring.map((p) => p[1]);
+      const centre: LngLatPair = [(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2];
+      const buildings: ContextBuilding[] = bma.features.flatMap((b) => {
+        const g = b.geometry;
+        const outer = g?.type === 'Polygon' ? g.coordinates[0] : g?.type === 'MultiPolygon' ? g.coordinates[0]?.[0] : null;
+        const st = b.properties?.storeys as number | null | undefined;
+        return outer ? [{ ring: outer as LngLatPair[], height_m: st ? st * STOREY_HEIGHT_M : null }] : [];
+      });
+      // Refit with the bearing: an easeTo alone would keep the zoom of a fitBounds still in flight.
+      map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
+        padding: 80, pitch: 50, maxZoom: 18, bearing: chooseBearing(centre, buildings), duration: 900,
+      });
+    };
     const loadNewer = (id: string) => {
       const osmSrc = map.getSource('osm-buildings') as GeoJSONSource | undefined;
       osmSrc?.setData({ type: 'FeatureCollection', features: [] });
@@ -447,6 +477,7 @@ export function MapView({ className }: MapViewProps) {
           loadNewer(selectedCandidateId);
           // Avoid double-drawing: inside the BMA context the OSM-derived basemap extrusions are hidden.
           if (map.getLayer(BASEMAP_3D_LAYER)) map.setLayoutProperty(BASEMAP_3D_LAYER, 'visibility', 'none');
+          frameAwayFromTowers(cand, fc, selectedCandidateId);
           setContext({ count: fc.features.length, withStoreys: fc.features.filter((f) => f.properties?.storeys).length, hiddenOnSite, onSite: cand?.onSite.statement ?? '' });
         })
         .catch(() => !ctl.signal.aborted && setContext(null));
@@ -508,6 +539,8 @@ export function MapView({ className }: MapViewProps) {
     const lons = c.ring.map((p) => p[0]);
     const lats = c.ring.map((p) => p[1]);
     map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, pitch: 50, maxZoom: 18 });
+    // Context buildings load after this; once they do, turn the camera to look past tall ones (once, unless the user moved the map).
+    framing.current = { id: c.id, userMoved: false };
   };
 
   /* ------------------------------------------------------------------ render */
