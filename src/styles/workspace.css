@@ -332,7 +332,7 @@ summary:focus-visible,
   white-space: nowrap;
   pointer-events: auto;
 }
-.workspace .maplibregl-ctrl-attrib[open] ~ .map-provider-credit { display: none; }
+.workspace .maplibregl-ctrl-attrib.maplibregl-compact-show ~ .map-provider-credit { display: none; }
 .workspace .gm-map__status:focus-within {
   outline: 2px solid #c58b45;
 }
