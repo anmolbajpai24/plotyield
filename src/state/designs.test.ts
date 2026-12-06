@@ -51,3 +51,15 @@ describe('concept designs', () => {
     expect(s().result.checklist.every((r) => r.status === 'Unknown')).toBe(true);
   });
 });
+
+describe('overlays reach the engine', () => {
+  beforeEach(() => s().resetSite());
+
+  it('passes map overlay evidence into SiteInput instead of hard-coded unknowns', async () => {
+    const { toSiteInput } = await import('./engineAdapter');
+    loadGoldenSite();
+    expect(toSiteInput(s().site)!.overlays.aviationHeightLimit.state).toBe('unknown');
+    s().setOverlays({ aviationHeightLimit: { state: 'absent', provenance: { source: 'derived', ref: 'CAAT check' } } });
+    expect(toSiteInput(s().site)!.overlays.aviationHeightLimit).toMatchObject({ state: 'absent', provenance: { ref: 'CAAT check' } });
+  });
+});

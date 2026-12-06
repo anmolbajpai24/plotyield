@@ -1,7 +1,7 @@
-import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type DesignEvaluation, type DesignInput, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type LegalProvenance, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
+import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type DesignEvaluation, type DesignInput, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type Height, type LegalProvenance, type Measured, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
 import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
-import { formatInputSource, formatMeasured, formatTolerance, toChecklistRow } from './format';
+import { formatInputSource, formatMeasured, formatNumber, formatTolerance, toChecklistRow } from './format';
 import { withGeometry } from './envelopeGeometry';
 import { countStatuses, designMetrics, type DesignView } from './designsView';
 import { envelopeConstraints, type EnvelopeLayers, type EnvelopeView } from './envelopeView';
@@ -99,7 +99,11 @@ export function toSiteInput(d: SiteDraft): SiteInput | null {
     roads: d.roads,
     datums: d.datums,
     ...(d.trafficFeatures ? { trafficFeatures: d.trafficFeatures } : {}),
-    overlays: { aviationHeightLimit: notChecked(), specialControlArea: notChecked(), transitStationDistance: notChecked() },
+    overlays: {
+      aviationHeightLimit: d.overlays.aviationHeightLimit ?? notChecked(),
+      specialControlArea: d.overlays.specialControlArea ?? notChecked(),
+      transitStationDistance: d.overlays.transitStationDistance ?? notChecked(),
+    },
   };
 }
 
@@ -111,6 +115,11 @@ function validateDraft(site: SiteDraft): string[] {
   if (site.plot && !site.zone) errors.push('Zone not checked yet: the plot has not been tested against the BMA Y.10 layer.');
   if (site.zone && site.zone.code === null) errors.push('This plot is outside zone Y.10. This tool only evaluates Y.10 plots.');
   if (site.roads.length === 0) errors.push('No fronting road selected.');
+  for (const [key, o] of Object.entries(site.overlays)) {
+    if (o && o.state === 'absent' && (o.provenance.source === 'assumed' || !(o.provenance.ref || o.provenance.note))) {
+      errors.push(`${OVERLAY_LABEL[key as OverlayKey]} is marked absent without a source; it counts as not checked until one is cited.`);
+    }
+  }
   for (const r of site.roads) {
     if (r.plotEdgeIndices.length === 0) errors.push(`Road ${r.name ?? r.id} does not face any plot edge yet.`);
     if (site.plot && r.plotEdgeIndices.some((i) => i < 0 || i >= site.plot!.outer.length)) {
@@ -118,6 +127,31 @@ function validateDraft(site: SiteDraft): string[] {
     }
   }
   return errors;
+}
+
+type OverlayKey = keyof SiteInput['overlays'];
+const OVERLAY_LABEL: Record<OverlayKey, string> = {
+  aviationHeightLimit: 'Aviation height limit',
+  specialControlArea: 'Special control area',
+  transitStationDistance: 'Distance to a mass-transit station',
+};
+
+function overlayValue(key: OverlayKey, o: Overlay<unknown> | undefined): { value: string; tolerance: string } {
+  if (!o || o.state === 'unknown') return { value: 'Not checked', tolerance: 'n/a' };
+  if (o.state === 'absent') return { value: 'Not present', tolerance: 'n/a' };
+  if (key === 'transitStationDistance') {
+    const m = o.value as Measured | undefined;
+    return m ? { value: formatMeasured(m), tolerance: formatTolerance(m.tolerance) } : { value: 'Present, distance not given', tolerance: 'n/a' };
+  }
+  if (key === 'aviationHeightLimit') {
+    const h = o.value as Height | undefined;
+    return { value: h ? `Present: ${formatNumber(h.value_m, 'm')} above ${h.datum === 'MSL' ? 'mean sea level' : h.datum}` : 'Present, limit not given', tolerance: 'n/a' };
+  }
+  const sc = o.value as { name: string; maxHeight?: Height } | undefined;
+  return {
+    value: sc ? `Present: ${sc.name}${sc.maxHeight ? `, max ${formatNumber(sc.maxHeight.value_m, 'm')} (${sc.maxHeight.datum})` : ''}` : 'Present',
+    tolerance: 'n/a',
+  };
 }
 
 function zoneValue(z: NonNullable<SiteDraft['zone']>): string {
@@ -189,6 +223,17 @@ function disclose(site: SiteDraft, selection: InterpretationSelection): InputDis
           : t.state === 'absent' ? 'None found' : 'Not checked',
       source: formatInputSource(t.provenance),
       tolerance: tols.length ? `±${Math.min(...tols)}–${Math.max(...tols)} m per point` : 'n/a',
+    });
+  }
+  for (const key of Object.keys(OVERLAY_LABEL) as OverlayKey[]) {
+    const o = site.overlays[key] as Overlay<unknown> | undefined;
+    const { value, tolerance } = overlayValue(key, o);
+    out.push({
+      id: `overlay:${key}`,
+      label: OVERLAY_LABEL[key],
+      value,
+      source: o && o.state !== 'unknown' ? formatInputSource(o.provenance) : 'Not checked',
+      tolerance,
     });
   }
   const msl = site.datums.siteGradeAboveMSL;

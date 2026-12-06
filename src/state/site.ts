@@ -29,6 +29,8 @@ export interface SiteDraft {
   datums: DatumSet;
   /** v2: junction curve starts and bridge-ramp feet near the plot (map supplies; plot frame). */
   trafficFeatures?: SiteInput['trafficFeatures'];
+  /** Overlay evidence from the map. A missing key means not checked (state "unknown"). */
+  overlays: Partial<SiteInput['overlays']>;
 }
 
 export const unknownMeasured = (unit: Measured['unit']): Measured => ({
@@ -45,6 +47,7 @@ export const EMPTY_SITE: SiteDraft = {
   plotTolerance: null,
   plotProvenance: null,
   zone: null,
+  overlays: {},
   roads: [],
   datums: { siteGradeAboveMSL: unknownMeasured('m'), roadCrownAboveSiteGrade: {} },
 };

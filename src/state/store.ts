@@ -42,6 +42,8 @@ export interface FeasibilityState {
   setZone: (zone: ZoneEvidence | null) => void;
   /** v2. Map calls it right after setPlot, with points already in the new plot frame. */
   setTrafficFeatures: (t: SiteInput['trafficFeatures']) => void;
+  /** Merge overlay evidence per key (aviation limit, special control area, transit distance). */
+  setOverlays: (patch: Partial<SiteInput['overlays']>) => void;
 
   // ---- inputs panel actions (stable)
   setBuildingType: (type: BuildingType) => void;
@@ -92,12 +94,13 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
     setPlot: ({ plot, frame, tolerance, provenance }) =>
       patchSite(() => ({ plot, frame, plotTolerance: tolerance, plotProvenance: provenance })),
     // Zone evidence belongs to a specific plot, so clearing the plot clears it too.
-    clearPlot: () => patchSite(() => ({ plot: null, frame: null, plotTolerance: null, plotProvenance: null, zone: null, trafficFeatures: undefined })),
+    clearPlot: () => patchSite(() => ({ plot: null, frame: null, plotTolerance: null, plotProvenance: null, zone: null, trafficFeatures: undefined, overlays: {} })),
     setRoads: (roads) => patchSite(() => ({ roads })),
     updateRoad: (id, patch) => patchSite((site) => ({ roads: site.roads.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
     selectCandidate: (candidateId) => update(() => ({ selectedCandidateId: candidateId })),
     setZone: (zone) => patchSite(() => ({ zone })),
     setTrafficFeatures: (trafficFeatures) => patchSite(() => ({ trafficFeatures })),
+    setOverlays: (patch) => patchSite((site) => ({ overlays: { ...site.overlays, ...patch } })),
 
     setBuildingType: (buildingType) => patchSite(() => ({ buildingType })),
     setSiteGradeAboveMSL: (m) => patchSite((site) => ({ datums: { ...site.datums, siteGradeAboveMSL: m } })),

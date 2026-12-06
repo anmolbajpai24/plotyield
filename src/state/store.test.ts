@@ -148,3 +148,27 @@ describe('traffic features (v2)', () => {
     expect(s().site.trafficFeatures).toBeUndefined();
   });
 });
+
+describe('overlays', () => {
+  beforeEach(() => s().resetSite());
+
+  it('default to not checked, merge per key, recalculate, and clear with the plot', () => {
+    s().setPlot(plot);
+    expect(disclosure('overlay:aviationHeightLimit')).toMatchObject({ value: 'Not checked', source: 'Not checked' });
+    const before = s().result.revision;
+    s().setOverlays({ aviationHeightLimit: { state: 'present', value: { value_m: 120, datum: 'MSL' }, provenance: { source: 'derived', ref: 'CAAT obstacle surface sheet 3' } } });
+    s().setOverlays({ specialControlArea: { state: 'absent', provenance: { source: 'bma-gis', ref: 'BMA control areas layer' } } });
+    expect(s().result.revision).toBe(before + 2);
+    expect(disclosure('overlay:aviationHeightLimit')).toMatchObject({ value: 'Present: 120.00 m above mean sea level', source: expect.stringMatching(/CAAT/) });
+    expect(disclosure('overlay:specialControlArea')).toMatchObject({ value: 'Not present', source: expect.stringMatching(/BMA control areas/) });
+    expect(s().site.overlays.aviationHeightLimit).toBeDefined();
+    s().clearPlot();
+    expect(s().site.overlays).toEqual({});
+  });
+
+  it('flags "absent" without a cited source', () => {
+    s().setPlot(plot);
+    s().setOverlays({ transitStationDistance: { state: 'absent', provenance: { source: 'assumed' } } });
+    expect(s().result.inputErrors.join(' ')).toMatch(/Distance to a mass-transit station is marked absent without a source/);
+  });
+});
