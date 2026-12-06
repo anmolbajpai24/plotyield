@@ -212,3 +212,31 @@ test('candidate A generates designs automatically, and a plot edit regenerates t
   await expect(page.getByTestId('design-results')).toHaveAttribute('data-stale', 'false');
   expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
 });
+
+// G2: on the real candidate A (not the fixture), concepts C and B are generated and neither fails any rule.
+test('candidate A: concepts C and B are generated with zero Fail', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/');
+  await expect(async () => {
+    await page.getByTestId('map-candidate-A-skv53').click({ timeout: 5_000 });
+    await expect(page.getByTestId('map-plot-source')).toBeAttached({ timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
+  await page.waitForFunction(
+    () => {
+      const g = document.querySelector('[data-testid=generation]');
+      return Number(g?.getAttribute('data-runs')) >= 1 && g?.getAttribute('data-status') === 'idle';
+    },
+    null,
+    { timeout: 150_000 },
+  );
+  const designs = await page.evaluate(() => {
+    const r = (window as unknown as { __feasibility: { getState: () => { result: { designs: { id: string; counts: Record<string, number>; checklist: unknown[] }[] } } } }).__feasibility.getState().result;
+    return r.designs.map((d) => ({ id: d.id, fail: d.counts.Fail ?? 0, rules: d.checklist.length }));
+  });
+  for (const id of ['concept-C', 'concept-B']) {
+    const d = designs.find((x) => x.id === id);
+    expect(d, `${id} was generated`).toBeDefined();
+    expect(d!.rules).toBe(26);
+    expect(d!.fail, `${id} has no Fail`).toBe(0);
+  }
+});
