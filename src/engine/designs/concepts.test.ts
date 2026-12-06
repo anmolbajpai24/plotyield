@@ -54,3 +54,24 @@ describe("concept generators on site A", () => {
     for (let i = 0; i < 3; i++) for (const id of ["R2", "R11", "R18", "R19", "R21", "R22", "R24"]) expect(get(i, id).status).toBe("Conditional");
   });
 });
+
+describe("generateConcepts with an interpretation selection", () => {
+  const sel = { ...defaultSelection(), "I-parking-floor-area": ["excluded"], "I-parking-unit-count": ["units-ge-60"] };
+  const relaxed = generateConcepts(site, rules, sel);
+  const same = generateConcepts(site, rules, defaultSelection());
+
+  it("absent or default selection gives the same designs as before", () => {
+    expect(same.designs.map((d) => [d.id, d.top.value_m, d.units.count])).toEqual(out.designs.map((d) => [d.id, d.top.value_m, d.units.count]));
+  });
+
+  it("a narrower selection never builds a smaller design, and each design passes R20 under that same selection", () => {
+    for (const d of relaxed.designs) {
+      const base = out.designs.find((x) => x.id === d.id);
+      if (base) expect(d.top.value_m).toBeGreaterThanOrEqual(base.top.value_m);
+      const ev = engine.evaluate(site, d, sel);
+      if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
+      expect(ev.results.find((r) => r.ruleId === "R20")!.status).toBe("Pass");
+      expect(ev.results.filter((r) => r.status === "Fail").map((r) => r.ruleId)).toEqual([]);
+    }
+  });
+});

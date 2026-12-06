@@ -27,6 +27,7 @@ import {
   type XY,
 } from "../geom";
 import { siteContext, type SiteContext } from "./concepts";
+import { parkingDemand } from "./demand";
 
 const GF = 4.5; // ground floor, m
 const PF = 3.2; // parking floor, m
@@ -228,6 +229,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
     if (hit) return hit;
     const inp = { floors, street: { point: c.faceCentre, inward: c.u }, limits, validatedAt: stamp, ...(g ? { grid: g, columnSize_m: 0.9, stallsPerBay: 3 } : {}) };
     const r = o.side ? packStackSide(inp, o.side) : packStack(inp);
+    if (PACK_CACHE.size >= 120) PACK_CACHE.clear(); // bounded: a long-lived worker sees many edits
     PACK_CACHE.set(key, r);
     return r;
   };
@@ -305,7 +307,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
   };
   const needExtra = num(R12, "extraLarge_m2");
   void needExtra;
-  const requiredStrict = Math.max(count, Math.ceil(gfa / 120));
+  const requiredStrict = parkingDemand(design, rf, ctx.selection);
   notes.push(`Podium ${Math.round(podA)} m² (${K} parking floors), tower ${tower.length} storeys stepping from ${Math.round(netArea(tower[0]!.pieces))} to ${Math.round(netArea(tower[tower.length - 1]!.pieces))} m²; top ${top.toFixed(1)} m.`);
   return { design, stalls: packed.stalls, perFloor: packed.perFloor.map((f) => ({ ref: f.ref, stalls: f.stalls })), requiredStrict, units: count, towerStoreys: tower.length, height_m: top, gfa, entrance: { roadId: c.roadId, centre: c.entrance, clearance_m: c.clearance }, notes, issues, ...(gridPick ? { gridPick } : {}) };
 }

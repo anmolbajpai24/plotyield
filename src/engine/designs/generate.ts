@@ -9,7 +9,7 @@
  * Height is chosen, not assumed: each concept is built as tall as the envelope AND its own
  * physically validated parking allow. The search never counts a stall the validator rejected.
  */
-import type { DesignInput, RulesFile, SiteInput } from "../../contracts/engine";
+import type { DesignInput, InterpretationSelection, RulesFile, SiteInput } from "../../contracts/engine";
 import { differencePieces, fitRect, frameFor, intersection, isInside, outsetUniform, union, type Ring, type XY } from "../geom";
 import { generatePodiumTower } from "./podium";
 import { MARGIN_LOW_M, allowedAt, assemble, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
@@ -24,14 +24,6 @@ function frontPoint(ctx: SiteContext): XY {
   const e = rd.plotEdgeIndices[0]!;
   const a = ctx.contracted[e]!, b = ctx.contracted[(e + 1) % ctx.contracted.length]!;
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-}
-
-/** Required stalls under the strictest reading, from the plan alone (the evaluator is the authority). */
-function passesParking(b: Built): boolean {
-  const mix = b.design.units.mix ?? [];
-  const n60 = mix.filter((m) => m.area_m2 >= 60).reduce((s, m) => s + m.count, 0);
-  const byUnits = n60 > 0 ? b.unitsCount : 0;
-  return b.stalls >= Math.max(byUnits, b.requiredByArea);
 }
 
 const MIX_A: Unit[] = [{ area_m2: 48, share: 0.2 }, { area_m2: 68, share: 0.45 }, { area_m2: 95, share: 0.25 }, { area_m2: 140, share: 0.1 }];
@@ -156,7 +148,7 @@ function tallest(
       if (!p) continue;
       let built: Built;
       try { built = assemble(ctx, acc, p); } catch { continue; }
-      if (!built.needsFire && passesParking(built) && (!best || built.gfa > best.built.gfa)) best = { built, storeys: n };
+      if (!built.needsFire && built.stalls >= built.required && (!best || built.gfa > best.built.gfa)) best = { built, storeys: n };
     }
   }
   return best;
@@ -169,8 +161,9 @@ export interface Concepts {
   unplaced: string[];
 }
 
-export function generateConcepts(site: SiteInput, rf: RulesFile): Concepts {
-  const ctx = siteContext(site, rf);
+/** `selection`: the interpretation options the designs must satisfy (absent: all, the strictest). */
+export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): Concepts {
+  const ctx = siteContext(site, rf, selection);
   const acc = planAccess(ctx);
   const notes: string[] = [`Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`];
   const designs: DesignInput[] = [];

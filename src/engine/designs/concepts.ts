@@ -19,6 +19,7 @@ import type {
   DesignInput,
   FloorPlate,
   InputCase,
+  InterpretationSelection,
   ParkingLayout,
   ParkingObstacle,
   ParkingRamp,
@@ -29,6 +30,7 @@ import type {
   SiteInput,
 } from "../../contracts/engine";
 import { buildEnvelope } from "../rules/envelope";
+import { parkingDemand } from "./demand";
 import { crownAt, plotAt, roadWidthAt } from "../rules/model";
 import {
   differencePieces,
@@ -91,6 +93,8 @@ const centroidOf = (rs: readonly Ring[]): XY => {
 export interface SiteContext {
   site: SiteInput;
   rf: RulesFile;
+  /** Interpretation selection the designs are sized for (absent: every option applies, the strictest). */
+  selection?: InterpretationSelection;
   contracted: Ring;
   expanded: Ring;
   /** Buildable footprint region at height z: setbacks from the contracted plot, planes from the expanded one. */
@@ -100,7 +104,7 @@ export interface SiteContext {
   limits: ParkingLimits;
 }
 
-export function siteContext(site: SiteInput, rf: RulesFile): SiteContext {
+export function siteContext(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): SiteContext {
   const ringAt = (ic: InputCase): Ring => {
     const p = plotAt(site, ic);
     if (!p.ok) throw new Error(`Plot ${ic.id}: ${p.reason}`);
@@ -139,7 +143,7 @@ export function siteContext(site: SiteInput, rf: RulesFile): SiteContext {
     maxRampSlope: num(R22, "maxRampSlope"), maxRunRise: num(R22, "maxRunRise"), landingLength: num(R22, "landingLength"),
     curvedMinRadius: num(R22, "curvedMinRadius"), curvedMaxSlope: num(R22, "curvedMaxSlope"), minClearHeight: num(R22, "minClearHeight"),
   };
-  return { site, rf, contracted, expanded, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
+  return { site, rf, ...(selection ? { selection } : {}), contracted, expanded, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
 }
 
 /* ------------------------------------------------------------------ entrance and ramps */
@@ -244,10 +248,11 @@ export interface ConceptPlan {
 export interface Built {
   design: DesignInput;
   stalls: number;
-  requiredByArea: number;
   unitsCount: number;
   gfa: number;
   height_m: number;
+  /** Stalls required under the selection the context was built for. */
+  required: number;
   /** Floor area over all storeys and basements, as R12 measures it. */
   bcaAll_m2: number;
   needsFire: boolean;
@@ -325,6 +330,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   const cached = PACK_CACHE.get(packKey);
   const pack1 = cached?.pack1 ?? packParking({ level: levels[0]!, limits, access: { point: acc.ramp1.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp1, obstacles: two ? [{ ...rampObs("RP2-plan", acc.ramp2.ring), levelRef: "B1" }] : [], validatedAt: stamp });
   const pack2 = !two ? null : (cached?.pack2 ?? packParking({ level: levels[1]!, limits, access: { point: acc.ramp2.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp2!, validatedAt: stamp }));
+  if (PACK_CACHE.size >= 120) PACK_CACHE.clear(); // bounded: a long-lived worker sees many edits
   PACK_CACHE.set(packKey, { pack1, pack2 });
   const pk2 = pack2 ?? { layout: { stalls: [], aisles: [], obstacles: [] }, stalls: 0, notes: [] };
   const keep = (o: ParkingObstacle) => !o.id.startsWith("RP");
@@ -383,7 +389,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   };
   const basementArea = basements.reduce((s, b) => s + netArea([b.polygon.outer as Ring]), 0);
   return {
-    design, stalls: pack1.stalls + pk2.stalls, requiredByArea: Math.ceil((gfa + basementArea) / num(rf.rules.find((r) => r.id === "R20"), "largeBuildingAreaPerSpace")),
+    design, stalls: pack1.stalls + pk2.stalls, required: parkingDemand(design, rf, ctx.selection),
     unitsCount: count, gfa, height_m: top, notes, bcaAll_m2: gfa + basementArea, needsFire,
   };
 }
