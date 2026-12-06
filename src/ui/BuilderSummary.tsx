@@ -120,12 +120,23 @@ function limitNumberText(row: ChecklistRow, selected: DesignView): string {
   return 'FAR ' + far + ' of max ' + compactNumbers(best!.limit) + ' · floor area ' + gfa + ' of about ' + formatNumber(plotArea * farLimit, 'm2');
 }
 
+function roadIdFromInputToken(token: string): string | null {
+  const parts = token.split('.');
+  if (parts[0] === 'roads') return parts[1] ?? null;
+  if (parts[0] === 'site' && parts[1] === 'roads') return parts[2] ?? null;
+  if (parts[0] === 'datums') return parts.at(-1) ?? null;
+  if (parts[0] === 'site' && parts[1] === 'datums') return parts.at(-1) ?? null;
+  return null;
+}
+
 function friendlyInputToken(token: string): string {
+  const road = roadIdFromInputToken(token);
+  const roadSuffix = road ? ' for ' + road : '';
   if (token.includes('wholePlotInZone')) return 'whole-plot zone containment';
-  if (token.includes('publicStatus')) return 'public-road status';
-  if (token.includes('roadCrown')) return 'road crown height';
-  if (token.includes('continuity')) return 'continuous road width';
-  if (token.includes('.width')) return 'road width';
+  if (token.includes('publicStatus')) return 'public-road status' + roadSuffix;
+  if (token.includes('roadCrown')) return 'road crown height' + roadSuffix;
+  if (token.includes('continuity')) return 'continuous road width' + roadSuffix;
+  if (token.includes('.width')) return 'road width' + roadSuffix;
   if (token.includes('aviationHeightLimit')) return 'aviation height control';
   if (token.includes('specialControlArea')) return 'special control area status';
   if (token.startsWith('site.plot')) return 'plot boundary';

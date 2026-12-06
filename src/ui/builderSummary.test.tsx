@@ -96,6 +96,6 @@ describe('builder summary', () => {
     expect(container.textContent).not.toContain('site.zone.wholePlotInZone');
     expect(container.textContent).not.toContain('datums.roadCrown');
     expect(container.textContent).toContain('whole-plot zone containment');
-    expect(container.textContent).toContain('road crown height');
+    expect(container.textContent).toContain('road crown height for A-sukhumvit');
   });
 });
