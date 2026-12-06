@@ -31,7 +31,7 @@ import type {
 } from "../../contracts/engine";
 import { buildEnvelope } from "../rules/envelope";
 import { parkingDemand } from "./demand";
-import { crownAt, plotAt, roadWidthAt } from "../rules/model";
+import { crownAt, needsSinglePiece, plotAt, roadSegs, roadWidthAt, type PlotBoundOk } from "../rules/model";
 import {
   differencePieces,
   difference,
@@ -97,6 +97,8 @@ export interface SiteContext {
   selection?: InterpretationSelection;
   contracted: Ring;
   expanded: Ring;
+  /** The longest part of drawn plot edge i at the contracted bound (same direction), or null when the edge is gone there. */
+  contractedEdge: (i: number) => [XY, XY] | null;
   /** Buildable footprint region at height z: setbacks from the contracted plot, planes from the expanded one. */
   section: (z: number) => Ring[];
   complete: boolean;
@@ -105,23 +107,33 @@ export interface SiteContext {
 }
 
 export function siteContext(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): SiteContext {
-  const ringAt = (ic: InputCase): Ring => {
+  const boundAt = (ic: InputCase): PlotBoundOk => {
     const p = plotAt(site, ic);
     if (!p.ok) throw new Error(`Plot ${ic.id}: ${p.reason}`);
-    return p.ring.map(([x, y]) => [x, y] as XY);
+    const split = needsSinglePiece(p);
+    if (split) throw new Error(`Plot ${ic.id}: ${split}`);
+    return p;
   };
-  const contracted = ringAt(MINUS), expanded = ringAt(PLUS);
+  const pbLo = boundAt(MINUS), pbHi = boundAt(PLUS);
+  const contracted = pbLo.ring.map(([x, y]) => [x, y] as XY), expanded = pbHi.ring.map(([x, y]) => [x, y] as XY);
+  const contractedEdge = (i: number): [XY, XY] | null => {
+    const segs = roadSegs(pbLo, [i]);
+    if (!segs.length) return null;
+    const best = segs.reduce((a, b) => (Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) > Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]) ? b : a));
+    return [[best[0][0], best[0][1]], [best[1][0], best[1][1]]];
+  };
   const spec = buildEnvelope(site, {}, rf);
-  const mk = (ic: InputCase, ring: Ring) =>
+  const mk = (ic: InputCase, ring: Ring, pb: PlotBoundOk) =>
     envelopeSectioner({
       ring,
       spec,
       inputCase: ic.id,
-      roads: site.roads.map((r) => ({ id: r.id, edgeIndices: r.plotEdgeIndices, width_m: roadWidthAt(r, NOM, {}), crownAboveSiteGrade_m: crownAt(site, r.id, NOM, rf) })),
+      // Edge indices into the bound's ring, traced from the road's drawn edges (a gone edge contributes none).
+      roads: site.roads.map((r) => ({ id: r.id, edgeIndices: r.plotEdgeIndices.flatMap((i) => (pb.edgeParts[i] ?? []).map((x) => x.edge)), width_m: roadWidthAt(r, NOM, {}), crownAboveSiteGrade_m: crownAt(site, r.id, NOM, rf) })),
       siteGradeAboveMSL_m: site.datums.siteGradeAboveMSL.value,
       planeDatum: "stricter",
     });
-  const lo = mk(MINUS, contracted), hi = mk(PLUS, expanded);
+  const lo = mk(MINUS, contracted, pbLo), hi = mk(PLUS, expanded, pbHi);
   const memo = new Map<number, Ring[]>();
   const section = (z: number): Ring[] => {
     const k = Math.round(z * 1000);
@@ -143,7 +155,7 @@ export function siteContext(site: SiteInput, rf: RulesFile, selection?: Interpre
     maxRampSlope: num(R22, "maxRampSlope"), maxRunRise: num(R22, "maxRunRise"), landingLength: num(R22, "landingLength"),
     curvedMinRadius: num(R22, "curvedMinRadius"), curvedMaxSlope: num(R22, "curvedMaxSlope"), minClearHeight: num(R22, "minClearHeight"),
   };
-  return { site, rf, ...(selection ? { selection } : {}), contracted, expanded, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
+  return { site, rf, ...(selection ? { selection } : {}), contracted, expanded, contractedEdge, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
 }
 
 /* ------------------------------------------------------------------ entrance and ramps */
@@ -185,7 +197,8 @@ export function planAccess(ctx: SiteContext): Access {
   const road = cand[0];
   if (!road) throw new Error("No public road frontage wide enough for a vehicle entrance");
   const edgeLen = (i: number) => { const a = nomRing[i]!, b = nomRing[(i + 1) % nomRing.length]!; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
-  const ei = [...road.plotEdgeIndices].sort((a, b) => edgeLen(b) - edgeLen(a))[0]!;
+  const ei = [...road.plotEdgeIndices].filter((i) => ctx.contractedEdge(i)).sort((a, b) => edgeLen(b) - edgeLen(a))[0];
+  if (ei === undefined) throw new Error(`Road ${road.id}: its frontage edges have no counterpart at the contracted bound`);
   const A = nomRing[ei]!, B = nomRing[(ei + 1) % nomRing.length]!;
   const tf = site.trafficFeatures;
   const pts = tf && tf.state === "present"
@@ -208,7 +221,7 @@ export function planAccess(ctx: SiteContext): Access {
   const inside = (p: XY) => { let r = false; for (let i = 0, j = nomRing.length - 1; i < nomRing.length; j = i++) { const a = nomRing[i]!, b = nomRing[j]!; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
   const n0: XY = [-u[1], u[0]];
   const inward: XY = inside([mid[0] + n0[0] * 0.01, mid[1] + n0[1] * 0.01]) ? n0 : [-n0[0], -n0[1]];
-  const ca = ctx.contracted[ei]!, cb = ctx.contracted[(ei + 1) % ctx.contracted.length]!;
+  const [ca, cb] = ctx.contractedEdge(ei)!;
   const cu = norm([cb[0] - ca[0], cb[1] - ca[1]]);
   const t = (entrance[0] - ca[0]) * cu[0] + (entrance[1] - ca[1]) * cu[1];
   const onC: XY = [ca[0] + cu[0] * t, ca[1] + cu[1] * t];

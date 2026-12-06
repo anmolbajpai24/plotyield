@@ -1,0 +1,204 @@
+{
+  "contractVersion": 4,
+  "buildingType": "condominium",
+  "frame": {
+    "crs": "EPSG:32647-local",
+    "origin": {
+      "lat": 13.7657138,
+      "lon": 100.5369586
+    },
+    "originUtm": [
+      666161.9159023829,
+      1522346.069065116
+    ]
+  },
+  "plot": {
+    "outer": [
+      [
+        0,
+        0
+      ],
+      [
+        43.57378396485001,
+        -24.45929564232938
+      ],
+      [
+        77.12497358676046,
+        42.22329586884007
+      ],
+      [
+        38.36530509928707,
+        56.225265035638586
+      ],
+      [
+        35.39500894083176,
+        52.28988829930313
+      ],
+      [
+        29.764827257487923,
+        46.611651432234794
+      ],
+      [
+        18.31337355566211,
+        43.16421960154548
+      ],
+      [
+        0.23331039398908615,
+        2.4132881462574005
+      ]
+    ]
+  },
+  "plotTolerance": {
+    "kind": "absolute",
+    "value": 5,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "Single-edit OSM outline; frontage edge lies 8–12 m from the BMA kerb line"
+  },
+  "plotProvenance": {
+    "source": "osm",
+    "ref": "https://www.openstreetmap.org/way/1551100462 (v1)",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors",
+    "capturedAt": "2026-12-06T12:38:55+00:00",
+    "note": "OSM-traced outline, not a title-deed or cadastral parcel"
+  },
+  "zone": {
+    "code": "Y.10",
+    "wholePlotInZone": true,
+    "provenance": {
+      "source": "assumed",
+      "note": "TEST FIXTURE ASSUMPTION: subzone ย.๑๐-๓; the app checks containment live against the BMA layer"
+    }
+  },
+  "roads": [
+    {
+      "id": "C-ratchawithi",
+      "name": "ถนนราชวิถี (Ratchawithi Rd)",
+      "plotEdgeIndices": [
+        0
+      ],
+      "width": {
+        "value": 26,
+        "unit": "m",
+        "tolerance": {
+          "kind": "absolute",
+          "value": 1,
+          "unit": "m",
+          "basis": "rule-default",
+          "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
+        },
+        "provenance": {
+          "source": "bma-gis",
+          "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 766 ROAD_WIDTH",
+          "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+        }
+      },
+      "widthDefinition": "right-of-way",
+      "carriagewayWidth": {
+        "value": 20,
+        "unit": "m",
+        "tolerance": {
+          "kind": "absolute",
+          "value": 1,
+          "unit": "m",
+          "basis": "rule-default",
+          "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
+        },
+        "provenance": {
+          "source": "bma-gis",
+          "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 766 SURFACE_WIDTH",
+          "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+        }
+      },
+      "publicStatus": "public",
+      "continuity": {
+        "value": 16,
+        "unit": "m",
+        "tolerance": {
+          "kind": "absolute",
+          "value": 1,
+          "unit": "m",
+          "basis": "rule-default",
+          "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
+        },
+        "provenance": {
+          "source": "bma-gis",
+          "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer",
+          "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+        },
+        "reachesRoadName": "ถนนพญาไท",
+        "evidence": "ถนนราชวิถี: narrowest BMA record in the area 16 m (records 763, 764, 765, 766; the 16 m record is beyond the railway, so this is conservative); meets ถนนพญาไท (layer 0 OBJECTID 728, ROW 36 m). Bottleneck = min(16, 36) = 16 m. All roads on the route are in the BMA public road register. Junction method and bottleneck rule per gm-rules (MR33 cl.2 / MR50); see src/map/frontage.ts continuityFor."
+      },
+      "edgeProvenance": {
+        "source": "osm",
+        "licence": "ODbL 1.0, © OpenStreetMap contributors",
+        "note": "ABUTMENT UNCERTAIN: edge 0 lies 4.9 m beyond the BMA road reserve and 8–12 m from the BMA kerb line; land between plot and road may belong to others."
+      }
+    }
+  ],
+  "datums": {
+    "siteGradeAboveMSL": {
+      "value": null,
+      "unit": "m",
+      "tolerance": {
+        "kind": "absolute",
+        "value": 0,
+        "unit": "m",
+        "basis": "rule-default",
+        "note": "unknown"
+      },
+      "provenance": {
+        "source": "assumed"
+      }
+    },
+    "roadCrownAboveSiteGrade": {
+      "C-ratchawithi": {
+        "value": 0,
+        "unit": "m",
+        "tolerance": {
+          "kind": "absolute",
+          "value": 0.5,
+          "unit": "m",
+          "basis": "rule-default",
+          "note": "assumed"
+        },
+        "provenance": {
+          "source": "assumed",
+          "note": "TEST FIXTURE ASSUMPTION: crown at site grade ±0.5 m, not surveyed"
+        }
+      }
+    }
+  },
+  "trafficFeatures": {
+    "state": "unknown",
+    "junctionCurveStarts": [],
+    "bridgeRampFeet": [],
+    "provenance": {
+      "source": "derived",
+      "note": "Not sourced for this candidate (showcase is site A)."
+    }
+  },
+  "overlays": {
+    "aviationHeightLimit": {
+      "state": "absent",
+      "provenance": {
+        "source": "assumed",
+        "note": "TEST FIXTURE ASSUMPTION: aviation height control not checked for the fixture"
+      }
+    },
+    "specialControlArea": {
+      "state": "absent",
+      "provenance": {
+        "source": "assumed",
+        "note": "TEST FIXTURE ASSUMPTION: special control areas not checked for the fixture"
+      }
+    },
+    "transitStationDistance": {
+      "state": "unknown",
+      "provenance": {
+        "source": "assumed",
+        "note": "TEST FIXTURE ASSUMPTION: not checked"
+      }
+    }
+  }
+}

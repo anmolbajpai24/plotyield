@@ -21,8 +21,9 @@ const F2F = 3.0;
 /** Midpoint of the widest public road's frontage (the street the building should face). */
 function frontPoint(ctx: SiteContext): XY {
   const rd = [...ctx.site.roads].filter((r) => r.publicStatus === "public" && r.plotEdgeIndices.length).sort((a, b) => (b.width.value ?? 0) - (a.width.value ?? 0))[0]!;
-  const e = rd.plotEdgeIndices[0]!;
-  const a = ctx.contracted[e]!, b = ctx.contracted[(e + 1) % ctx.contracted.length]!;
+  const seg = rd.plotEdgeIndices.map((i) => ctx.contractedEdge(i)).find((x) => x !== null);
+  if (!seg) return ctx.contracted[0]!;
+  const [a, b] = seg;
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
 
@@ -34,10 +35,11 @@ function frontBand(ctx: SiteContext, depth: number): Ring | null {
   const rd = [...ctx.site.roads].filter((r) => r.publicStatus === "public" && r.plotEdgeIndices.length).sort((a, b) => (b.width.value ?? 0) - (a.width.value ?? 0))[0];
   if (!rd) return null;
   const n = ctx.contracted.length;
-  const len = (i: number) => Math.hypot(ctx.contracted[(i + 1) % n]![0] - ctx.contracted[i]![0], ctx.contracted[(i + 1) % n]![1] - ctx.contracted[i]![1]);
-  const e = [...rd.plotEdgeIndices].sort((x, y) => len(y) - len(x))[0]!;
-  const a = ctx.contracted[e]!, b = ctx.contracted[(e + 1) % n]!;
-  const l = len(e);
+  const lenOf = ([p, q]: [XY, XY]) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const segs = rd.plotEdgeIndices.map((i) => ctx.contractedEdge(i)).filter((x): x is [XY, XY] => x !== null).sort((x, y) => lenOf(y) - lenOf(x));
+  if (!segs.length) return null;
+  const [a, b] = segs[0]!;
+  const l = lenOf(segs[0]!);
   const u: XY = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   const area2 = ctx.contracted.reduce((s2, p, i) => { const q = ctx.contracted[(i + 1) % n]!; return s2 + p[0] * q[1] - q[0] * p[1]; }, 0);
   // Inward normal: left of the edge direction for a counter-clockwise ring, right for clockwise.
@@ -82,7 +84,8 @@ function rearWing(front: Ring, region: Ring[], frontPt: XY): { ring: Ring; w: nu
   for (const w of [18, 16, 14, 12]) for (let l = 44; l >= 12; l -= 4)
     for (let x0 = -hx - w + 2; x0 <= hx - 2; x0 += 2) {
       if (best && best.w * best.l >= w * l) continue;
-      const ring: Ring = [at(x0, hy), at(x0 + w, hy), at(x0 + w, hy + l), at(x0, hy + l)];
+      // The wing overlaps the bar by 0.3 m so the two always merge into one building (no hairline gap).
+      const ring: Ring = [at(x0, hy - 0.3), at(x0 + w, hy - 0.3), at(x0 + w, hy + l), at(x0, hy + l)];
       if (isInside([ring], region)) best = { ring, w, l };
     }
   return best;

@@ -14,7 +14,7 @@ import type {
   SiteInput,
 } from "../../contracts/engine";
 import { EndType, JoinType, inflatePathsD, type PathsD } from "clipper2-ts";
-import { difference, frameFor, gridArea, intersection, MAX_VERTICES, MIN_AREA_M2, offsetPlotEdges, ringProblems, union, type XY } from "../geom";
+import { difference, frameFor, gridArea, intersection, MAX_VERTICES, MIN_AREA_M2, plotBounds, ringProblems, union, type XY } from "../geom";
 
 export type Ring = XY[];
 export const ring = (p: Polygon): Ring => p.outer.map(([x, y]) => [x, y] as XY);
@@ -101,9 +101,14 @@ export function plotAt(site: SiteInput, ic: InputCase): PlotAtCase {
   const t = site.plotTolerance;
   const d = t.kind === "absolute" ? t.value : null;
   if (d === null || t.unit !== "m") return { ok: false, reason: "Plot tolerance must be an absolute distance in metres" };
-  const r = offsetPlotEdges(base, d, k);
+  const r = plotBounds(base, d, k === -1 ? -1 : 1);
   if (!r.ok) return { ok: false, reason: r.error.message };
-  return { ok: true, ring: r.ring, area: gridArea(r.ring), ...identityTrace(r.ring) };
+  // The largest piece is `ring`; rules that need boundary geometry refuse a bound with several pieces.
+  const big = r.pieces.reduce((a, b) => (Math.abs(gridArea(b)) > Math.abs(gridArea(a)) ? b : a));
+  return {
+    ok: true, ring: big as Ring, area: r.area_m2, pieces: r.pieces as Ring[], edgeSource: r.edgeSource,
+    edgeParts: r.plotEdges.map((e) => e.parts),
+  };
 }
 
 /** Segments of the given drawn plot edges at this bound (a gone edge contributes none). */

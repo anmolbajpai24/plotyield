@@ -20,8 +20,9 @@ import rulesJson from "./rules/rules.json";
 import { aggregateRule, interpretationKeys, overallStatus, standardInputCases, validateRulesFile } from "./rules/status";
 import { EVALUATORS, R26_COMPONENTS } from "./rules/evaluators";
 import { buildEnvelope } from "./rules/envelope";
-import { assumedCrownTol, expandApproximateInputs, areaOf, bcaFloorArea, footprintRings, openSpace, permeable, planGFA, plotAt, plotErrors } from "./rules/model";
-import type { AreaMeasureValue, GeometryFailure, InputCase, RuleDef } from "../contracts/engine";
+import { ring as ringOf, assumedCrownTol, expandApproximateInputs, areaOf, bcaFloorArea, footprintRings, openSpace, permeable, planGFA, plotAt, plotErrors } from "./rules/model";
+import type { AreaMeasureValue, GeometryFailure, InputCase, PlotBoundTrace, RuleDef } from "../contracts/engine";
+import { plotBounds } from "./geom";
 
 export * from "../contracts/engine";
 export { aggregateRule, interpretationKeys, overallStatus, standardInputCases, unconfirmedSources, validateRulesFile } from "./rules/status";
@@ -154,6 +155,24 @@ function areaLedger(site: SiteInput, design: DesignInput, selection: Interpretat
   return out;
 }
 
+/** How the contracted and expanded plot bounds relate to the drawn plot (v4); absent without an absolute tolerance in metres. */
+function boundTrace(site: SiteInput): DesignEvaluation["plotBounds"] | undefined {
+  const t = site.plotTolerance;
+  if (t.kind !== "absolute" || t.unit !== "m" || !(t.value > 0)) return undefined;
+  const base = ringOf(site.plot);
+  const one = (bound: -1 | 1): PlotBoundTrace => {
+    const name = bound === -1 ? "contracted" : "expanded";
+    const r = plotBounds(base, t.value, bound);
+    if (!r.ok) return { bound: name, distance_m: t.value, pieces: 0, area_m2: null, edges: [], reason: r.error.message };
+    return {
+      bound: name, distance_m: t.value, pieces: r.pieces.length, area_m2: Math.round(r.area_m2 * 100) / 100,
+      edges: r.plotEdges.map((e, i) => ({ edge: i, parts: e.parts.length, length_m: Math.round(e.length_m * 100) / 100 })),
+      reason: `bound accuracy ${r.accuracy_m * 100} cm (conservative)`,
+    };
+  };
+  return { contracted: one(-1), expanded: one(1) };
+}
+
 function skeletonResult(ruleId: string): RuleResult {
   const r = rules.rules.find((x) => x.id === ruleId)!;
   return {
@@ -211,6 +230,7 @@ export const engine: EngineApi = {
       areas: areaLedger(site, design, selection, inputCases),
       results,
       overall: overallStatus(results.map((x) => x.status)),
+      ...(() => { const pb = boundTrace(site); return pb ? { plotBounds: pb } : {}; })(),
     };
   },
 };

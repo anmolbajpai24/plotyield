@@ -54,6 +54,16 @@ Cases: each rule runs once per combination of its interpretation readings and it
 
 Each result shows its input sources and tolerances beside it. Legal area measures (plot area, footprint, plan GFA, BCA floor area, open space, permeable area, saleable area) are kept separate; no rule reuses another rule's total.
 
+## Plot bounds (contract v4)
+
+A plot boundary is approximate, with a tolerance d. Every rule that reads the plot runs at three plots: the drawn plot, the contracted bound (every point at least d inside the plot) and the expanded bound (every point within d of it), each computed 1 cm conservatively. The true plot, whatever its exact shape, lies between the two, so a Pass holds for any plot in between. The drawn ring is never changed.
+
+- A drawn edge shorter than the shrink has no counterpart at the contracted bound; the plot does not collapse. The evaluation discloses, for each drawn edge, how many parts of the bound come from it and their length.
+- A road whose frontage edges all vanish at a bound has its edge checks (setback, height plane, access, entrance placement) Unknown at that bound only, with the reason. Other roads are unaffected.
+- The contracted bound can split into several pieces. Its area is the sum of the pieces and FAR (R4) uses it. Rules that need the boundary geometry (setbacks, height planes, frontage, access, open space and planting measured against the plot ring) are Unknown at that bound, with the reason: they are never evaluated on one piece of the plot alone.
+- The plot is "collapsed" (every case at that bound Unknown) only when the contracted region is empty or under 1 m².
+- Zone containment (R2) is checked by the map against the BMA layer for the drawn plot; the expanded bound is not yet checked and is stated as an unchecked item.
+
 ## Source verification labels
 
 - **confirmed**: every clause cited was read in the Royal Gazette scan (docs/sources/gazette/) and agrees with the consolidated text. Caveats are in each note.

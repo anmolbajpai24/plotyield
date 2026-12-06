@@ -113,7 +113,9 @@ function entranceCandidates(ctx: SiteContext, sizes: readonly (readonly [number,
       const A = nom[ei]!, B = nom[(ei + 1) % nom.length]!, L = Math.hypot(B[0] - A[0], B[1] - A[1]);
       const u0 = norm([B[0] - A[0], B[1] - A[1]]);
       const inward: XY = ncw > 0 ? [-u0[1], u0[0]] : [u0[1], -u0[0]];
-      const ca = ctx.contracted[ei]!, cb = ctx.contracted[(ei + 1) % ctx.contracted.length]!;
+      const ce = ctx.contractedEdge(ei);
+      if (!ce) continue;
+      const [ca, cb] = ce;
       const cu = norm([cb[0] - ca[0], cb[1] - ca[1]]);
       for (let s = 7; s <= L - 7; s += L <= 120 ? 3 : L / 40) {
         const entrance: XY = [A[0] + u0[0] * s, A[1] + u0[1] * s];

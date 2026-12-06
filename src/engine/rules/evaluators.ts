@@ -21,6 +21,11 @@ import {
   ring,
   ringSegDist,
   edge,
+  roadSegs,
+  roadGoneAt,
+  plotEdgeLenAt,
+  needsSinglePiece,
+  type PlotBoundOk,
   roadWidthAt,
   crownAt,
   farLineOffset,
@@ -70,17 +75,23 @@ function num(rule: RuleDef, name: string): number | null {
 }
 
 /** Run fn for every key x case; a collapsed plot bound makes that case Unknown. */
-function grid(ctx: EvalCtx, fn: (key: string, ic: InputCase, plot: Ring, plotArea: number) => Omit<CaseResult, "interpretationKey" | "inputCase">): CaseResult[] {
+// Rules that use only the plot AREA (the sum over pieces) can run at a bound made of several pieces.
+const AREA_ONLY = new Set(["R4"]);
+function grid(ctx: EvalCtx, fn: (key: string, ic: InputCase, plot: Ring, plotArea: number, pc: PlotBoundOk) => Omit<CaseResult, "interpretationKey" | "inputCase">): CaseResult[] {
   const out: CaseResult[] = [];
   for (const ic of ctx.cases) {
     const p = plotAt(ctx.site, ic);
+    const split = p.ok && !AREA_ONLY.has(ctx.rule.id) ? needsSinglePiece(p) : null;
     for (const key of ctx.keys) {
       if (!p.ok) out.push({ interpretationKey: key, inputCase: ic.id, status: "Unknown", reason: p.reason });
-      else out.push({ interpretationKey: key, inputCase: ic.id, ...fn(key, ic, p.ring, p.area) });
+      else if (split) out.push({ interpretationKey: key, inputCase: ic.id, status: "Unknown", reason: `Plot at ${ic.id}: ${split}` });
+      else out.push({ interpretationKey: key, inputCase: ic.id, ...fn(key, ic, p.ring, p.area, p) });
     }
   }
   return out;
 }
+
+const goneReason = (road: { id: string }, ic: InputCase) => `Road ${road.id}: its frontage edges have no counterpart at the plot bound ${ic.id}; this road's edge checks are Unknown there`;
 
 const unknownAll = (ctx: EvalCtx, reason: string): CaseResult[] =>
   ctx.cases.flatMap((ic) => ctx.keys.map((k) => ({ interpretationKey: k, inputCase: ic.id, status: "Unknown" as Status, reason })));
@@ -258,16 +269,17 @@ const R9: Evaluator = (ctx) => {
   const u6 = num(ctx.rule, "under6_fromCentreline");
   return {
     missingInputs: [],
-    cases: grid(ctx, (key, ic, plot) => {
+    cases: grid(ctx, (key, ic, _plot, _A, pc) => {
       const rd = parseKey(key);
       let worst: { margin: number; text: string; d: number; need: number } | null = null;
       for (const road of roads) {
+        if (roadGoneAt(pc, road.plotEdgeIndices)) return { status: "Unknown", reason: goneReason(road, ic) };
         if (road.edgeProvenance.note?.startsWith(ABUT)) return { status: "Unknown", reason: `Road ${road.id}: ${road.edgeProvenance.note}` };
         const W = roadWidthAt(road, ic, rd);
         if (W === null) return { status: "Unknown", reason: `Road ${road.id}: width unknown` };
         const need = big ? roadSetbackFromRoadLine(ctx.rule, W) : W < 6 && u6 !== null ? Math.max(0, u6 - W / 2) : 0;
         if (need === null) return { status: "Unknown", reason: "Setback parameters not established" };
-        const d = Math.min(...road.plotEdgeIndices.flatMap((e) => plates.map((pl) => ringSegDist(pl, ...edge(plot, e)))));
+        const d = Math.min(...roadSegs(pc, road.plotEdgeIndices).flatMap((sg) => plates.map((pl) => ringSegDist(pl, ...sg))));
         const margin = d - need;
         if (!worst || margin < worst.margin) worst = { margin, d, need, text: `road ${road.id} (width ${r2(W)} m)` };
       }
@@ -304,15 +316,18 @@ const R10: Evaluator = (ctx) => {
         });
   return {
     missingInputs: [],
-    cases: grid(ctx, (_key, _ic, plot) => {
+    cases: grid(ctx, (_key, _ic, _plot, _A, pc) => {
       let w = { margin: Infinity, d: 0, need: 0, text: "" };
+      // Every edge of the bound; an arc or join (no source edge) is treated as a private boundary (stricter).
       for (const part of parts)
-        for (let e = 0; e < plot.length; e++) {
-          const need = part.need(roadEdges.has(e));
-          if (need <= 0) continue;
-          const d = ringSegDist(part.ring, ...edge(plot, e));
-          if (d - need < w.margin) w = { margin: d - need, d, need, text: `${part.id} to edge ${e + 1}` };
-        }
+        for (const [pi, piece] of pc.pieces.entries())
+          for (let k = 0; k < piece.length; k++) {
+            const src = pc.edgeSource[pi]![k] ?? null;
+            const need = part.need(src !== null && roadEdges.has(src));
+            if (need <= 0) continue;
+            const d = ringSegDist(part.ring, ...edge(piece, k));
+            if (d - need < w.margin) w = { margin: d - need, d, need, text: `${part.id} to ${src === null ? "a corner of the bound" : `edge ${src + 1}`}` };
+          }
       if (w.margin === Infinity) return { status: "Pass", reason: "No boundary distance applies" };
       return {
         status: w.margin >= 0 ? "Pass" : "Fail",
@@ -333,12 +348,9 @@ function adjacent(a: Road, b: Road, n: number): boolean {
 }
 
 /** Extent of the rings projected on the direction of the road's longest edge. */
-function extentAlong(rings: readonly Ring[], plot: Ring, road: Road): number {
-  const e = road.plotEdgeIndices.reduce((a, i) => {
-    const [p, q] = edge(plot, i), [r, s] = edge(plot, a);
-    return Math.hypot(q[0] - p[0], q[1] - p[1]) > Math.hypot(s[0] - r[0], s[1] - r[1]) ? i : a;
-  });
-  const [p, q] = edge(plot, e);
+function extentAlong(rings: readonly Ring[], pc: PlotBoundOk, road: Road): number {
+  const segs = roadSegs(pc, road.plotEdgeIndices);
+  const [p, q] = segs.reduce((a, b) => (Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) > Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]) ? b : a));
   const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
   const u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
   const t = rings.flatMap((r) => r.map((v) => v[0] * u[0]! + v[1] * u[1]!));
@@ -375,7 +387,7 @@ const R11: Evaluator = (ctx) => {
   return {
     missingInputs: [],
     unverified,
-    cases: grid(ctx, (key, ic, plot) => {
+    cases: grid(ctx, (key, ic, _plot, _A, pc) => {
       const rd = parseKey(key);
       const isUndecided = (r: Road) => r.publicStatus === "unknown";
       const roads = [...known, ...undecided.filter((r) => (ic.perturbations[`roads.${r.id}.public`] ?? 0) >= 0)];
@@ -384,11 +396,12 @@ const R11: Evaluator = (ctx) => {
       for (const road of roads) {
         const w = roadWidthAt(road, ic, rd);
         if (w === null && !isUndecided(road)) return { status: "Unknown", reason: `Road ${road.id}: width unknown` };
+        if (roadGoneAt(pc, road.plotEdgeIndices)) return { status: "Unknown", reason: goneReason(road, ic) };
         W.set(road.id, w ?? 0);
       }
-      const distTo = (v: readonly [number, number], road: Road) => Math.min(...road.plotEdgeIndices.map((e) => pointSegDist(v, ...edge(plot, e))));
-      const lineTo = (v: readonly [number, number], road: Road) => Math.min(...road.plotEdgeIndices.map((e) => pointLineDist(v, ...edge(plot, e))));
-      const bldgDist = (road: Road) => Math.min(...road.plotEdgeIndices.flatMap((e) => pts.map((p) => ringSegDist(p.ring, ...edge(plot, e)))));
+      const distTo = (v: readonly [number, number], road: Road) => Math.min(...roadSegs(pc, road.plotEdgeIndices).map((sg) => pointSegDist(v, ...sg)));
+      const lineTo = (v: readonly [number, number], road: Road) => Math.min(...roadSegs(pc, road.plotEdgeIndices).map((sg) => pointLineDist(v, ...sg)));
+      const bldgDist = (road: Road) => Math.min(...roadSegs(pc, road.plotEdgeIndices).flatMap((sg) => pts.map((p) => ringSegDist(p.ring, ...sg))));
 
       // Governing road(s).
       const nearestBldg = roads.reduce((a, r) => (bldgDist(r) < bldgDist(a) ? r : a));
@@ -400,10 +413,9 @@ const R11: Evaluator = (ctx) => {
           if (other === wide || W.get(other.id)! >= W.get(wide.id)!) continue;
           const corner = adjacent(wide, other, n);
           const ok = corner
-            ? extentAlong(foot, plot, other) <= span // cl. 46: length along the narrower road
-            : extentAlong(foot, plot, wide) <= span && // cl. 45: width along the wider road, roads <= 60 m apart
-              Math.min(...wide.plotEdgeIndices.flatMap((i) => other.plotEdgeIndices.map((j) => {
-                const [a, b] = edge(plot, i), [c, e2] = edge(plot, j);
+            ? extentAlong(foot, pc, other) <= span // cl. 46: length along the narrower road
+            : extentAlong(foot, pc, wide) <= span && // cl. 45: width along the wider road, roads <= 60 m apart
+              Math.min(...roadSegs(pc, wide.plotEdgeIndices).flatMap(([a, b]) => roadSegs(pc, other.plotEdgeIndices).map(([c, e2]) => {
                 return Math.min(pointSegDist(a, c, e2), pointSegDist(b, c, e2), pointSegDist(c, a, b), pointSegDist(e2, a, b));
               }))) <= span;
           if (ok) {
@@ -465,10 +477,11 @@ const R13: Evaluator = (ctx) => {
   const n = ctx.site.plot.outer.length;
   return {
     missingInputs: [],
-    cases: grid(ctx, (key, ic, plot) => {
+    cases: grid(ctx, (key, ic, plot, _A, pc) => {
       const rd = parseKey(key);
       const fails: string[] = [];
       for (const road of roads) {
+        if (roadGoneAt(pc, road.plotEdgeIndices)) return { status: "Unknown", reason: goneReason(road, ic) };
         if (road.edgeProvenance.note?.startsWith(ABUT)) return { status: "Unknown", reason: `Road ${road.id}: ${road.edgeProvenance.note}` };
         const W = roadWidthAt(road, ic, rd);
         const cm = road.continuity;
@@ -482,8 +495,7 @@ const R13: Evaluator = (ctx) => {
           if (set.has((s - 1 + n) % n) && road.plotEdgeIndices.length < n) continue; // start of a run only
           let len = 0;
           for (let i = s; set.has(i % n) && len < 1e9; i++) {
-            const [a, b] = edge(plot, i % n);
-            len += Math.hypot(b[0] - a[0], b[1] - a[1]);
+            len += plotEdgeLenAt(pc, i % n);
             if (i - s >= n - 1) break;
           }
           best = Math.max(best, len);
@@ -491,8 +503,7 @@ const R13: Evaluator = (ctx) => {
         // Access strip: some 12 m window of the frontage whose perpendicular strip up to the
         // building lies inside the plot and is not built over.
         let stripOk = false;
-        for (const e of road.plotEdgeIndices) {
-          const [a, b] = edge(plot, e);
+        for (const [a, b] of roadSegs(pc, road.plotEdgeIndices)) {
           const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
           if (L < strip!) continue;
           const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L] as const;
@@ -1048,8 +1059,8 @@ const R25: Evaluator = (ctx) => {
   if (outers.length === 0) return { cases: unknownAll(ctx, "Design has no above-ground plates"), missingInputs: [] };
   return {
     missingInputs: [],
-    cases: grid(ctx, (_key, _ic, plot) => {
-      const fronts = roads.flatMap((r) => r.plotEdgeIndices.map((e) => edge(plot, e)));
+    cases: grid(ctx, (_key, _ic, _plot, _A, pc) => {
+      const fronts = roads.flatMap((r) => roadSegs(pc, r.plotEdgeIndices));
       const worst: string[] = [];
       for (const [bi, o] of outers.entries()) {
         let per = 0, facing = 0;
