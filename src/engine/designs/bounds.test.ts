@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import type { SiteInput } from "../../contracts/engine";
+import { defaultSelection, engine, rules } from "../index";
+import { generateConcepts } from "./generate";
+import siteAJson from "../../../tests/fixtures/golden/site-A/site.json";
+import siteBJson from "../../../tests/fixtures/golden/site-B/site.json";
+import siteCJson from "../../../tests/fixtures/golden/site-C/site.json";
+import baseDesign from "../../../tests/fixtures/golden/rect-40x50/design-lowrise.json";
+import type { DesignInput } from "../../contracts/engine";
+
+/** v4 plot bounds: erosion/dilation, so a short edge drops out instead of collapsing the plot.
+ *  Sites B and C are test fixtures built from candidates.json (zone, overlays and crowns are test-only assumptions). */
+const A = siteAJson as unknown as SiteInput;
+const B = siteBJson as unknown as SiteInput;
+const C = siteCJson as unknown as SiteInput;
+const design = baseDesign as unknown as DesignInput;
+const sel = defaultSelection();
+const BIG = 120000; // generous budget: these tests must not depend on machine load
+
+describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
+  it("B: its 1.1 m edge is gone at the contracted bound; the plot is one piece, not collapsed", () => {
+    const ev = engine.evaluate(B, design, sel);
+    if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
+    const pb = ev.plotBounds!;
+    expect(pb.contracted.pieces).toBe(1);
+    expect(pb.contracted.edges.filter((e) => e.parts === 0).map((e) => e.edge)).toContain(5);
+    expect(pb.contracted.area_m2!).toBeLessThan(pb.expanded.area_m2!);
+    expect(pb.contracted.reason).toContain("1 cm");
+  });
+
+  it("B: designs are generated and none fails; the Unknowns come from road and junction inputs, not the plot", () => {
+    const r = generateConcepts(B, rules, undefined, BIG);
+    expect(r.designs.length).toBeGreaterThan(0);
+    for (const d of r.designs) {
+      const ev = engine.evaluate(B, d, sel);
+      if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
+      expect(ev.results.filter((x) => x.status === "Fail").map((x) => x.ruleId)).toEqual([]);
+      for (const x of ev.results.filter((y) => y.status === "Unknown")) expect(x.summary).not.toMatch(/collapse|shrinks to nothing/);
+    }
+  });
+
+  it("C: no throw; its short edge is gone at the contracted bound; designs may legitimately not fit", () => {
+    const ev = engine.evaluate(C, design, sel);
+    if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
+    expect(ev.plotBounds!.contracted.edges.filter((e) => e.parts === 0).map((e) => e.edge)).toContain(7);
+    const r = generateConcepts(C, rules, undefined, BIG);
+    for (const d of r.designs) {
+      const e2 = engine.evaluate(C, d, sel);
+      if ("errors" in e2) throw new Error(JSON.stringify(e2.errors));
+      expect(e2.results.filter((x) => x.status === "Fail").map((x) => x.ruleId)).toEqual([]);
+    }
+    if (!r.designs.length) expect(r.notes.join(" ")).toMatch(/no height|no podium/i);
+  });
+
+  it("a road whose only frontage edge vanishes at a bound is Unknown for that road's checks there, with the reason", () => {
+    const short: SiteInput = { ...B, roads: B.roads.map((rd, k) => (k === 0 ? { ...rd, plotEdgeIndices: [5] } : rd)) };
+    const ev = engine.evaluate(short, design, sel);
+    if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
+    const r9 = ev.results.find((x) => x.ruleId === "R9")!;
+    const gone = r9.cases.find((c) => c.inputCase === "plot:-");
+    expect(gone?.status).toBe("Unknown");
+    expect(gone?.reason).toMatch(/no counterpart/);
+  });
+
+  it("A has every edge at both bounds, and the contracted bound is smaller than the drawn plot", () => {
+    const ev = engine.evaluate(A, design, sel);
+    if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
+    const pb = ev.plotBounds!;
+    expect(pb.contracted.edges.every((e) => e.parts >= 1)).toBe(true);
+    expect(pb.expanded.edges.every((e) => e.parts >= 1)).toBe(true);
+    const nominal = ev.areas.find((a) => a.id === "plotArea" && a.inputCase === "nominal")!.value_m2!;
+    expect(pb.contracted.area_m2!).toBeLessThan(nominal);
+    expect(pb.expanded.area_m2!).toBeGreaterThan(nominal);
+  });
+});

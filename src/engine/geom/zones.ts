@@ -124,17 +124,68 @@ function edgeStrips(ring: readonly XY[], distances: readonly EdgeDistance[], f: 
 const copyRing = (ring: readonly XY[]): Ring => ring.map(([x, y]) => [x, y] as XY);
 
 /**
+ * The erosion's round join at a near-collinear plot corner leaves two tangent points well under
+ * 1 mm apart (a plot ring would fail the 1 mm simplicity test with them). Drop such a vertex only
+ * when that moves the boundary by under 1 µm, which the 2 µm grid growth already covers, so the
+ * zone stays conservative; a genuine small feature is kept.
+ */
+function dropFlatClusters(p: PathD): PathD {
+  let q = p;
+  for (let changed = true; changed && q.length > 3; ) {
+    changed = false;
+    for (let i = 0; i < q.length && q.length > 3; i++) {
+      const a = q[(i - 1 + q.length) % q.length]!, v = q[i]!, c = q[(i + 1) % q.length]!;
+      if (Math.hypot(v.x - a.x, v.y - a.y) >= 1e-3 && Math.hypot(c.x - v.x, c.y - v.y) >= 1e-3) continue;
+      if (segDistD(v, a, c) >= 1e-6) continue;
+      q = [...q.slice(0, i), ...q.slice(i + 1)];
+      changed = true;
+      i--;
+    }
+  }
+  return q;
+}
+
+/**
  * The part of the plot at least `distanceM` (Euclidean) from each listed edge. Several entries
  * for one edge are allowed; the largest governs (the strips are unioned). Unlisted edges impose
  * nothing. Result may be several pieces, or none if nothing is left.
  */
 export function setbackZone(ring: readonly XY[], distances: readonly EdgeDistance[]): ZoneResult {
   const f = frameOf(ring);
-  const strips = edgeStrips(ring, distances, f);
+  const n = ring.length;
+  const d = new Array<number>(n).fill(0);
+  for (const { edgeIndex, distanceM } of distances) {
+    if (!Number.isInteger(edgeIndex) || edgeIndex < 0 || edgeIndex >= n) throw new RangeError(`edge ${edgeIndex} does not exist on a ${n}-corner plot`);
+    if (!(distanceM >= 0) || !Number.isFinite(distanceM)) throw new RangeError(`edge ${edgeIndex}: distance must be a finite number ≥ 0`);
+    d[edgeIndex] = Math.max(d[edgeIndex]!, distanceM);
+  }
+  const dMin = Math.min(...d);
   const plot = [toPath(ring, f)];
-  if (!strips.length) return { ok: true, pieces: [copyRing(ring)] };
-  const cut = unionD(strips, [], FillRule.NonZero, PRECISION_DECIMALS);
-  return piecesOrError(differenceD(plot, cut, FillRule.NonZero, PRECISION_DECIMALS), f, 'The setback zone');
+  if (dMin <= 0) {
+    const strips = edgeStrips(ring, distances, f);
+    if (!strips.length) return { ok: true, pieces: [copyRing(ring)] };
+    const cut = unionD(strips, [], FillRule.NonZero, PRECISION_DECIMALS);
+    return piecesOrError(differenceD(plot, cut, FillRule.NonZero, PRECISION_DECIMALS), f, 'The setback zone');
+  }
+  // Every edge has a setback: the plot minus every edge's round strip at dMin IS the erosion of
+  // the plot by a disc of radius dMin: one Clipper offset instead of n strips (seconds to
+  // minutes on large plots). Grown like the strips: straight parts by the 1 µm grid; the arcs
+  // (only around reflex corners) are made conservative by subtracting the same grown corner
+  // disc the strips use. Only edges set back further than dMin need their own strips.
+  const P0 = plot[0]!;
+  const ccw = pathArea2(P0) > 0;
+  const base = inflatePathsD([ccw ? P0 : [...P0].reverse()], -(dMin + GRID_GROW_M), JoinType.Round, EndType.Polygon, 2, PRECISION_DECIMALS, ARC_TOLERANCE_M);
+  if (!base.length) return { ok: true, pieces: [] };
+  const cutters: PathsD = [];
+  for (let i = 0; i < n; i++) {
+    const a = P0[(i - 1 + n) % n]!, v = P0[i]!, c = P0[(i + 1) % n]!;
+    const turn = (v.x - a.x) * (c.y - v.y) - (v.y - a.y) * (c.x - v.x);
+    if (ccw ? turn < 0 : turn > 0) cutters.push(...inflatePathsD([[v]], dMin + DISC_GROW_M, JoinType.Round, EndType.Round, 2, PRECISION_DECIMALS, ARC_TOLERANCE_M));
+  }
+  const extra = d.flatMap((x, edgeIndex) => (x > dMin ? [{ edgeIndex, distanceM: x }] : []));
+  if (extra.length) cutters.push(...edgeStrips(ring, extra, f));
+  const out = cutters.length ? differenceD(base, unionD(cutters, [], FillRule.NonZero, PRECISION_DECIMALS), FillRule.NonZero, PRECISION_DECIMALS) : base;
+  return piecesOrError(out.map(dropFlatClusters), f, 'The setback zone');
 }
 
 /** Same distance from every edge. */
@@ -210,6 +261,13 @@ function splitHoles(paths: PathsD, f: Frame, what: string): ZoneResult {
   return piecesOrError(parts, f, what);
 }
 
+/** Simple pieces of a Clipper result (outers counter-clockwise, holes clockwise): each hole is split by vertical cuts; the pieces tile the region exactly. */
+export function simplePieces(rings: readonly Ring[], what: string): ZoneResult {
+  if (!rings.length) return { ok: true, pieces: [] };
+  const f = frameOf(rings[0]!);
+  return splitHoles(rings.map((r) => toPath(r, f)).filter((p) => Math.abs(pathArea2(p)) / 2 > 1e-9), f, what);
+}
+
 /** Simple pieces of a − b (holes split). For "what a constraint removes" geometry. */
 export function differencePieces(a: readonly Ring[], b: readonly Ring[]): ZoneResult {
   if (!a.length) return { ok: true, pieces: [] };
@@ -267,14 +325,22 @@ export interface RoadPlane {
  * road edge is taken as the full LINE (the road continues past the plot), which is the
  * conservative reading at the plot's ends. `heightM` must already be in the plane's datum.
  */
+const REACH = new WeakMap<readonly XY[], number>();
+
 export function heightPlaneZone(ring: readonly XY[], planes: readonly RoadPlane[], heightM: number): ZoneResult {
   const n = ring.length;
   const f = frameOf(ring);
   const P = ring.map(([x, y]) => [x - f.o[0], y - f.o[1]] as const);
   const area2 = P.reduce((s, p, i) => s + p[0] * P[(i + 1) % n]![1] - P[(i + 1) % n]![0] * p[1], 0);
   const orient = Math.sign(area2);
-  let reach = 0;
-  for (const p of P) for (const q of P) reach = Math.max(reach, Math.hypot(p[0] - q[0], p[1] - q[1]));
+  // The plot's diameter is O(n²) and the envelope asks for many heights of the same ring: it is
+  // computed once per ring object (same value, so the cut rectangles and results are unchanged).
+  let reach = REACH.get(ring);
+  if (reach === undefined) {
+    reach = 0;
+    for (const p of P) for (const q of P) reach = Math.max(reach, Math.hypot(p[0] - q[0], p[1] - q[1]));
+    REACH.set(ring, reach);
+  }
   const cuts: PathsD = [];
   for (const plane of planes) {
     if (!(plane.ratio > 0) || !(plane.roadWidthM >= 0)) throw new RangeError('road plane needs ratio > 0 and width ≥ 0');

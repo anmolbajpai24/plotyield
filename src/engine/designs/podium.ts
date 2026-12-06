@@ -27,6 +27,7 @@ import {
   type XY,
 } from "../geom";
 import { siteContext, type SiteContext } from "./concepts";
+import { parkingDemand } from "./demand";
 
 const GF = 4.5; // ground floor, m
 const PF = 3.2; // parking floor, m
@@ -112,9 +113,11 @@ function entranceCandidates(ctx: SiteContext, sizes: readonly (readonly [number,
       const A = nom[ei]!, B = nom[(ei + 1) % nom.length]!, L = Math.hypot(B[0] - A[0], B[1] - A[1]);
       const u0 = norm([B[0] - A[0], B[1] - A[1]]);
       const inward: XY = ncw > 0 ? [-u0[1], u0[0]] : [u0[1], -u0[0]];
-      const ca = ctx.contracted[ei]!, cb = ctx.contracted[(ei + 1) % ctx.contracted.length]!;
+      const ce = ctx.contractedEdge(ei);
+      if (!ce) continue;
+      const [ca, cb] = ce;
       const cu = norm([cb[0] - ca[0], cb[1] - ca[1]]);
-      for (let s = 7; s <= L - 7; s += 3) {
+      for (let s = 7; s <= L - 7 && !ctx.expired(); s += L <= 120 ? 3 : L / 40) {
         const entrance: XY = [A[0] + u0[0] * s, A[1] + u0[1] * s];
         const clearance = pts.length ? Math.min(...pts.map((p) => Math.hypot(entrance[0] - p.at[0], entrance[1] - p.at[1]) - p.tol - p.min)) : Infinity;
         if (clearance < 1) continue;
@@ -151,6 +154,7 @@ export function buildPodiumTower(site: SiteInput, rf: RulesFile, o: PodiumOption
   for (const c of cands) if (picks.length < 2 && picks.every((p) => Math.hypot(p.entrance[0] - c.entrance[0], p.entrance[1] - c.entrance[1]) > 12)) picks.push(c);
   let best: PodiumBuilt | null = null;
   for (const c of picks) {
+    if (ctx.expired()) break;
     const b = assembleC(ctx, c, K, o, o.maxTowerStoreys ?? 99);
     if (b && (!best || b.stalls - b.requiredStrict > best.stalls - best.requiredStrict)) best = b;
   }
@@ -189,7 +193,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
   const growTower = (core: Ring) => {
     const out: { bottom: number; pieces: Ring[] }[] = [];
     let prev: Ring[] = [c.pod];
-    for (let z = podiumTop; z < 120 && out.length < 99; z += RF) {
+    for (let z = podiumTop; z < 120 && out.length < 99 && !ctx.expired(); z += RF) {
       const reg = ctx.section(z + RF).flatMap((r) => insetUniform(r, EDGE_M));
       const cut = reg.length ? intersection(prev, reg, frame).filter((r) => netArea([r]) > 30) : [];
       const keep = cut.filter((r) => isInside([core], [r]));
@@ -206,7 +210,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
   const lats = c.pod.map((p) => (p[0] - c.faceCentre[0]) * lat0[0] + (p[1] - c.faceCentre[1]) * lat0[1]);
   const latMin = Math.min(...lats), latMax = Math.max(...lats);
   for (const [w, d] of [[12, 10], [10, 12]] as const)
-    for (let a0 = podLen - w - 0.5; a0 >= 38; a0 -= 2)
+    for (let a0 = podLen - w - 0.5; a0 >= 38 && !ctx.expired(); a0 -= 2)
       for (const l0 of [latMin + 0.5, latMax - d - 0.5]) {
         const cr = coreRect(a0, l0, w, d);
         if (!isInside([cr], [c.pod])) continue;
@@ -228,6 +232,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
     if (hit) return hit;
     const inp = { floors, street: { point: c.faceCentre, inward: c.u }, limits, validatedAt: stamp, ...(g ? { grid: g, columnSize_m: 0.9, stallsPerBay: 3 } : {}) };
     const r = o.side ? packStackSide(inp, o.side) : packStack(inp);
+    if (PACK_CACHE.size >= 120) PACK_CACHE.clear(); // bounded: a long-lived worker sees many edits
     PACK_CACHE.set(key, r);
     return r;
   };
@@ -305,7 +310,7 @@ function assembleC(ctx: SiteContext, c: Candidate, K: number, o: PodiumOptions, 
   };
   const needExtra = num(R12, "extraLarge_m2");
   void needExtra;
-  const requiredStrict = Math.max(count, Math.ceil(gfa / 120));
+  const requiredStrict = parkingDemand(design, rf, ctx.selection);
   notes.push(`Podium ${Math.round(podA)} m² (${K} parking floors), tower ${tower.length} storeys stepping from ${Math.round(netArea(tower[0]!.pieces))} to ${Math.round(netArea(tower[tower.length - 1]!.pieces))} m²; top ${top.toFixed(1)} m.`);
   return { design, stalls: packed.stalls, perFloor: packed.perFloor.map((f) => ({ ref: f.ref, stalls: f.stalls })), requiredStrict, units: count, towerStoreys: tower.length, height_m: top, gfa, entrance: { roadId: c.roadId, centre: c.entrance, clearance_m: c.clearance }, notes, issues, ...(gridPick ? { gridPick } : {}) };
 }
@@ -327,9 +332,10 @@ export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: Site
   const hints = GRID_HINTS[plotKeyOf(site)];
   const plan: { K: number; opts: Partial<PodiumOptions> }[] = hints
     ? Object.entries(hints).map(([K, h]) => ({ K: Number(K), opts: { phases: [h.phase], side: h.side } }))
-    : [7, 8, 9].map((K) => ({ K, opts: {} }));
+    : [8, 9, 7].map((K) => ({ K, opts: {} }));
   let best: PodiumBuilt | null = null;
   for (const { K, opts: extra } of plan) {
+    if (ctx.expired()) break;
     const opts = { floors: K, grid: true, ...extra };
     const full = buildPodiumTower(site, rf, opts, ctx);
     if (!full) continue;
@@ -341,6 +347,8 @@ export function generatePodiumTower(site: SiteInput, rf: RulesFile, ctxIn?: Site
         break;
       }
     }
+    // Without stored hints, the first podium height that works is enough (keeps live generation fast).
+    if (best && !hints) break;
   }
   return best;
 }

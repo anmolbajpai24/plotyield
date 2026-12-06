@@ -16,6 +16,7 @@ export {
 } from './validate';
 export { measurePlot, gridArea, centroid, type PlotMeasures, type PlotEdge } from './measure';
 export { offsetPlotEdges, type OffsetResult, type PlotBound } from './offset';
+export { BOUND_ACCURACY_M, plotBounds, type PlotBoundGeometry, type PlotBoundResult } from './bounds';
 export { insetUniform, difference, intersection, union, netArea, frameFor, PRECISION_DECIMALS, MITRE_LIMIT, type Frame, type Ring } from './clip';
 export {
   setbackZone,

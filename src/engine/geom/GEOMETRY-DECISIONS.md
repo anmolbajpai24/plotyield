@@ -292,3 +292,71 @@ Requested by rules and the director on 2026-12-06 for concept C. No mechanical s
   - The aisle union is one piece on every level.
   - The checker does not test connectivity or ramps; the TS validator does, and reports all checks true.
   - Site A's zone, overlays and crowns are TEST-ONLY assumptions (see build_site.ts). This recheck is about physical layout only.
+- **Envelope cost on large plots and the fuzz harness (2026-12-06, evening):**
+  - Found by the new fuzz test (`fuzz.test.ts`): a 2000-corner plot never finished computeEnvelope. The cause was `heightPlaneZone` recomputing the plot diameter with an O(n²) loop on every call, hundreds of times per envelope.
+  - Fixes, with the envelope output byte-identical to HEAD b7f6106 on site A, three synthetic rings and every envelope scenario (948 KB of JSON compared):
+    - the exact diameter is computed once per ring object (WeakMap);
+    - the Evaluator memoises the height-plane zone and the footprint per (setback key, planes, z).
+
+    | Corners | Before | After (unloaded) |
+    |---|---|---|
+    | 200 | 1.1 s | 0.3 s |
+    | 400 | 15 s | 0.6 s |
+    | 1000 | — | about 5 s |
+    | 2000 | — | about 35 s |
+
+    The 1000- and 2000-corner cases are Clipper setback unions and removals; plots under 100 corners take 70–100 ms.
+  - A first attempt replaced the diameter with the bbox diagonal. It was numerically equivalent (band areas within 1e-4 m²) but changed how removal pieces were split, so it was dropped in favour of the exact cached value.
+  - `packParking` no longer validates candidates that have no stalls.
+  - **Fuzz harness** (`fuzz.test.ts`), seeded and run read-only through the public pipeline (validatePlot → engine.envelope → computeEnvelope through the UI's envelopeInput → generateConcepts → engine.evaluate):
+    - **Inputs:** 18 hostile shape families plus a site A control, each run CCW, CW, with a duplicate vertex, unclosed and with lat/lon swapped, plus 11 literal bad inputs.
+    - **Properties checked:** no throw; nothing non-finite; four statuses only; no Pass on an assumed input; invalid plots rejected with located errors; inputs deep-frozen and never reshaped; envelope pieces simple, with non-negative areas.
+    - **Default run:** about 10 s. `FUZZ=1` (with `FUZZ_N`, `FUZZ_SEED`) runs every case through every stage.
+    - **Seed 20261206:** 102 cases, 0 property violations.
+
+## G-12 Plot tolerance bounds as erosion and dilation (`bounds.ts`, contract v4)
+
+- **Meaning:**
+  - contracted (−d) = every point at least d inside the plot (erosion by a disk of radius d);
+  - expanded (+d) = every point within d of the plot (dilation).
+  - These bound every plot whose true boundary lies within d of the drawn one, so a Pass at both bounds holds for any such plot (rules' legal reading, v4).
+  - The earlier construction, offsetPlotEdges (each edge line moved, vertex count kept), collapsed whenever an edge was shorter than about 2d. Candidates B (±3 m) and C (±5 m) failed at both bounds that way.
+  - offsetPlotEdges remains only for the mitre cuts of `boundaryBand`.
+- **Join type: round, the exact disk.**
+  - A mitre join would put expanded convex corners more than d from the plot (d / sin(α/2)).
+  - It would also let contracted reflex corners come closer than d to the boundary.
+  - Approved by the director (2026-12-06).
+- **Conservative to 1 cm** (agreed with rules for v4: exact arcs at 0.1 mm cost about 190 vertices per half-turn at d = 3 m):
+  - Clipper offset by d + 1 cm, arc tolerance 1 cm. Clipper places arc vertices on the circle and keeps chords within the tolerance, so every chord stays at least d away.
+  - Hence contracted ⊆ true erosion and expanded ⊇ true dilation, each within 1 cm.
+  - Vertices closer than 1 mm (arc steps next to tangent points) are dropped, so bound rings pass the plot simplicity test. That moves the boundary by under 1 mm, inside the margin.
+- **Shape:**
+  - Pieces are returned in the plot's winding, and area_m2 is their sum.
+  - A contracted bound may split; it never has holes, because the complement of an erosion is connected.
+  - An expanded bound that closes a courtyard is cut into simple pieces that tile it exactly (`zones.simplePieces`), because contract Polygons carry no holes.
+  - OFFSET_COLLAPSED only if the eroded region is empty or under 1 m². d = 0 returns the plot with every edge whole. The user's ring is never changed.
+- **Edge trace:** a bound edge derives from plot edge i when both its ends lie within 2e-5 m of edge i's offset line (at d + 1 cm), it runs the same way, and it overlaps edge i's extent.
+  - edgeSource[piece][edge] gives that i, or null for arcs and cuts.
+  - plotEdges[i] = { parts, length_m within the extent }. An empty parts list means the edge has no counterpart at that bound.
+- **Parity (bounds.test.ts; reference/shapely/compare.py `round_bounds`)** on irregular-01, irregular-02, neck-01 and candidates B and C, at ±0.5, 2, 3 and 5 m:
+  - **Method:** in `exact` mode (no margin, 0.1 mm arcs), area within 0.01 m² of Shapely buffer(±d, round, quad_segs 1024), with the same piece counts. Per-edge surviving length is within 2 mm of Shapely's offset segment ∩ bound boundary.
+  - **Engine bounds:** dilation area(buffer d) ≤ ours ≤ area(buffer d + 1 cm), and erosion the reverse. Containment of the exact bound holds to 1e-4 m². Survival lengths match Shapely at d + 1 cm within 2 mm.
+  - Candidates B and C fixtures are copied unchanged from public/data/candidates.json (sha256 08b8688f…, commit b886f9b).
+  - Speed: a 2000-corner ring takes under 0.2 s per bound.
+  - The fuzz test checks the bound properties for every valid hostile plot.
+
+## G-13 Setback zone by erosion; ring checks with box prefilters (requested by rules, 2026-12-06)
+
+- **Problem:** `zones.setbackZone` unioned one round strip per edge. At 2000 corners a single call took about 80 s (rules' profile of generateConcepts on circles), and 4 s of 6.6 s at 600 corners.
+- **Fast path (when every setback is > 0):** with dMin = the smallest edge setback,
+  - plot minus the union of round strips of radius dMin is the erosion of the plot by a disk of radius dMin. It is computed as one Clipper inflate of −(dMin + GRID_GROW_M) with round joins.
+  - An eroded boundary has arcs only at reflex corners; there Clipper's chords sag inward, so a disc of radius dMin + DISC_GROW_M is cut out at each reflex corner (the same conservative growth the strips path uses).
+  - Edges with a setback above dMin still cut their own strip (`edgeStrips` at the extra distance), exactly as before.
+  - `dropFlatClusters` then removes a vertex only when it has a neighbour within 1 mm and lies within 1 µm of the segment joining its neighbours (arc steps at tangent points). The boundary moves by under 1 µm; without it near-collinear fuzz plots gave DUPLICATE_VERTEX pieces.
+  - Setbacks of 0 on any edge keep the original strips path unchanged.
+- **Unchanged results:** the zones tests against Shapely pass at their existing tolerances. All 248 geometry tests, the fuzz suite and the full repo suite (442 tests) pass. Site A's generated parking layouts (3 concepts, 496 stalls) are byte-identical to HEAD.
+- **ringProblems prefilter:** duplicate-vertex pairs are skipped when their coordinates differ by more than the tolerance in x or y. Edge pairs are skipped when their bounding boxes, grown by the tolerance, are apart. Both tests are exact (with a 1e-9 relative guard), so the same problems are reported in the same order.
+- **Timings (this machine, single run):**
+  - computeEnvelope on a circle: n = 200 0.15 s, n = 600 0.38 s, n = 2000 2.7 s (was about 36–80 s).
+  - plotBounds at 2000 corners about 0.1 s per bound.
+  - ringProblems: 20 ms at 2000 vertices, 140 ms at 4000.

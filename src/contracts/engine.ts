@@ -27,7 +27,7 @@
  *     re-wound or reshaped.
  */
 
-export const contractVersion = 3 as const;
+export const contractVersion = 4 as const;
 export type ContractVersion = typeof contractVersion;
 
 /* ============================================================== statuses */
@@ -196,7 +196,7 @@ export interface GeometryError {
     | "non-finite-coordinate"
     | "outside-projection-zone" // also catches swapped lat/lon
     | "unsupported-shape" // MultiPolygon, holes, altitude, not a Polygon
-    | "offset-collapsed"; // contracted plot split or vanished at its tolerance bound
+    | "offset-collapsed"; // v4: the contracted plot is empty at its tolerance bound
   message: string;
   vertices?: number[];
   edges?: number[];
@@ -602,10 +602,28 @@ export interface InputCase {
   perturbations: Record<string, -1 | 0 | 1>;
 }
 /*
- * Plot bounds: geometry offsets each edge line by the tolerance and keeps the vertex count,
- * so edge indices survive. If either bound splits, flips or vanishes (an expanded bound can
- * collapse a short edge between two reflex corners), geometry returns "offset-collapsed" and every case using that bound evaluates to Unknown (never reshaped).
+ * Plot bounds (v4). The contracted bound is the set of points at least d inside the plot
+ * (erosion by a disk of radius d); the expanded bound is the set of points within d of it
+ * (dilation, round joins). Both are computed 1 cm conservatively. The user's ring is never
+ * changed. The contracted bound may be several pieces; its area is their sum. A drawn edge
+ * shorter than the shrink simply has no counterpart at that bound. RoadFrontage.plotEdgeIndices
+ * are traced to each bound: a road whose edges have no counterpart at a bound makes that road's
+ * edge checks Unknown at that bound, with the reason. If the contracted region is empty (or under
+ * 1 m2), geometry returns "offset-collapsed" and every case at that bound is Unknown.
  */
+
+/** How one plot bound relates to the drawn plot, disclosed with each evaluation. */
+export interface PlotBoundTrace {
+  bound: "contracted" | "expanded";
+  distance_m: number;
+  /** Pieces the bound is made of; 0 when the contracted bound is empty. */
+  pieces: number;
+  area_m2: number | null;
+  /** Per drawn plot edge (index = edge): boundary parts that come from it at this bound and their total length. 0 parts = the edge is gone. */
+  edges: { edge: number; parts: number; length_m: number }[];
+  /** Set when the bound is empty or cannot be built; also states the bound accuracy. */
+  reason?: string;
+}
 
 export interface CaseResult {
   /** Stable key of the chosen option per question, e.g. "I-gfa-balcony=excluded". */
@@ -674,6 +692,8 @@ export interface DesignEvaluation {
   results: RuleResult[];
   /** Worst rule status. */
   overall: Status;
+  /** v4. How the contracted and expanded plot bounds relate to the drawn plot. Absent when there is no absolute tolerance in metres. */
+  plotBounds?: { contracted: PlotBoundTrace; expanded: PlotBoundTrace };
 }
 
 /** Engine entry points (implemented in src/engine/index.ts). */

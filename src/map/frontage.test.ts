@@ -52,6 +52,8 @@ describe('detectFrontage', () => {
     const [f] = detectFrontage(plot, [road({ y: -19 })]); // half ROW 12 + 7 m gap
     expect(f!.edgeProvenance.note!.startsWith('ABUTMENT UNCERTAIN:')).toBe(true);
     expect(f!.plotEdgeIndices).toEqual([0]); // kept, not dropped
+    expect(f!.edgeProvenance.note!).toMatch(/^ABUTMENT UNCERTAIN: edge 1 lies /); // human text is 1-based; the index stays 0
+    expect(f!.edgeProvenance.note!).not.toMatch(/edge 0/);
   });
   it('a dead-end soi with no junction has continuity not established', () => {
     const [f] = detectFrontage(plot, [{ ...road({ y: -8, name: 'ซอยทดสอบ', rowM: 8 }), paths: [[ll(-30, -8), ll(80, -8)]] }]);

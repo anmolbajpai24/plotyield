@@ -44,3 +44,16 @@ describe('trafficToFrame', () => {
     expect(lane.offsetReference).toBe('centreline');
   });
 });
+
+describe('human-facing edge numbers are 1-based (data indices stay 0-based)', () => {
+  it('SKV53 lane note says "edge 1" and its data index is 0', () => {
+    const a = candidates.find((c) => c.id === 'A-skv53')!;
+    const lane = a.roads.find((r) => r.id === 'A-lane-607897971')!;
+    expect(lane.plotEdgeIndices).toEqual([0]);
+    expect(lane.edgeProvenance.note).toMatch(/^ABUTMENT UNCERTAIN: .*outside edge 1;/);
+    expect(lane.offsetFromPlotEdge?.provenance.note).toContain('plot edge 1 midpoint');
+  });
+  it('no candidate note names edge 0', () => {
+    for (const c of candidates) for (const r of c.roads) expect(JSON.stringify(r.edgeProvenance), `${c.id} ${r.id}`).not.toMatch(/\bedges? 0\b|edges 0–/);
+  });
+});

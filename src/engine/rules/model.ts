@@ -14,7 +14,7 @@ import type {
   SiteInput,
 } from "../../contracts/engine";
 import { EndType, JoinType, inflatePathsD, type PathsD } from "clipper2-ts";
-import { difference, frameFor, gridArea, intersection, MAX_VERTICES, MIN_AREA_M2, offsetPlotEdges, ringProblems, union, type XY } from "../geom";
+import { difference, frameFor, gridArea, intersection, MAX_VERTICES, MIN_AREA_M2, plotBounds, ringProblems, union, type XY } from "../geom";
 
 export type Ring = XY[];
 export const ring = (p: Polygon): Ring => p.outer.map(([x, y]) => [x, y] as XY);
@@ -70,20 +70,76 @@ export function plotErrors(p: Polygon): GeometryError[] {
 
 /* ---------------------------------------------------------- plot bounds */
 
-export type PlotAtCase = { ok: true; ring: Ring; area: number } | { ok: false; reason: string };
+/**
+ * A plot at one input case (v4 shape). `ring` is the single ring, or the largest piece when the
+ * bound has several; `pieces.length > 1` means boundary-geometry rules cannot be evaluated here
+ * (see `needsSinglePiece`). `edgeSource[p][k]` is the drawn plot edge that edge k of piece p comes
+ * from (null: a corner arc or join). `edgeParts[i]` lists where drawn edge i ended up at this bound
+ * (empty: the edge has no counterpart).
+ */
+export interface PlotBoundOk {
+  ok: true;
+  ring: Ring;
+  area: number;
+  pieces: Ring[];
+  edgeSource: (number | null)[][];
+  edgeParts: { piece: number; edge: number }[][];
+}
+export type PlotAtCase = PlotBoundOk | { ok: false; reason: string };
 
-/** Plot ring at an input case: plot perturbation -1/0/+1 moves every edge by the tolerance. */
+const identityTrace = (r: Ring): Pick<PlotBoundOk, "pieces" | "edgeSource" | "edgeParts"> => ({
+  pieces: [r],
+  edgeSource: [r.map((_, i) => i)],
+  edgeParts: r.map((_, i) => [{ piece: 0, edge: i }]),
+});
+
+// One evaluation asks for the same plot bound once per rule and input case: compute it once per
+// plot object (weakly held, so a new site frees it). Results are never mutated by callers.
+const BOUND_CACHE = new WeakMap<object, Map<string, PlotAtCase>>();
+
+/** Plot at an input case: plot perturbation -1/0/+1 bounds the plot by its tolerance. */
 export function plotAt(site: SiteInput, ic: InputCase): PlotAtCase {
+  const k = ic.perturbations["plot"] ?? 0;
+  const t = site.plotTolerance;
+  const key = `${k}|${t.kind}|${t.value}|${t.unit}`;
+  let m = BOUND_CACHE.get(site.plot);
+  if (!m) BOUND_CACHE.set(site.plot, (m = new Map()));
+  const hit = m.get(key);
+  if (hit) return hit;
+  const r = plotAtUncached(site, ic);
+  m.set(key, r);
+  return r;
+}
+
+function plotAtUncached(site: SiteInput, ic: InputCase): PlotAtCase {
   const base = ring(site.plot);
   const k = ic.perturbations["plot"] ?? 0;
-  if (k === 0) return { ok: true, ring: base, area: gridArea(base) };
+  if (k === 0) return { ok: true, ring: base, area: gridArea(base), ...identityTrace(base) };
   const t = site.plotTolerance;
   const d = t.kind === "absolute" ? t.value : null;
   if (d === null || t.unit !== "m") return { ok: false, reason: "Plot tolerance must be an absolute distance in metres" };
-  const r = offsetPlotEdges(base, d, k);
+  const r = plotBounds(base, d, k === -1 ? -1 : 1);
   if (!r.ok) return { ok: false, reason: r.error.message };
-  return { ok: true, ring: r.ring, area: gridArea(r.ring) };
+  // The largest piece is `ring`; rules that need boundary geometry refuse a bound with several pieces.
+  const big = r.pieces.reduce((a, b) => (Math.abs(gridArea(b)) > Math.abs(gridArea(a)) ? b : a));
+  return {
+    ok: true, ring: big as Ring, area: r.area_m2, pieces: r.pieces as Ring[], edgeSource: r.edgeSource,
+    edgeParts: r.plotEdges.map((e) => e.parts),
+  };
 }
+
+/** Segments of the given drawn plot edges at this bound (a gone edge contributes none). */
+export function roadSegs(p: PlotBoundOk, edges: readonly number[]): [P, P][] {
+  return edges.flatMap((i) => (p.edgeParts[i] ?? []).map(({ piece, edge: k }) => edge(p.pieces[piece]!, k)));
+}
+/** Length of a drawn edge at this bound (0 when gone). */
+export const plotEdgeLenAt = (p: PlotBoundOk, i: number): number =>
+  roadSegs(p, [i]).reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+/** A road whose frontage edges all vanish at this bound (the road's edge checks are Unknown there). */
+export const roadGoneAt = (p: PlotBoundOk, edges: readonly number[]): boolean => edges.length > 0 && roadSegs(p, edges).length === 0;
+/** True when boundary-geometry rules cannot be evaluated at this bound. */
+export const needsSinglePiece = (p: PlotBoundOk): string | null =>
+  p.pieces.length > 1 ? `the plot splits into ${p.pieces.length} pieces at this bound; boundary checks are not evaluated on a part of the plot` : null;
 
 /* -------------------------------------------------------------- readings */
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONDITIONAL_GHOST_COLOUR, envelopeLegend, envelopeToGeoJSON, groupRings, STATUS_COLOUR } from './envelopeLayer';
+import { CONDITIONAL_GHOST_COLOUR, envelopeKey, envelopeLegend, envelopeToGeoJSON, groupRings, STATUS_COLOUR } from './envelopeLayer';
 import type { EnvelopeView } from '../state/envelopeView';
 
 const frame = { crs: 'EPSG:32647-local' as const, origin: { lat: 13.73, lon: 100.57 }, originUtm: [669000, 1518000] as [number, number] };
@@ -61,5 +61,32 @@ describe('per-road R11 parts', () => {
     expect(envelopeLegend(env)).toContain('Dashed amber');
     const noCond = { ...env, constraints: env.constraints.map((c) => ({ ...c, conditionalOnPublic: false })) } as unknown as EnvelopeView;
     expect(envelopeLegend(noCond)).not.toContain('Dashed amber');
+  });
+});
+
+describe('envelope source economy', () => {
+  const frame2 = { crs: 'EPSG:32647-local' as const, origin: { lat: 13.73, lon: 100.57 }, originUtm: [669000, 1518000] as [number, number] };
+  const mk = (slices: unknown, removed: unknown) => ({ status: 'Unknown', top_m: 6, notes: [], computed: null, slices, constraints: [{ id: 'setback:R10', ruleId: 'R10', visible: true, removed }] }) as unknown as EnvelopeView;
+
+  it('key changes only when slices, removed arrays, visibility, status, highlight or frame references change', () => {
+    const slices = [{ bottom_m: 0, top_m: 3, datum: 'siteGrade', pieces: [sq(0, 0, 10)] }];
+    const removed = [{ bottom_m: 0, top_m: 3, pieces: [[sq(0, 0, 2)]] }];
+    const a = mk(slices, removed);
+    const same = { ...a, top_m: 99 } as EnvelopeView; // a new wrapper object with the same arrays
+    expect(envelopeKey(same, frame2, null)).toBe(envelopeKey(a, frame2, null));
+    expect(envelopeKey(a, frame2, 'setback:R10')).not.toBe(envelopeKey(a, frame2, null));
+    expect(envelopeKey(mk([...slices], removed), frame2, null)).not.toBe(envelopeKey(a, frame2, null));
+    expect(envelopeKey(a, { ...frame2 }, null)).not.toBe(envelopeKey(a, frame2, null));
+    expect(envelopeKey(null, frame2, null)).toBe('none');
+  });
+
+  it('bands stacked with identical footprints draw as one taller band', () => {
+    const env = mk([
+      { bottom_m: 0, top_m: 3, datum: 'siteGrade', pieces: [sq(0, 0, 10)] },
+      { bottom_m: 3, top_m: 6, datum: 'siteGrade', pieces: [sq(0, 0, 10)] },
+      { bottom_m: 6, top_m: 9, datum: 'siteGrade', pieces: [sq(0, 0, 8)] },
+    ], null);
+    const env2 = envelopeToGeoJSON(env, frame2, null).features.filter((f) => f.properties.kind === 'envelope');
+    expect(env2.map((f) => [f.properties.base, f.properties.top])).toEqual([[0, 6], [6, 9]]);
   });
 });

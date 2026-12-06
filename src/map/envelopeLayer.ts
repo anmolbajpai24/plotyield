@@ -43,6 +43,21 @@ function pointInRing([x, y]: XY, r: Ring): boolean {
 
 const open = (r: Ring): Ring => (r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1] ? r.slice(0, -1) : r);
 
+/* ------------------------------------------------------------ cheap content keys (no serialising) */
+const ids = new WeakMap<object, number>();
+let nextId = 0;
+/** Stable small id per object identity: a changed reference means possibly changed content, an unchanged one never does. */
+export const idOf = (o: object | null | undefined): number => (o ? (ids.get(o) ?? (ids.set(o, ++nextId), nextId)) : 0);
+
+/** Key for the envelope source: equal keys draw identical features. Uses geometry's own arrays by identity. */
+export function envelopeKey(env: EnvelopeView | null, frame: LocalFrame | null, highlightedId: string | null): string {
+  if (!env || !frame) return 'none';
+  return [
+    idOf(frame), env.status, highlightedId ?? '', idOf(env.slices),
+    env.constraints.map((c) => `${c.id}:${c.visible ? 1 : 0}:${idOf(c.removed)}`).join(','),
+  ].join('|');
+}
+
 /** Rings (any grouping) -> polygons as [outer, ...holes], by orientation and containment. */
 export function groupRings(rings: Ring[]): Ring[][] {
   const rs = rings.map(open).filter((r) => r.length >= 3);
@@ -95,7 +110,14 @@ export function envelopeToGeoJSON(
       features.push({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: poly.map((r) => toLngLat(frame, r)) } });
     }
   };
+  // Stacked bands with identical footprints draw as one taller band (fewer features, same picture).
+  const merged: { bottom_m: number; top_m: number; pieces: unknown }[] = [];
   for (const s of env.slices ?? []) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.top_m === s.bottom_m && JSON.stringify(prev.pieces) === JSON.stringify(s.pieces)) prev.top_m = s.top_m;
+    else merged.push({ bottom_m: s.bottom_m, top_m: s.top_m, pieces: s.pieces });
+  }
+  for (const s of merged) {
     push(ringsOf(s.pieces), {
       kind: 'envelope', constraintId: null, ruleId: null, base: s.bottom_m, top: s.top_m, colour: STATUS_COLOUR[env.status], highlighted: false, conditional: false,
     });

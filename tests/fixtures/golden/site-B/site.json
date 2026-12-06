@@ -1,0 +1,241 @@
+{
+  "contractVersion": 4,
+  "buildingType": "condominium",
+  "frame": {
+    "crs": "EPSG:32647-local",
+    "origin": {
+      "lat": 13.7974108,
+      "lon": 100.5511683
+    },
+    "originUtm": [
+      667675.8513576915,
+      1525862.5398901294
+    ]
+  },
+  "plot": {
+    "outer": [
+      [
+        0,
+        0
+      ],
+      [
+        -2.9863994050538167,
+        -9.710823965724558
+      ],
+      [
+        -7.56445466959849,
+        -24.100680098403245
+      ],
+      [
+        -43.29889583075419,
+        -136.42575213639066
+      ],
+      [
+        -45.33203039155342,
+        -143.06585182156414
+      ],
+      [
+        -45.98866561066825,
+        -145.1942628840916
+      ],
+      [
+        -44.884335204493254,
+        -145.41946480306797
+      ],
+      [
+        -0.3648907069582492,
+        -139.39011166570708
+      ],
+      [
+        30.421965044923127,
+        -141.62523184227757
+      ],
+      [
+        30.886832284391858,
+        -81.34882909525186
+      ],
+      [
+        30.405469434102997,
+        -68.76178933423944
+      ],
+      [
+        28.961363935261033,
+        0.8066058168187737
+      ],
+      [
+        19.348413356463425,
+        5.933248706627637
+      ],
+      [
+        18.31227417883929,
+        2.2977611580863595
+      ],
+      [
+        17.23367262328975,
+        -1.459697964368388
+      ],
+      [
+        16.134018307202496,
+        -5.305800167378038
+      ]
+    ]
+  },
+  "plotTolerance": {
+    "kind": "absolute",
+    "value": 3,
+    "unit": "m",
+    "basis": "capture-method",
+    "note": "OSM road-facing edges lie 1.8–4.8 m from the BMA basemap kerb line (layer 4); BMA footpath 3.0 m"
+  },
+  "plotProvenance": {
+    "source": "osm",
+    "ref": "https://www.openstreetmap.org/way/1251549807 (v4)",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors",
+    "capturedAt": "2026-12-06T12:38:55+00:00",
+    "note": "OSM-traced outline, not a title-deed or cadastral parcel"
+  },
+  "zone": {
+    "code": "Y.10",
+    "wholePlotInZone": true,
+    "provenance": {
+      "source": "assumed",
+      "note": "TEST FIXTURE ASSUMPTION: subzone ย.๑๐-๑; the app checks containment live against the BMA layer"
+    }
+  },
+  "roads": [
+    {
+      "id": "B-phahonyothin",
+      "name": "ถนนพหลโยธิน (Phahonyothin Rd)",
+      "plotEdgeIndices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "width": {
+        "value": 28,
+        "unit": "m",
+        "tolerance": {
+          "kind": "absolute",
+          "value": 4,
+          "unit": "m",
+          "basis": "source-stated",
+          "note": "BMA ROAD_BMA layer 0 OBJECTID 741 ROW 24 m and OBJECTID 739 ROW 32 m overlap at this frontage"
+        },
+        "provenance": {
+          "source": "bma-gis",
+          "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 741 (or 739) ROAD_WIDTH",
+          "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1",
+          "note": "BMA segments 741 (24 m) and 739 (32 m) overlap here; encoded 28 ± 4 m so rules test 24, 28 and 32"
+        }
+      },
+      "widthDefinition": "right-of-way",
+      "carriagewayWidth": {
+        "value": 18,
+        "unit": "m",
+        "tolerance": {
+          "kind": "absolute",
+          "value": 1,
+          "unit": "m",
+          "basis": "rule-default",
+          "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
+        },
+        "provenance": {
+          "source": "bma-gis",
+          "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer layer 0 OBJECTID 741 (or 739) SURFACE_WIDTH",
+          "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+        }
+      },
+      "publicStatus": "public",
+      "continuity": {
+        "value": 24,
+        "unit": "m",
+        "tolerance": {
+          "kind": "absolute",
+          "value": 1,
+          "unit": "m",
+          "basis": "rule-default",
+          "note": "rules.json toleranceDefaults roads.*.width: BMA states no accuracy and records whole metres"
+        },
+        "provenance": {
+          "source": "bma-gis",
+          "ref": "https://cpudgiapp.bangkok.go.th/arcgis/rest/services/ROAD/ROAD_BMA/FeatureServer",
+          "licence": "© สำนักผังเมืองกรุงเทพมหานคร (BMA); licence not stated, see risk R-1"
+        },
+        "reachesRoadName": "ถนนกำแพงเพชร",
+        "evidence": "ถนนพหลโยธิน: narrowest BMA record in the area 24 m (records 739, 740, 741, 742); meets ถนนกำแพงเพชร (layer 0 OBJECTID 679, ROW 27 m). Bottleneck = min(24, 27) = 24 m. All roads on the route are in the BMA public road register. Junction method and bottleneck rule per gm-rules (MR33 cl.2 / MR50); see src/map/frontage.ts continuityFor."
+      },
+      "edgeProvenance": {
+        "source": "osm",
+        "licence": "ODbL 1.0, © OpenStreetMap contributors",
+        "note": "ABUTMENT UNCERTAIN: edges 2, 3 lie 5.2, 6.7 m beyond the BMA road reserve (> 4 m footpath/trace allowance); land between plot and road may belong to others. OSM edges 0–4, 15–19 m from BMA centreline"
+      }
+    }
+  ],
+  "datums": {
+    "siteGradeAboveMSL": {
+      "value": null,
+      "unit": "m",
+      "tolerance": {
+        "kind": "absolute",
+        "value": 0,
+        "unit": "m",
+        "basis": "rule-default",
+        "note": "unknown"
+      },
+      "provenance": {
+        "source": "assumed"
+      }
+    },
+    "roadCrownAboveSiteGrade": {
+      "B-phahonyothin": {
+        "value": 0,
+        "unit": "m",
+        "tolerance": {
+          "kind": "absolute",
+          "value": 0.5,
+          "unit": "m",
+          "basis": "rule-default",
+          "note": "assumed"
+        },
+        "provenance": {
+          "source": "assumed",
+          "note": "TEST FIXTURE ASSUMPTION: crown at site grade ±0.5 m, not surveyed"
+        }
+      }
+    }
+  },
+  "trafficFeatures": {
+    "state": "unknown",
+    "junctionCurveStarts": [],
+    "bridgeRampFeet": [],
+    "provenance": {
+      "source": "derived",
+      "note": "Not sourced for this candidate (showcase is site A)."
+    }
+  },
+  "overlays": {
+    "aviationHeightLimit": {
+      "state": "absent",
+      "provenance": {
+        "source": "assumed",
+        "note": "TEST FIXTURE ASSUMPTION: aviation height control not checked for the fixture"
+      }
+    },
+    "specialControlArea": {
+      "state": "absent",
+      "provenance": {
+        "source": "assumed",
+        "note": "TEST FIXTURE ASSUMPTION: special control areas not checked for the fixture"
+      }
+    },
+    "transitStationDistance": {
+      "state": "unknown",
+      "provenance": {
+        "source": "assumed",
+        "note": "TEST FIXTURE ASSUMPTION: not checked"
+      }
+    }
+  }
+}

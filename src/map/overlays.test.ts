@@ -31,6 +31,10 @@ describe('overlays', () => {
     expect(o.specialControlArea.state).toBe('present');
     expect(o.specialControlArea.value?.name).toMatch(/^BMA-7\.1 /);
     expect(o.specialControlArea.value?.maxHeight).toBeUndefined(); // not encoded as a height limit
+    expect(o.specialControlArea.value?.areas?.map((r) => r.id)).toEqual(['BMA-7.1']); // v3 stable ids
+    expect(o.specialControlArea.value?.areas?.[0]?.maxHeight).toBeUndefined();
+    expect(o.specialControlArea.value?.areas?.[0]?.restrictsUse).toBeUndefined();
+    expect(o.specialControlArea.value?.name).toBe(o.specialControlArea.value?.areas?.map((r) => `${r.id} ${r.name}`).join(' ; '));
     expect(o.specialControlArea.provenance.note).toContain('00156929.PDF');
     expect(o.transitStationDistance.state).toBe('present');
     expect(o.transitStationDistance.value?.value).toBeGreaterThan(50);

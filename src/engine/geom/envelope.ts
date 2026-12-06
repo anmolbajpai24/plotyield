@@ -199,6 +199,8 @@ function buildConstraints(input: EnvelopeInput): Constraint[] {
 /** Envelope of a set of placed constraints, evaluated band by band with caching. */
 class Evaluator {
   private zoneCache = new Map<string, Ring[]>();
+  private planeCache = new Map<string, Ring[]>();
+  private footCache = new Map<string, Ring[]>();
   constructor(private ring: readonly XY[]) {}
 
   /** Footprint at height z (siteGrade) under constraints cs. Throws only on geometry failure. */
@@ -218,10 +220,21 @@ class Evaluator {
     }
     const planes = cs.flatMap((c) => c.planes);
     if (!planes.length || !base.length) return base;
-    const pz = heightPlaneZone(this.ring, planes, z);
-    if (!pz.ok) throw new GeometryFailure(pz.error);
-    const out = intersectPieces(base, pz.pieces);
+    // The same (zone, planes, z) is asked for by topOf, bandsOf and every removal: memoise it.
+    const pk = planes.map((p) => `${p.edgeIndices.join('+')}:${p.roadWidthM}:${p.ratio}:${p.heightOffsetM ?? 0}`).sort().join(';');
+    const fk = `${key}|${pk}|${z}`;
+    const hit = this.footCache.get(fk);
+    if (hit) return hit;
+    const zk = `${pk}|${z}`;
+    let pz = this.planeCache.get(zk);
+    if (!pz) {
+      const r = heightPlaneZone(this.ring, planes, z);
+      if (!r.ok) throw new GeometryFailure(r.error);
+      this.planeCache.set(zk, (pz = r.pieces));
+    }
+    const out = intersectPieces(base, pz);
     if (!out.ok) throw new GeometryFailure(out.error);
+    this.footCache.set(fk, out.pieces);
     return out.pieces;
   }
 }

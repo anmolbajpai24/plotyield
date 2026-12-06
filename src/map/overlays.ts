@@ -87,12 +87,15 @@ export async function fetchOverlays(ring: LngLatPair[], signal?: AbortSignal): P
     source: 'bma-gis', ref: `${BMA_LAYERS.buildingControl} (spatialRel Intersects)`, licence: LICENCE, capturedAt, note,
   });
   const coverage = 'Layer holds BMA building-control bylaws only (147 areas, survey year B.E. 2564); ministerial-regulation zones (airport, military) are not in it.';
+  const areas = hits.map((a) => ({ id: `BMA-${String(a.BD_CODE)}`, name: `${String(a.BD_SHORTNAME ?? '').trim()}${a.BD_SITE ? ` (${String(a.BD_SITE)})` : ''}` }));
   const specialControlArea: Overlays['specialControlArea'] = hits.length
     ? {
         state: 'present',
         value: {
-          // Contract holds one name: stable id first ("BMA-<code>"), areas separated by " ; " (rules convention).
-          name: hits.map((a) => `BMA-${String(a.BD_CODE)} ${String(a.BD_SHORTNAME ?? '').trim()}${a.BD_SITE ? ` (${String(a.BD_SITE)})` : ''}`).join(' ; '),
+          // v3 `areas` (stable id "BMA-<code>", no maxHeight/restrictsUse: the clauses are not read). `name` keeps
+          // the same areas joined with " ; " for v2 consumers.
+          name: areas.map((x) => `${x.id} ${x.name}`).join(' ; '),
+          areas,
         },
         provenance: controlProv(
           `${hits.map((a) => `${String(a.BD_CODE)}: Royal Gazette ${String(a.BD_DETAIL ?? '?')}${a.BD_URL1 ? ` ${String(a.BD_URL1).trim()}` : ''}`).join(' | ')}. ` +

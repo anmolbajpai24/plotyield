@@ -6,13 +6,15 @@ import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { InputProvenance, RoadFrontage, Tolerance } from '../contracts/engine';
 import { fromUtm, type GeomError } from '../engine/geom';
 import { useFeasibility } from '../state/store';
-import { BMA_ZONING_ATTRIBUTION, checkZone, fetchRoadsNear, fetchY10Zones, type ZoneCheck } from './bmaClient';
+import { BMA_ZONING_ATTRIBUTION, fetchRoadsNear, fetchY10Zones, type ZoneCheck } from './bmaClient';
 import { CONTINUITY_SEARCH_M, detectFrontage } from './frontage';
-import { envelopeLegend, envelopeToGeoJSON } from './envelopeLayer';
+import { idOf, envelopeKey, envelopeLegend, envelopeToGeoJSON } from './envelopeLayer';
 import { basementSummary, designToGeoJSON, MASSING_COLOUR } from './designLayer';
 import { loadCandidates, type Candidate } from './candidates';
 import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
+import { boundsToGeoJSON } from './boundsLayer';
 import { chooseBearing, type ContextBuilding } from './camera';
+import { checkZoneAtBound } from './zoneBound';
 import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
 import './map.css';
@@ -25,6 +27,8 @@ const BMA_BUILDINGS_ATTR = 'Context buildings © สำนักผังเม�
 export const STOREY_HEIGHT_M = 3.0;
 export const STOREY_HEIGHT_TOL_M = 0.5;
 const BASEMAP_3D_LAYER = 'building-3d';
+/** Envelope source updates at most this often (a drag recalculates per frame; drawing 100+ extrusions that often is wasted). */
+const ENVELOPE_MIN_GAP_MS = 100;
 const OSM_BUILDINGS_ATTR = 'OpenStreetMap buildings © OpenStreetMap contributors (ODbL)';
 
 type Mode = 'idle' | 'draw' | 'edit';
@@ -76,6 +80,15 @@ export function MapView({ className }: MapViewProps) {
   const [frontage, setFrontage] = useState<'idle' | 'detecting' | 'ok' | 'none' | string>('idle');
   const [context, setContext] = useState<{ count: number; withStoreys: number; hiddenOnSite: number; onSite: string } | null>(null);
   const [overlayState, setOverlayState] = useState<{ status: 'none' | 'checking' } | { status: 'done'; o: Overlays } | { status: 'error'; message: string }>({ status: 'none' });
+  /** Last content key set per GeoJSON source: setData runs only when the content changed. */
+  const lastKey = useRef<Record<string, string>>({});
+  const lastEnvelopeAt = useRef(-Infinity);
+  const setIfChanged = (id: string, key: string, build: () => GeoJSON.FeatureCollection) => {
+    const src = mapRef.current?.getSource(id) as GeoJSONSource | undefined;
+    if (!src || lastKey.current[id] === key) return; // source not added yet: don't record a key it never received
+    src.setData(build());
+    lastKey.current[id] = key;
+  };
   const framing = useRef<{ id: string; userMoved: boolean } | null>(null);
   const [statusOpen, setStatusOpen] = useState(true);
   /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
@@ -156,7 +169,7 @@ export function MapView({ className }: MapViewProps) {
         setOverlayState({ status: 'error', message });
         useFeasibility.getState().setOverlays(UNKNOWN_OVERLAYS(`BMA overlay query failed: ${message}`));
       });
-    checkZone(conv.ring, ctl.signal)
+    checkZoneAtBound(conv.update.plot.outer, conv.update.frame, origin.tolerance, conv.ring, ctl.signal)
       .then((check) => {
         if (ctl.signal.aborted) return;
         setZoneState({ status: 'done', check });
@@ -279,6 +292,12 @@ export function MapView({ className }: MapViewProps) {
         id: 'envelope-removed-conditional-line', type: 'line', source: 'envelope', filter: ['all', ['==', ['get', 'kind'], 'removed'], ['get', 'conditional']],
         paint: { 'line-color': ['get', 'colour'], 'line-width': 2, 'line-dasharray': [2, 1.5] },
       });
+      // ±d tolerance bounds: thin dashed lines inside (contracted) and outside (expanded) the drawn plot.
+      map.addSource('plot-bounds', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'plot-bounds-line', type: 'line', source: 'plot-bounds',
+        paint: { 'line-color': ['get', 'colour'], 'line-width': 1.4, 'line-dasharray': [3, 2], 'line-opacity': 0.95 },
+      });
       map.addSource('road-edges', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'road-edges-line', type: 'line', source: 'road-edges', paint: { 'line-color': '#e67e22', 'line-width': 5, 'line-opacity': 0.9 } });
       map.addLayer({
@@ -378,7 +397,7 @@ export function MapView({ className }: MapViewProps) {
     if (!src) return;
     const { plot, frame, roads } = site;
     if (!plot || !frame) {
-      src.setData({ type: 'FeatureCollection', features: [] });
+      setIfChanged('road-edges', 'none', () => ({ type: 'FeatureCollection', features: [] }));
       return;
     }
     const [ox, oy] = frame.originUtm;
@@ -392,13 +411,30 @@ export function MapView({ className }: MapViewProps) {
           geometry: { type: 'LineString' as const, coordinates: [ll[i]!, ll[(i + 1) % ll.length]!] },
         })),
     );
-    src.setData({ type: 'FeatureCollection', features });
+    const key = JSON.stringify(features);
+    setIfChanged('road-edges', key, () => ({ type: 'FeatureCollection', features }));
   }, [site]);
 
+  // Envelope source: not while geometry for the current inputs is still computing (the previous bands stay),
+  // at most every ENVELOPE_MIN_GAP_MS, and only when the content key changed.
   useEffect(() => {
-    const src = mapRef.current?.getSource('envelope') as GeoJSONSource | undefined;
-    src?.setData(envelopeToGeoJSON(envelope, site.frame, highlightedId));
+    if (envelope?.pending) return;
+    const key = envelopeKey(envelope, site.frame, highlightedId);
+    const run = () => setIfChanged('envelope', key, () => envelopeToGeoJSON(envelope, site.frame, highlightedId));
+    const wait = Math.max(0, lastEnvelopeAt.current + ENVELOPE_MIN_GAP_MS - performance.now());
+    if (wait === 0) {
+      lastEnvelopeAt.current = performance.now();
+      run();
+      return;
+    }
+    const timer = window.setTimeout(() => { lastEnvelopeAt.current = performance.now(); run(); }, wait);
+    return () => window.clearTimeout(timer);
   }, [envelope, site.frame, highlightedId]);
+
+  const bounds = useMemo(() => boundsToGeoJSON(site.plot?.outer ?? null, site.frame, site.plotTolerance), [site.plot, site.frame, site.plotTolerance]);
+  useEffect(() => {
+    setIfChanged('plot-bounds', `${idOf(bounds)}`, () => bounds.fc);
+  }, [bounds]);
 
   useEffect(() => {
     const src = mapRef.current?.getSource('design') as GeoJSONSource | undefined;
@@ -589,6 +625,13 @@ export function MapView({ className }: MapViewProps) {
                   `${r.name ?? r.id} on edge ${r.plotEdgeIndices.map((i) => i + 1).join(', ')}: ROW ${r.width.value ?? '?'} ±${r.width.tolerance.value} m (${r.width.tolerance.basis})` +
                   ((r.edgeProvenance.note ?? '').startsWith('ABUTMENT UNCERTAIN:') ? ', abutment uncertain' : '') +
                   (r.continuity.value == null ? ', continuity not established' : `, continuity ${r.continuity.value} m via ${r.continuity.reachesRoadName ?? '?'}`)).join('; ')}
+          </div>
+        )}
+        {bounds.summary?.warning && <div className="gm-map__warn" data-testid="map-bounds-warning">{bounds.summary.warning}</div>}
+        {bounds.summary && (
+          <div data-testid="map-bounds">
+            {bounds.summary.legend}
+            {bounds.summary.details.map((d) => <div key={d}>{d}</div>)}
           </div>
         )}
         {overlayState.status !== 'none' && (

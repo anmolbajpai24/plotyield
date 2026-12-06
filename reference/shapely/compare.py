@@ -87,6 +87,7 @@ def reference_for_plot(feature: dict) -> dict:
         "geodesic_perimeter_m": geod_perim,
         "vertex_count": len(utm) - 1,
         "tolerance_bounds": bounds,
+        "round_bounds": round_bounds(utm[:-1]),
         "inset": {
             "distance_m": INSET_M,
             "join": "mitre",
@@ -98,6 +99,51 @@ def reference_for_plot(feature: dict) -> dict:
 
 
 QUAD_SEGS = 1024  # arcs: sagitta < 1e-5 m at 8 m radius
+
+# Plot tolerance bounds, contract v4 (src/engine/geom/bounds.ts): erosion / dilation by a disk,
+# i.e. buffer(-d) / buffer(+d) with ROUND joins. Per plot edge, the surviving length is the part
+# of the edge's offset segment that lies on the bound's boundary (straight parts of a round
+# buffer lie exactly on the offset lines; EPS only absorbs float noise, in local coordinates).
+ROUND_BOUNDS_M = [0.5, 2.0, 3.0, 5.0]
+SURVIVE_EPS_M = 1e-9
+# The engine's bounds are conservative by 1 cm (offset d + 1 cm, arcs within 1 cm): reference both
+# the exact-d buffer and the d + 1 cm buffer; the engine's area must lie between them.
+BOUND_ACCURACY_M = 0.01
+
+
+def round_bounds(utm_open: list) -> list:
+    o = utm_open[0]
+    P = [(x - o[0], y - o[1]) for x, y in utm_open]
+    poly = Polygon(P)
+    ccw = poly.exterior.is_ccw
+    n = len(P)
+    def survival(g, dist, sign):
+        boundary = g.boundary.buffer(SURVIVE_EPS_M, quad_segs=4) if not g.is_empty else None
+        lengths = []
+        for i in range(n):
+            (ax, ay), (bx, by) = P[i], P[(i + 1) % n]
+            L = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
+            ux, uy = (bx - ax) / L, (by - ay) / L
+            nx, ny = (uy, -ux) if ccw else (-uy, ux)  # outward normal
+            seg = LineString([(ax + nx * sign * dist, ay + ny * sign * dist), (bx + nx * sign * dist, by + ny * sign * dist)])
+            lengths.append(seg.intersection(boundary).length if boundary is not None else 0.0)
+        return lengths
+
+    out = []
+    for d in ROUND_BOUNDS_M:
+        for sign in (1, -1):
+            g = poly.buffer(sign * d, quad_segs=QUAD_SEGS)
+            gm = poly.buffer(sign * (d + BOUND_ACCURACY_M), quad_segs=QUAD_SEGS)
+            parts, parts_m = pieces(g), pieces(gm)
+            out.append({
+                "tolerance_m": d, "bound": sign, "join": "round", "quad_segs": QUAD_SEGS,
+                "parts": len(parts), "holes": sum(len(p.interiors) for p in parts),
+                "area_m2": g.area, "edge_survival_m": survival(g, d, sign),
+                "margin_m": BOUND_ACCURACY_M,
+                "parts_margin": len(parts_m), "holes_margin": sum(len(p.interiors) for p in parts_m),
+                "area_margin_m2": gm.area, "edge_survival_margin_m": survival(gm, d + BOUND_ACCURACY_M, sign),
+            })
+    return out
 
 
 def pieces(g) -> list:

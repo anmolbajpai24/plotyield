@@ -64,6 +64,11 @@ export function EnvelopePanel() {
         <p className="empty">No envelope constraints apply yet.</p>
       ) : (
         <>
+          {envelope.pending && (
+            <p className="stale-banner" role="status" data-testid="envelope-pending">
+              Updating the envelope for your edit… The figures below are from the previous plot.
+            </p>
+          )}
           {envelope.envelopeVolume_m3 !== null && envelope.prismVolume_m3 !== null && envelope.top_m !== null && (
             <p className="env__total" data-testid="env-total">
               Allowed space shown: <strong>{formatNumber(envelope.envelopeVolume_m3, 'count')} m³</strong> of{' '}

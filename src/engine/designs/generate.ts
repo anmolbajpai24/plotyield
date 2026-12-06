@@ -9,7 +9,7 @@
  * Height is chosen, not assumed: each concept is built as tall as the envelope AND its own
  * physically validated parking allow. The search never counts a stall the validator rejected.
  */
-import type { DesignInput, RulesFile, SiteInput } from "../../contracts/engine";
+import type { DesignInput, InterpretationSelection, RulesFile, SiteInput } from "../../contracts/engine";
 import { differencePieces, fitRect, frameFor, intersection, isInside, outsetUniform, union, type Ring, type XY } from "../geom";
 import { generatePodiumTower } from "./podium";
 import { MARGIN_LOW_M, allowedAt, assemble, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
@@ -21,17 +21,10 @@ const F2F = 3.0;
 /** Midpoint of the widest public road's frontage (the street the building should face). */
 function frontPoint(ctx: SiteContext): XY {
   const rd = [...ctx.site.roads].filter((r) => r.publicStatus === "public" && r.plotEdgeIndices.length).sort((a, b) => (b.width.value ?? 0) - (a.width.value ?? 0))[0]!;
-  const e = rd.plotEdgeIndices[0]!;
-  const a = ctx.contracted[e]!, b = ctx.contracted[(e + 1) % ctx.contracted.length]!;
+  const seg = rd.plotEdgeIndices.map((i) => ctx.contractedEdge(i)).find((x) => x !== null);
+  if (!seg) return ctx.contracted[0]!;
+  const [a, b] = seg;
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-}
-
-/** Required stalls under the strictest reading, from the plan alone (the evaluator is the authority). */
-function passesParking(b: Built): boolean {
-  const mix = b.design.units.mix ?? [];
-  const n60 = mix.filter((m) => m.area_m2 >= 60).reduce((s, m) => s + m.count, 0);
-  const byUnits = n60 > 0 ? b.unitsCount : 0;
-  return b.stalls >= Math.max(byUnits, b.requiredByArea);
 }
 
 const MIX_A: Unit[] = [{ area_m2: 48, share: 0.2 }, { area_m2: 68, share: 0.45 }, { area_m2: 95, share: 0.25 }, { area_m2: 140, share: 0.1 }];
@@ -42,10 +35,11 @@ function frontBand(ctx: SiteContext, depth: number): Ring | null {
   const rd = [...ctx.site.roads].filter((r) => r.publicStatus === "public" && r.plotEdgeIndices.length).sort((a, b) => (b.width.value ?? 0) - (a.width.value ?? 0))[0];
   if (!rd) return null;
   const n = ctx.contracted.length;
-  const len = (i: number) => Math.hypot(ctx.contracted[(i + 1) % n]![0] - ctx.contracted[i]![0], ctx.contracted[(i + 1) % n]![1] - ctx.contracted[i]![1]);
-  const e = [...rd.plotEdgeIndices].sort((x, y) => len(y) - len(x))[0]!;
-  const a = ctx.contracted[e]!, b = ctx.contracted[(e + 1) % n]!;
-  const l = len(e);
+  const lenOf = ([p, q]: [XY, XY]) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const segs = rd.plotEdgeIndices.map((i) => ctx.contractedEdge(i)).filter((x): x is [XY, XY] => x !== null).sort((x, y) => lenOf(y) - lenOf(x));
+  if (!segs.length) return null;
+  const [a, b] = segs[0]!;
+  const l = lenOf(segs[0]!);
   const u: XY = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   const area2 = ctx.contracted.reduce((s2, p, i) => { const q = ctx.contracted[(i + 1) % n]!; return s2 + p[0] * q[1] - q[0] * p[1]; }, 0);
   // Inward normal: left of the edge direction for a counter-clockwise ring, right for clockwise.
@@ -90,7 +84,8 @@ function rearWing(front: Ring, region: Ring[], frontPt: XY): { ring: Ring; w: nu
   for (const w of [18, 16, 14, 12]) for (let l = 44; l >= 12; l -= 4)
     for (let x0 = -hx - w + 2; x0 <= hx - 2; x0 += 2) {
       if (best && best.w * best.l >= w * l) continue;
-      const ring: Ring = [at(x0, hy), at(x0 + w, hy), at(x0 + w, hy + l), at(x0, hy + l)];
+      // The wing overlaps the bar by 0.3 m so the two always merge into one building (no hairline gap).
+      const ring: Ring = [at(x0, hy - 0.3), at(x0 + w, hy - 0.3), at(x0 + w, hy + l), at(x0, hy + l)];
       if (isInside([ring], region)) best = { ring, w, l };
     }
   return best;
@@ -102,13 +97,16 @@ export function planA(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   const top1 = storeys * F2F, top2 = n2 * F2F;
   const band = frontBand(ctx, 12 + 8 + 20);
   const reg1 = allowedAt(ctx, acc, top1 + 4, MARGIN_LOW_M);
-  const banded = band ? intersection(reg1, [band], frameFor(ctx.contracted)) : reg1;
+  const banded = band ? intersection(reg1, [band], frameFor(ctx.contracted)) : [];
   // Keep the front bar (and so its rear wing) well clear of the ramp corridor.
-  const clear = differencePieces(banded, outsetUniform(acc.corridor, 8));
-  const region1 = clear.ok ? clear.pieces : banded;
+  const clearOf = (r: Ring[]) => { const c = differencePieces(r, outsetUniform(acc.corridor, 8)); return c.ok ? c.pieces : r; };
   let b1 = null;
-  for (const [d, minL] of [[18, 26], [16, 24], [14, 22]] as const) {
-    b1 = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: 44, near: farFrontEnd(ctx, acc), stepM: 1, anglesDeg: roadAngleDeg(ctx).slice(0, 1) });
+  for (const [region1, near, angles] of [[clearOf(banded), farFrontEnd(ctx, acc), roadAngleDeg(ctx).slice(0, 1)], [clearOf(reg1), acc.rampTop, undefined]] as const) {
+    if (!region1.length) continue;
+    for (const [d, minL] of [[18, 26], [16, 24], [14, 22]] as const) {
+      b1 = fitRect(region1, { depth_m: d, minLength_m: minL, maxLength_m: 44, near, stepM: 1, ...(angles ? { anglesDeg: [...angles] } : {}) });
+      if (b1) break;
+    }
     if (b1) break;
   }
   if (!b1) return null;
@@ -128,10 +126,15 @@ export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   const roofDeck = storeys * F2F;
   const band = frontBand(ctx, 12 + 8 + 17);
   const full = allowedAt(ctx, acc, roofDeck + 4, MARGIN_LOW_M);
-  const region = band ? intersection(full, [band], frameFor(ctx.contracted)) : full;
+  // Prefer the main road's frontage; when the entrance is too far from it, build beside the ramp.
+  const banded = band ? intersection(full, [band], frameFor(ctx.contracted)) : [];
   let rect = null;
-  for (const depth of [17, 15, 13]) {
-    rect = fitRect(region, { depth_m: depth, minLength_m: 28, maxLength_m: 95, near: frontPoint(ctx), stepM: 1 });
+  for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc.rampTop]] as const) {
+    if (!region.length) continue;
+    for (const depth of [17, 15, 13]) {
+      rect = fitRect(region, { depth_m: depth, minLength_m: 28, maxLength_m: 95, near, stepM: 1 });
+      if (rect) break;
+    }
     if (rect) break;
   }
   if (!rect) return null;
@@ -145,19 +148,32 @@ export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   };
 }
 
-/** The passing configuration with the most floor area (a tie goes to the taller). */
+/**
+ * The passing configuration with the most floor area. Floor area grows with the storey count while
+ * the stalls stay fixed, so the search walks UP from `from` and stops at the first height that fails
+ * after one has passed (or whose plan no longer fits). Two basement levels are tried first: if they
+ * pass they hold more floor area than one level at the same height.
+ */
 function tallest(
   ctx: SiteContext, acc: Access, plan: (n: number, lv: 1 | 2) => ConceptPlan | null, from: number, to: number,
 ): { built: Built; storeys: number } | null {
   let best: { built: Built; storeys: number } | null = null;
-  for (let n = from; n >= to; n--) {
+  for (let n = to; n <= from; n++) {
+    if (ctx.expired()) break;
+    let any = false, fits = false;
     for (const lv of [2, 1] as const) {
       const p = plan(n, lv);
       if (!p) continue;
+      fits = true;
       let built: Built;
       try { built = assemble(ctx, acc, p); } catch { continue; }
-      if (!built.needsFire && passesParking(built) && (!best || built.gfa > best.built.gfa)) best = { built, storeys: n };
+      if (!built.needsFire && built.stalls >= built.required) {
+        if (!best || built.gfa > best.built.gfa) best = { built, storeys: n };
+        any = true;
+        break;
+      }
     }
+    if (best && (!any || !fits)) break;
   }
   return best;
 }
@@ -165,24 +181,67 @@ function tallest(
 export interface Concepts {
   designs: DesignInput[];
   notes: string[];
+  /** True when the time budget ended a search early: a longer search might find larger designs. */
+  stoppedEarly: boolean;
   complete: boolean;
   unplaced: string[];
 }
 
-export function generateConcepts(site: SiteInput, rf: RulesFile): Concepts {
-  const ctx = siteContext(site, rf);
-  const acc = planAccess(ctx);
-  const notes: string[] = [`Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`];
+/** Most plot corners design generation accepts (envelope sectioning is quadratic in the corner count). */
+export const MAX_DESIGN_VERTICES = 2500;
+
+/** Default time budget for one generateConcepts call (ms). Plots with thousands of corners make single steps slow. */
+export const DEFAULT_BUDGET_MS = 2000;
+
+/**
+ * `selection`: the interpretation options the designs must satisfy (absent: all, the strictest).
+ * `budget_ms`: searches stop once it is used up and the result says so (`stoppedEarly`); a design
+ * found before that is still valid, only a larger one might have been found with more time.
+ */
+export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection, budget_ms: number = DEFAULT_BUDGET_MS): Concepts {
+  // A single envelope section on a plot with thousands of corners can take longer than the whole
+  // budget and cannot be interrupted, so such plots get no generated designs (stated, never silent).
+  if (site.plot.outer.length > MAX_DESIGN_VERTICES)
+    return { designs: [], notes: [`No designs generated: the plot has ${site.plot.outer.length} corners (limit ${MAX_DESIGN_VERTICES} for design generation). The rules still evaluate any design you supply.`], stoppedEarly: false, complete: false, unplaced: [] };
+  let ctx: SiteContext;
+  const t0 = performance.now();
+  const total = t0 + budget_ms;
+  try {
+    ctx = siteContext(site, rf, selection);
+  } catch (e) {
+    // e.g. the plot collapses at a tolerance bound: designs cannot be sized for a bound that is Unknown.
+    return { designs: [], notes: [`No designs generated: ${(e as Error).message}`], stoppedEarly: false, complete: false, unplaced: [] };
+  }
+  // Each concept gets a share of what is left, so one slow concept cannot starve the others.
+  const stage = (share: number) => { const dl = Math.min(total, performance.now() + share * Math.max(0, total - performance.now())); ctx.expired = () => performance.now() >= dl; };
+  const notes: string[] = [];
   const designs: DesignInput[] = [];
+  let stopped = false;
+  const check = (name: string) => { if (ctx.expired()) { stopped = true; notes.push(`Concept ${name}: search stopped early at the time budget (${budget_ms} ms); a longer search might find a larger design.`); } };
   // C (podium tower) leads: it is the high-rise showcase. B follows, then A (the small fallback).
+  // Each concept is independent: a failure in one is a note, never a thrown error.
+  stage(0.45);
   let C: ReturnType<typeof generatePodiumTower> = null;
   try { C = generatePodiumTower(site, rf, ctx); } catch (e) { notes.push(`Concept C failed: ${(e as Error).message}`); }
-  if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the strictest reading.");
-  const B = tallest(ctx, acc, (n, lv) => planB(ctx, acc, n, lv), 30, 3);
-  if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
-  const A = tallest(ctx, acc, (n, lv) => planA(ctx, acc, n, lv), 30, 2);
-  if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
-  return { designs, notes, complete: ctx.complete, unplaced: ctx.unplaced };
+  if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the selected readings.");
+  check("C");
+  let acc: Access | null = null;
+  try {
+    acc = planAccess(ctx);
+    notes.push(Number.isFinite(acc.clearance_m)
+      ? `Entrance on ${acc.roadId}; clearance to the nearest junction/bridge-ramp point ${acc.clearance_m.toFixed(1)} m beyond the minimum, after tolerance.`
+      : `Entrance on ${acc.roadId}; no junction or bridge-ramp point on record.`);
+  } catch (e) { notes.push(`Concepts B and A not generated: ${(e as Error).message}`); }
+  if (acc) {
+    const a = acc;
+    stage(0.6);
+    const B = tallest(ctx, a, (n, lv) => planB(ctx, a, n, lv), 30, 3);
+    if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
+    check("B");
+    stage(1);
+    const A = tallest(ctx, a, (n, lv) => planA(ctx, a, n, lv), 30, 2);
+    if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
+    check("A");
+  }
+  return { designs, notes, stoppedEarly: stopped, complete: ctx.complete, unplaced: ctx.unplaced };
 }
-
-export { frameFor, union };

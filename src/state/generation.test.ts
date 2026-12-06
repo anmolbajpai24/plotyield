@@ -21,8 +21,8 @@ function loadSite() {
 function fakeRunner() {
   const runs: { site: SiteInput; finish: (r: GenerationResult) => void; cancelled: boolean }[] = [];
   const runner: GenerationRunner = {
-    run(si, done) {
-      const r = { site: si, finish: done, cancelled: false };
+    run(req, done) {
+      const r = { site: req.site, finish: done, cancelled: false };
       runs.push(r);
       return () => { r.cancelled = true; };
     },
@@ -121,6 +121,20 @@ describe('generation controller', () => {
     expect(runs).toHaveLength(0);
     c.runNow();
     expect(runs).toHaveLength(1);
+    c.dispose();
+  });
+
+  it('records that the search stopped early, and clears it on the next complete run', () => {
+    const { runner, runs } = fakeRunner();
+    const c = createGenerationController(runner, 400);
+    loadSite();
+    vi.advanceTimersByTime(400);
+    runs[0]!.finish({ ...(ok([design]) as Extract<GenerationResult, { ok: true }>), stoppedEarly: true });
+    expect(s().generation.stoppedEarly).toBe(true);
+    s().setRoads(site.roads);
+    vi.advanceTimersByTime(400);
+    runs[1]!.finish(ok([design]));
+    expect(s().generation.stoppedEarly).toBe(false);
     c.dispose();
   });
 });

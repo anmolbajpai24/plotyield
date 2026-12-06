@@ -19,6 +19,7 @@ import type {
   DesignInput,
   FloorPlate,
   InputCase,
+  InterpretationSelection,
   ParkingLayout,
   ParkingObstacle,
   ParkingRamp,
@@ -29,7 +30,8 @@ import type {
   SiteInput,
 } from "../../contracts/engine";
 import { buildEnvelope } from "../rules/envelope";
-import { crownAt, plotAt, roadWidthAt } from "../rules/model";
+import { parkingDemand } from "./demand";
+import { crownAt, needsSinglePiece, plotAt, roadSegs, roadWidthAt, type PlotBoundOk } from "../rules/model";
 import {
   differencePieces,
   difference,
@@ -91,8 +93,14 @@ const centroidOf = (rs: readonly Ring[]): XY => {
 export interface SiteContext {
   site: SiteInput;
   rf: RulesFile;
+  /** Time budget: loops stop once this returns true (see generateConcepts). Default: never. */
+  expired: () => boolean;
+  /** Interpretation selection the designs are sized for (absent: every option applies, the strictest). */
+  selection?: InterpretationSelection;
   contracted: Ring;
   expanded: Ring;
+  /** The longest part of drawn plot edge i at the contracted bound (same direction), or null when the edge is gone there. */
+  contractedEdge: (i: number) => [XY, XY] | null;
   /** Buildable footprint region at height z: setbacks from the contracted plot, planes from the expanded one. */
   section: (z: number) => Ring[];
   complete: boolean;
@@ -100,24 +108,34 @@ export interface SiteContext {
   limits: ParkingLimits;
 }
 
-export function siteContext(site: SiteInput, rf: RulesFile): SiteContext {
-  const ringAt = (ic: InputCase): Ring => {
+export function siteContext(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): SiteContext {
+  const boundAt = (ic: InputCase): PlotBoundOk => {
     const p = plotAt(site, ic);
     if (!p.ok) throw new Error(`Plot ${ic.id}: ${p.reason}`);
-    return p.ring.map(([x, y]) => [x, y] as XY);
+    const split = needsSinglePiece(p);
+    if (split) throw new Error(`Plot ${ic.id}: ${split}`);
+    return p;
   };
-  const contracted = ringAt(MINUS), expanded = ringAt(PLUS);
+  const pbLo = boundAt(MINUS), pbHi = boundAt(PLUS);
+  const contracted = pbLo.ring.map(([x, y]) => [x, y] as XY), expanded = pbHi.ring.map(([x, y]) => [x, y] as XY);
+  const contractedEdge = (i: number): [XY, XY] | null => {
+    const segs = roadSegs(pbLo, [i]);
+    if (!segs.length) return null;
+    const best = segs.reduce((a, b) => (Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) > Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]) ? b : a));
+    return [[best[0][0], best[0][1]], [best[1][0], best[1][1]]];
+  };
   const spec = buildEnvelope(site, {}, rf);
-  const mk = (ic: InputCase, ring: Ring) =>
+  const mk = (ic: InputCase, ring: Ring, pb: PlotBoundOk) =>
     envelopeSectioner({
       ring,
       spec,
       inputCase: ic.id,
-      roads: site.roads.map((r) => ({ id: r.id, edgeIndices: r.plotEdgeIndices, width_m: roadWidthAt(r, NOM, {}), crownAboveSiteGrade_m: crownAt(site, r.id, NOM, rf) })),
+      // Edge indices into the bound's ring, traced from the road's drawn edges (a gone edge contributes none).
+      roads: site.roads.map((r) => ({ id: r.id, edgeIndices: r.plotEdgeIndices.flatMap((i) => (pb.edgeParts[i] ?? []).map((x) => x.edge)), width_m: roadWidthAt(r, NOM, {}), crownAboveSiteGrade_m: crownAt(site, r.id, NOM, rf) })),
       siteGradeAboveMSL_m: site.datums.siteGradeAboveMSL.value,
       planeDatum: "stricter",
     });
-  const lo = mk(MINUS, contracted), hi = mk(PLUS, expanded);
+  const lo = mk(MINUS, contracted, pbLo), hi = mk(PLUS, expanded, pbHi);
   const memo = new Map<number, Ring[]>();
   const section = (z: number): Ring[] => {
     const k = Math.round(z * 1000);
@@ -139,7 +157,7 @@ export function siteContext(site: SiteInput, rf: RulesFile): SiteContext {
     maxRampSlope: num(R22, "maxRampSlope"), maxRunRise: num(R22, "maxRunRise"), landingLength: num(R22, "landingLength"),
     curvedMinRadius: num(R22, "curvedMinRadius"), curvedMaxSlope: num(R22, "curvedMaxSlope"), minClearHeight: num(R22, "minClearHeight"),
   };
-  return { site, rf, contracted, expanded, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
+  return { site, rf, expired: () => false, ...(selection ? { selection } : {}), contracted, expanded, contractedEdge, section, complete: lo.complete && hi.complete, unplaced: [...lo.unplaced, ...hi.unplaced].map((u) => `${u.key}: ${u.reason}`), limits };
 }
 
 /* ------------------------------------------------------------------ entrance and ramps */
@@ -181,7 +199,8 @@ export function planAccess(ctx: SiteContext): Access {
   const road = cand[0];
   if (!road) throw new Error("No public road frontage wide enough for a vehicle entrance");
   const edgeLen = (i: number) => { const a = nomRing[i]!, b = nomRing[(i + 1) % nomRing.length]!; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
-  const ei = [...road.plotEdgeIndices].sort((a, b) => edgeLen(b) - edgeLen(a))[0]!;
+  const ei = [...road.plotEdgeIndices].filter((i) => ctx.contractedEdge(i)).sort((a, b) => edgeLen(b) - edgeLen(a))[0];
+  if (ei === undefined) throw new Error(`Road ${road.id}: its frontage edges have no counterpart at the contracted bound`);
   const A = nomRing[ei]!, B = nomRing[(ei + 1) % nomRing.length]!;
   const tf = site.trafficFeatures;
   const pts = tf && tf.state === "present"
@@ -204,7 +223,7 @@ export function planAccess(ctx: SiteContext): Access {
   const inside = (p: XY) => { let r = false; for (let i = 0, j = nomRing.length - 1; i < nomRing.length; j = i++) { const a = nomRing[i]!, b = nomRing[j]!; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
   const n0: XY = [-u[1], u[0]];
   const inward: XY = inside([mid[0] + n0[0] * 0.01, mid[1] + n0[1] * 0.01]) ? n0 : [-n0[0], -n0[1]];
-  const ca = ctx.contracted[ei]!, cb = ctx.contracted[(ei + 1) % ctx.contracted.length]!;
+  const [ca, cb] = ctx.contractedEdge(ei)!;
   const cu = norm([cb[0] - ca[0], cb[1] - ca[1]]);
   const t = (entrance[0] - ca[0]) * cu[0] + (entrance[1] - ca[1]) * cu[1];
   const onC: XY = [ca[0] + cu[0] * t, ca[1] + cu[1] * t];
@@ -244,20 +263,33 @@ export interface ConceptPlan {
 export interface Built {
   design: DesignInput;
   stalls: number;
-  requiredByArea: number;
   unitsCount: number;
   gfa: number;
   height_m: number;
+  /** Stalls required under the selection the context was built for. */
+  required: number;
   /** Floor area over all storeys and basements, as R12 measures it. */
   bcaAll_m2: number;
   needsFire: boolean;
   notes: string[];
 }
 
+/** How far from the ramp top the building may reach, m. */
+export const REACH_M = 90;
+/** A regular 16-gon of radius r round p (a disc for clipping). */
+function reachAround(p: XY, r: number): Ring {
+  return Array.from({ length: 16 }, (_, i) => { const a = (-2 * Math.PI * i) / 16; return [p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)] as XY; });
+}
+
 /** Region the building may occupy at height z: inside the setback line by MARGIN_M, minus the ramp corridor. */
 export function allowedAt(ctx: SiteContext, acc: Access, z: number, margin_m: number = MARGIN_M): Ring[] {
   const s = ctx.section(z);
-  const inset = s.flatMap((r) => insetUniform(r, margin_m));
+  let inset = s.flatMap((r) => insetUniform(r, margin_m));
+  if (!inset.length) return [];
+  // Keep the building within reach of the ramp. On a large plot the body (plates + ramp corridor)
+  // must stay one compact piece; it is never bridged across open land.
+  const reach = reachAround(acc.rampTop, REACH_M);
+  inset = intersection(inset, [reach], frameFor(ctx.contracted));
   if (!inset.length) return [];
   const d = differencePieces(inset, [acc.corridor]);
   return d.ok ? d.pieces : [];
@@ -266,6 +298,7 @@ export function allowedAt(ctx: SiteContext, acc: Access, z: number, margin_m: nu
 const stamp = "2026-12-06T00:00:00.000Z";
 type Pack = ReturnType<typeof packParking>;
 const PACK_CACHE = new Map<string, { pack1: Pack; pack2: Pack | null }>();
+const OUTLINE_CACHE = new Map<string, Ring | null>();
 
 export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Built {
   const { rf, limits } = ctx;
@@ -301,8 +334,23 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   // Without a fire road the basement may spread toward the setback line (BASEMENT_EDGE_M short of it).
   let outline = bodyRing;
   if (top < num(R12, "highRise_m")) {
-    const wide = outerRings(connectedBody(ctx, [...ground, acc.corridor, ...ctx.section(0).flatMap((r) => insetUniform(r, BASEMENT_EDGE_M))]));
-    if (wide.length === 1 && bcaAll + netArea([tidy(wide[0]!)]) * plan.basementLevels < num(R12, "extraLarge_m2")) outline = tidy(wide[0]!);
+    // Spread the basement toward the setback line, but only as far as extra-large (10,000 m²) allows:
+    // try a few extensions round the building and its corridor, widest first.
+    const base = [...ground, acc.corridor];
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    for (const ext of [Infinity, 40, 25, 14, 7]) {
+      const key = JSON.stringify([base.map((q) => q.map((p) => [r1(p[0]), r1(p[1])])), ext]);
+      let w = OUTLINE_CACHE.get(key);
+      if (w === undefined) {
+        const roomy = ctx.section(0).flatMap((r) => insetUniform(r, BASEMENT_EDGE_M));
+        const nearBody = Number.isFinite(ext) ? outsetUniform(outerRings(union(base, f))[0] ?? base[0]!, ext) : null;
+        const wide = outerRings(connectedBody(ctx, [...base, ...(nearBody ? intersection(roomy, nearBody, f) : roomy)]));
+        w = wide.length === 1 ? tidy(wide[0]!) : null;
+        if (OUTLINE_CACHE.size >= 200) OUTLINE_CACHE.clear();
+        OUTLINE_CACHE.set(key, w);
+      }
+      if (w && bcaAll + netArea([w]) * plan.basementLevels < num(R12, "extraLarge_m2")) { outline = w; break; }
+    }
   }
   const needsFire = top >= num(R12, "highRise_m") || bcaAll + netArea([outline]) * plan.basementLevels >= num(R12, "extraLarge_m2");
   const ringOut = needsFire ? outsetUniform(bodyRing, num(rf.rules.find((r) => r.id === "R14"), "roadWidth")) : [];
@@ -325,6 +373,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   const cached = PACK_CACHE.get(packKey);
   const pack1 = cached?.pack1 ?? packParking({ level: levels[0]!, limits, access: { point: acc.ramp1.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp1, obstacles: two ? [{ ...rampObs("RP2-plan", acc.ramp2.ring), levelRef: "B1" }] : [], validatedAt: stamp });
   const pack2 = !two ? null : (cached?.pack2 ?? packParking({ level: levels[1]!, limits, access: { point: acc.ramp2.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp2!, validatedAt: stamp }));
+  if (PACK_CACHE.size >= 120) PACK_CACHE.clear(); // bounded: a long-lived worker sees many edits
   PACK_CACHE.set(packKey, { pack1, pack2 });
   const pk2 = pack2 ?? { layout: { stalls: [], aisles: [], obstacles: [] }, stalls: 0, notes: [] };
   const keep = (o: ParkingObstacle) => !o.id.startsWith("RP");
@@ -383,7 +432,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   };
   const basementArea = basements.reduce((s, b) => s + netArea([b.polygon.outer as Ring]), 0);
   return {
-    design, stalls: pack1.stalls + pk2.stalls, requiredByArea: Math.ceil((gfa + basementArea) / num(rf.rules.find((r) => r.id === "R20"), "largeBuildingAreaPerSpace")),
+    design, stalls: pack1.stalls + pk2.stalls, required: parkingDemand(design, rf, ctx.selection),
     unitsCount: count, gfa, height_m: top, notes, bcaAll_m2: gfa + basementArea, needsFire,
   };
 }

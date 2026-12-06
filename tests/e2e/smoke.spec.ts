@@ -240,3 +240,33 @@ test('candidate A: concepts C and B are generated with zero Fail', async ({ page
     expect(d!.fail, `${id} has no Fail`).toBe(0);
   }
 });
+
+// The showcase must not depend on how fast the machine is: under a 4x CPU slowdown, candidate A still gets
+// concept C with its 261 validated stalls, and the generator's time budget does not end the search early.
+// (CDP throttles the page's main thread; the generation worker is a separate target and is not slowed here,
+// so this guards the budget wiring, and a slow worker is covered by the 6 s budget itself.)
+test('candidate A under 4x CPU still yields concept C with 261 validated stalls, search not stopped early', async ({ page, context }) => {
+  test.setTimeout(420_000);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.goto('/');
+  await expect(async () => {
+    await page.getByTestId('map-candidate-A-skv53').click({ timeout: 5_000 });
+    await expect(page.getByTestId('map-plot-source')).toBeAttached({ timeout: 3_000 });
+  }).toPass({ timeout: 180_000 }); // 4x CPU plus a busy machine: the map can take minutes to offer the candidates
+  await page.waitForFunction(
+    () => {
+      const g = document.querySelector('[data-testid=generation]');
+      return Number(g?.getAttribute('data-runs')) >= 1 && g?.getAttribute('data-status') === 'idle';
+    },
+    null,
+    { timeout: 200_000 },
+  );
+  const out = await page.evaluate(() => {
+    const st = (window as unknown as { __feasibility: { getState: () => { generation: { stoppedEarly: boolean }; result: { designs: { id: string; metrics: { id: string; value: string }[] }[] } } } }).__feasibility.getState();
+    const c = st.result.designs.find((d) => d.id === 'concept-C');
+    return { stoppedEarly: st.generation.stoppedEarly, stalls: c?.metrics.find((m) => m.id === 'stalls')?.value ?? null };
+  });
+  expect(out.stoppedEarly).toBe(false);
+  expect(out.stalls).toBe('261');
+});

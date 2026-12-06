@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type { BuildingType, DatumSet, DesignInput, SiteInput, InputProvenance, InterpretationSelection, LocalFrame, Measured, Polygon, RoadFrontage, Tolerance } from '../contracts/engine';
-import { evaluate } from './engineAdapter';
+import { evaluate, type EvaluateOptions } from './engineAdapter';
+import { mergeGeometry } from './envelopeGeometry';
+import type { DesignView } from './designsView';
 import { EMPTY_SITE, RULES_DEFAULT_SELECTION, type SiteDraft, type ZoneEvidence } from './site';
 import type { EvaluationView } from './viewModel';
 import type { EnvelopeLayers } from './envelopeView';
@@ -9,6 +11,8 @@ export interface GenerationState {
   /** idle: designs match the site. updating: the site changed, designs are being regenerated. error: the last run failed. */
   status: 'idle' | 'updating' | 'error';
   notes: string[];
+  /** The generator's time budget ended a search early: a longer search might find a larger design. */
+  stoppedEarly: boolean;
   /** Number of generator results applied so far. */
   runs: number;
 }
@@ -43,6 +47,12 @@ export interface FeasibilityState {
   generation: GenerationState;
   /** Regenerate designs automatically after site, road, building-type or interpretation edits. */
   autoGenerate: boolean;
+  /**
+   * true once the browser has installed its workers: design evaluation and envelope geometry then run
+   * off the main thread, and the store shows the previous results, marked pending, until they answer.
+   * false (unit tests, no workers): everything is computed in place, in the same `set`.
+   */
+  asyncEvaluation: boolean;
   result: EvaluationView;
 
   // ---- map-facing actions (stable)
@@ -76,12 +86,18 @@ export interface FeasibilityState {
   /** Written by the generation controller (src/state/generation.ts). Pure set: no recalculation. */
   setGeneration: (patch: Partial<GenerationState>) => void;
   setAutoGenerate: (on: boolean) => void;
+  setAsyncEvaluation: (on: boolean) => void;
+  /** Worker results. Pure sets of finished computations: no inputs change. */
+  applyGeneratedDesigns: (designs: DesignInput[], views: DesignView[], errors: string[]) => void;
+  applyEnvelopeGeometry: (jobId: number, result: Parameters<typeof mergeGeometry>[2]) => void;
   selectDesign: (id: string | null) => void;
 }
 
-export const useFeasibility = create<FeasibilityState>()((set) => {
+export const useFeasibility = create<FeasibilityState>()((set, get) => {
   type Inputs = Pick<FeasibilityState, 'site' | 'interpretationSelection' | 'selectedCandidateId' | 'envelopeLayers' | 'designs' | 'selectedDesignId'>;
-  const update = (patch: (s: Inputs) => Partial<Inputs>) =>
+  let jobCounter = 0;
+  let lastApplied = 0;
+  const rawUpdate = (patch: (s: Inputs) => Partial<Inputs>, forced?: EvaluateOptions['designs']) =>
     set((s) => {
       const next: Inputs = {
         site: s.site,
@@ -92,8 +108,44 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
         selectedDesignId: s.selectedDesignId,
         ...patch(s),
       };
-      return { ...next, result: evaluate(next.site, next.interpretationSelection, s.result.revision + 1, next.envelopeLayers, next.designs, next.selectedDesignId) };
+      const siteChanged = next.site !== s.site || next.interpretationSelection !== s.interpretationSelection;
+      const designsChanged = next.designs !== s.designs;
+      const hadViews = s.result.designs.length > 0 || s.result.designErrors.length > 0;
+      const opts: EvaluateOptions = {};
+      if (forced) opts.designs = forced;
+      else if (!designsChanged && hadViews && (!siteChanged || (s.asyncEvaluation && s.autoGenerate))) {
+        // Same designs on the same site: nothing to re-evaluate. Designs from an earlier site (the worker
+        // is regenerating them) are kept as a snapshot, never evaluated on this thread.
+        opts.designs = { mode: 'given', views: s.result.designs, errors: s.result.designErrors, stale: siteChanged || s.generation.status !== 'idle' };
+      }
+      if (s.asyncEvaluation) {
+        const geometryUnchanged = !siteChanged && next.envelopeLayers === s.envelopeLayers;
+        opts.geometry = { mode: 'defer', previous: s.result.envelope, jobId: geometryUnchanged ? 0 : ++jobCounter, reuse: geometryUnchanged };
+      }
+      return { ...next, result: evaluate(next.site, next.interpretationSelection, s.result.revision + 1, next.envelopeLayers, next.designs, next.selectedDesignId, opts) };
     });
+
+  // While a vertex is dragged the map sends a plot edit per mouse event. In the browser they are
+  // coalesced to one recalculation per animation frame; any other action applies the pending edit first.
+  let pendingPlot: PlotUpdate | null = null;
+  let plotFrame = 0;
+  let lastPlotAt = -Infinity;
+  const plotPatch = ({ plot, frame, tolerance, provenance }: PlotUpdate) => (s: Inputs): Partial<Inputs> => ({
+    site: { ...s.site, plot, frame, plotTolerance: tolerance, plotProvenance: provenance },
+  });
+  const flushPlot = () => {
+    if (plotFrame) cancelAnimationFrame(plotFrame);
+    plotFrame = 0;
+    if (!pendingPlot) return;
+    const u = pendingPlot;
+    pendingPlot = null;
+    lastPlotAt = performance.now();
+    rawUpdate(plotPatch(u));
+  };
+  const update = (patch: (s: Inputs) => Partial<Inputs>) => {
+    flushPlot();
+    rawUpdate(patch);
+  };
   const patchSite = (f: (site: SiteDraft) => Partial<SiteDraft>) => update((s) => ({ site: { ...s.site, ...f(s.site) } }));
 
   return {
@@ -104,12 +156,20 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
     designs: [],
     selectedDesignId: null,
     highlightedConstraintId: null,
-    generation: { status: 'idle', notes: [], runs: 0 },
+    generation: { status: 'idle', notes: [], stoppedEarly: false, runs: 0 },
     autoGenerate: true,
+    asyncEvaluation: false,
     result: evaluate(EMPTY_SITE, RULES_DEFAULT_SELECTION, 0),
 
-    setPlot: ({ plot, frame, tolerance, provenance }) =>
-      patchSite(() => ({ plot, frame, plotTolerance: tolerance, plotProvenance: provenance })),
+    setPlot: (u) => {
+      if (!get().asyncEvaluation) return update(plotPatch(u));
+      if (!pendingPlot && performance.now() - lastPlotAt >= 16) {
+        lastPlotAt = performance.now();
+        return rawUpdate(plotPatch(u));
+      }
+      pendingPlot = u; // the latest edit wins; applied on the next frame or by the next action
+      if (!plotFrame) plotFrame = requestAnimationFrame(() => { plotFrame = 0; flushPlot(); });
+    },
     // Zone evidence belongs to a specific plot, so clearing the plot clears it too.
     clearPlot: () => patchSite(() => ({ plot: null, frame: null, plotTolerance: null, plotProvenance: null, zone: null, trafficFeatures: undefined, overlays: {} })),
     setRoads: (roads) => patchSite(() => ({ roads })),
@@ -138,6 +198,19 @@ export const useFeasibility = create<FeasibilityState>()((set) => {
     setHighlightedConstraint: (id) => set({ highlightedConstraintId: id }),
     setGeneration: (patch) => set((s) => ({ generation: { ...s.generation, ...patch } })),
     setAutoGenerate: (autoGenerate) => set({ autoGenerate }),
+    setAsyncEvaluation: (asyncEvaluation) => set({ asyncEvaluation }),
+    applyGeneratedDesigns: (designs, views, errors) =>
+      rawUpdate((s) => ({ designs, selectedDesignId: views.some((v) => v.id === s.selectedDesignId) ? s.selectedDesignId : (views[0]?.id ?? null) }), { mode: 'given', views, errors, stale: false }),
+    applyEnvelopeGeometry: (jobId, r) =>
+      set((s) => {
+        const env = s.result.envelope;
+        if (!env || jobId > env.jobId || jobId === 0 || jobId <= lastApplied) return {};
+        lastApplied = jobId;
+        const done = jobId === env.jobId;
+        // An answer for an earlier edit is shown too (it trails the newest inputs), still marked pending.
+        const merged = mergeGeometry({ ...env, notes: env.spec.notes }, s.site.roads, r);
+        return { result: { ...s.result, envelope: { ...merged, pending: !done, job: done ? null : env.job, jobId: env.jobId } } };
+      }),
     setDesigns: (designs) => update((s) => ({ designs, selectedDesignId: designs.some((d) => d.id === s.selectedDesignId) ? s.selectedDesignId : (designs[0]?.id ?? null) })),
     selectDesign: (id) => update(() => ({ selectedDesignId: id })),
     resetSite: () => update(() => ({ site: EMPTY_SITE, interpretationSelection: RULES_DEFAULT_SELECTION, selectedCandidateId: null, envelopeLayers: {}, designs: [], selectedDesignId: null })),

@@ -1,7 +1,7 @@
 import type { EnvelopeSpec, InputCase, InterpretationSelection, SiteInput } from '../contracts/engine';
 import { computeEnvelope, type EnvelopeInput, type EnvelopeRemoval, type EnvelopeResult, type XY } from '../engine/geom';
 import { rules } from '../engine';
-import { crownAt, roadWidthAt } from '../engine/rules/model';
+import { crownAt, plotAt, roadWidthAt } from '../engine/rules/model';
 import type { EnvelopeConstraint, EnvelopeLayers, EnvelopeView } from './envelopeView';
 
 const NOMINAL: InputCase = { id: 'nominal', perturbations: {} };
@@ -16,6 +16,10 @@ const NOMINAL: InputCase = { id: 'nominal', perturbations: {} };
 export function envelopeInput(site: SiteInput, spec: EnvelopeSpec, selection: InterpretationSelection): EnvelopeInput {
   const widthReadings = selection['I-road-width'] ?? ['right-of-way'];
   const datum = selection['I-height-plane-datum'] ?? ['roadCrown', 'siteGrade'];
+  // A road's edges are drawn-plot indices. They are traced to the ring the envelope is built on (the nominal
+  // plot, where the trace is the identity), so a bound whose ring differs from the drawn one still gets the right edges.
+  const pb = plotAt(site, NOMINAL);
+  const edgesOf = (drawn: number[]) => (pb.ok ? drawn.flatMap((i) => (pb.edgeParts[i] ?? []).map((x) => x.edge)) : drawn);
   return {
     ring: site.plot.outer.map(([x, y]) => [x, y] as XY),
     spec,
@@ -24,7 +28,7 @@ export function envelopeInput(site: SiteInput, spec: EnvelopeSpec, selection: In
       const widths = widthReadings.map((r) => roadWidthAt(rd, NOMINAL, { 'I-road-width': r }));
       return {
         id: rd.id,
-        edgeIndices: rd.plotEdgeIndices,
+        edgeIndices: edgesOf(rd.plotEdgeIndices),
         width_m: widths.some((w) => w === null) ? null : Math.min(...(widths as number[])),
         crownAboveSiteGrade_m: crownAt(site, rd.id, NOMINAL, rules),
       };
@@ -47,6 +51,21 @@ function computeMemo(input: EnvelopeInput) {
   return memoValue!;
 }
 
+/** The geometry job for this site: what the worker (or computeMemo) is asked to compute. */
+export function geometryJob(
+  view: EnvelopeView,
+  site: SiteInput,
+  spec: EnvelopeSpec,
+  selection: InterpretationSelection,
+  layers: EnvelopeLayers,
+): EnvelopeInput {
+  const keys = view.constraints.filter((c) => c.hasGeometry && !c.partOf).map((c) => c.id);
+  const input = envelopeInput(site, spec, selection);
+  const hidden = new Set(Object.entries(layers).filter(([, v]) => v === false).map(([k]) => k));
+  if (hidden.size > 0) input.enabled = new Set(keys.filter((k) => !hidden.has(k)));
+  return input;
+}
+
 /** Fills the panel items with geometry's measurements and adds the slices for the map. */
 export function withGeometry(
   view: EnvelopeView,
@@ -55,11 +74,15 @@ export function withGeometry(
   selection: InterpretationSelection,
   layers: EnvelopeLayers,
 ): EnvelopeView {
-  const keys = view.constraints.filter((c) => c.hasGeometry && !c.partOf).map((c) => c.id);
-  const input = envelopeInput(site, spec, selection);
-  const hidden = new Set(Object.entries(layers).filter(([, v]) => v === false).map(([k]) => k));
-  if (hidden.size > 0) input.enabled = new Set(keys.filter((k) => !hidden.has(k)));
-  const r = computeMemo(input);
+  return mergeGeometry(view, site.roads, computeMemo(geometryJob(view, site, spec, selection, layers)));
+}
+
+/** Cheap: puts a computed envelope into the view. Used on the main thread for results from the worker. */
+export function mergeGeometry(
+  view: EnvelopeView,
+  roads: SiteInput['roads'],
+  r: EnvelopeResult | { ok: false; error: { message: string } },
+): EnvelopeView {
   if (!r.ok) return { ...view, notes: [...view.notes, `Envelope geometry could not be computed: ${r.error.message}`] };
 
   const measured = (rm: EnvelopeRemoval) => ({
@@ -76,7 +99,7 @@ export function withGeometry(
     const combined: EnvelopeConstraint = { ...c, ...measured(rm) };
     // Geometry's per-road parts of this rule follow it, mirroring its visibility.
     const parts = r.removals.filter((x) => x.partOf === c.id && x.roadId !== undefined).map((x): EnvelopeConstraint => {
-      const road = site.roads.find((rd) => rd.id === x.roadId);
+      const road = roads.find((rd) => rd.id === x.roadId);
       const name = road?.name ?? x.roadId!;
       return {
         ...c,

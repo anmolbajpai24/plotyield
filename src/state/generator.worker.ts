@@ -1,14 +1,18 @@
 import { generateConcepts } from '../engine/designs/generate';
 import { rules } from '../engine';
-import type { SiteInput } from '../contracts/engine';
-import type { GenerationResult } from './generation';
+// A longer budget than rules' default (2 s): the search must not stop early just because this machine is
+// slow, which would make the showcase look different from one laptop to the next. Runs in a worker.
+const GENERATION_BUDGET_MS = 6000;
+import type { GenerationRequest, GenerationResult } from './generation';
+import { effectiveSelection, evaluateDesigns } from './engineAdapter';
 
 // Runs the concept generator off the main thread so the map and inputs stay responsive.
-self.onmessage = (e: MessageEvent<{ site: SiteInput }>) => {
+self.onmessage = (e: MessageEvent<GenerationRequest>) => {
   let out: GenerationResult;
   try {
-    const c = generateConcepts(e.data.site, rules);
-    out = { ok: true, designs: c.designs, notes: c.notes, complete: c.complete, unplaced: c.unplaced };
+    const c = generateConcepts(e.data.site, rules, effectiveSelection(e.data.selection), GENERATION_BUDGET_MS);
+    const ev = evaluateDesigns(e.data.site, c.designs, e.data.selection);
+    out = { ok: true, stoppedEarly: c.stoppedEarly, designs: c.designs, notes: c.notes, complete: c.complete, unplaced: c.unplaced, views: ev.views, viewErrors: ev.errors };
   } catch (err) {
     out = { ok: false, message: err instanceof Error ? err.message : String(err) };
   }
