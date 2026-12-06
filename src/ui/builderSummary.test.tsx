@@ -58,6 +58,7 @@ const design = {
     areas: [
       { id: 'planGFA', inputCase: 'nominal', value_m2: 850 },
       { id: 'plotArea', inputCase: 'nominal', value_m2: 1000 },
+      { id: 'plotArea', inputCase: 'plot contracted', value_m2: 900 },
     ],
   },
   design: { units: { count: 20 } },
@@ -73,11 +74,11 @@ describe('builder summary', () => {
 
   it('shows numeric limits next to the design numbers', () => {
     render(<BuilderSummaryPanel selected={design} designs={[design]} />);
-    expect(screen.getByTestId('builder-built').textContent).toContain('850.0 m² gross floor area of max about 8,000.0 m²');
+    expect(screen.getByTestId('builder-built').textContent).toContain('850.0 m² gross floor area of max about 7,200.0 m²');
     expect(screen.getByTestId('builder-built').textContent).toContain('FAR 0.85 of max 8');
     const limits = screen.getByTestId('builder-limits').textContent!;
     expect(limits).toContain('FAR 0.85 of max 8');
-    expect(limits).toContain('floor area 850.0 m² of about 8,000.0 m²');
+    expect(limits).toContain('floor area 850.0 m² of about 7,200.0 m²');
     expect(limits).toContain('Road setback');
     expect(limits).toContain('4.5 m of at least 2 m');
   });

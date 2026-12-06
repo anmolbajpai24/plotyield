@@ -101,9 +101,9 @@ const LIMIT_TITLE: Record<string, string> = {
   R20: 'Parking',
 };
 
-function plotAreaNominal(design: DesignView): number | null {
-  const values = design.evaluation.areas.filter((v) => v.id === 'plotArea' && v.inputCase === 'nominal').map((v) => v.value_m2);
-  return values.length > 0 && values.every((v) => v !== null) ? Math.max(...(values as number[])) : null;
+function plotAreaConservative(design: DesignView): number | null {
+  const values = design.evaluation.areas.filter((v) => v.id === 'plotArea').map((v) => v.value_m2).filter((v): v is number => v !== null);
+  return values.length > 0 ? Math.min(...values) : null;
 }
 
 function limitNumberText(row: ChecklistRow, selected: DesignView): string {
@@ -113,7 +113,7 @@ function limitNumberText(row: ChecklistRow, selected: DesignView): string {
   if (row.ruleId !== 'R4') return comparison;
   const best = comparisonCase(row);
   const farLimit = best ? numericText(best.limit) : null;
-  const plotArea = plotAreaNominal(selected);
+  const plotArea = plotAreaConservative(selected);
   if (farLimit === null || plotArea === null) return 'FAR ' + comparison;
   const gfa = metricValue(selected, 'gfa') ?? best!.measured;
   const far = metricValue(selected, 'far') ?? best!.measured;
@@ -265,7 +265,7 @@ export function BuilderSummaryPanel({ selected, designs }: { selected: DesignVie
     const farRow = rows.find((row) => row.ruleId === 'R4');
     const farCase = farRow ? comparisonCase(farRow) : null;
     const farLimitNumber = farCase ? numericText(farCase.limit) : null;
-    const plotArea = plotAreaNominal(selected);
+    const plotArea = plotAreaConservative(selected);
     const maxFloorArea = farLimitNumber !== null && plotArea !== null ? formatNumber(plotArea * farLimitNumber, 'm2') : null;
     if (gfa) built.push(gfa + ' gross floor area' + (maxFloorArea ? ' of max about ' + maxFloorArea : ''));
     const far = metric('far');
