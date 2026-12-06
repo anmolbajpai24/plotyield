@@ -215,7 +215,7 @@ function withAccessRetries(ctx: SiteContext, initial: Access | null, search: (ac
     }).slice(0, 3)
     // Centre-first search can strand a ramp in the middle of a small plot. Retry a
     // bounded set of side-biased positions on the same legal frontage before giving up.
-    .flatMap((frontage) => [0.18, 0.82, 0.35, 0.65].map((t) => ({ ...frontage, t })))
+    .flatMap((frontage) => [0.5, 0.18, 0.82, 0.35, 0.65].map((t) => ({ ...frontage, t })))
     .slice(0, 8);
   for (const frontage of frontages) {
     if (ctx.expired()) break;
