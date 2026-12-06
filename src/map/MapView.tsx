@@ -14,7 +14,7 @@ import { loadCandidates, type Candidate } from './candidates';
 import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
 import { boundsToGeoJSON } from './boundsLayer';
 import { edgeFeatures, edgeHoverText, nearestSegment } from './edgeLabels';
-import { chooseBearing, type ContextBuilding } from './camera';
+import { captureCamera, chooseBearing, type CameraSnapshot, type ContextBuilding } from './camera';
 import { checkZoneAtBound } from './zoneBound';
 import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
@@ -91,6 +91,7 @@ export function MapView({ className }: MapViewProps) {
     lastKey.current[id] = key;
   };
   const framing = useRef<{ id: string; userMoved: boolean } | null>(null);
+  const drawingCamera = useRef<CameraSnapshot | null>(null);
   const [statusOpen, setStatusOpen] = useState(false);
   /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
   const [toolsReady, setToolsReady] = useState(false);
@@ -391,6 +392,7 @@ export function MapView({ className }: MapViewProps) {
 
       draw.on('finish', (id, ctx) => {
         if (ctx.mode === 'polygon') {
+          restoreDrawingCamera();
           // One plot at a time: a newly drawn plot replaces the previous one.
           for (const f of draw.getSnapshot()) if (f.id !== id) draw.removeFeatures([f.id as string]);
           const ring = featureRing(draw.getSnapshotFeature(id));
@@ -412,6 +414,15 @@ export function MapView({ className }: MapViewProps) {
       });
     });
 
+    const escapeDraw = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || drawRef.current?.getMode() !== 'polygon') return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+      cancelDraw();
+    };
+    document.addEventListener('keydown', escapeDraw, true);
+
     loadCandidates(ctl.signal)
       .then((cs) => {
         setCandidates(cs);
@@ -428,6 +439,7 @@ export function MapView({ className }: MapViewProps) {
     return () => {
       ctl.abort();
       zoneAbort.current?.abort();
+      document.removeEventListener('keydown', escapeDraw, true);
       window.clearTimeout(debounce.current);
       drawRef.current?.stop();
       drawRef.current = null;
@@ -577,16 +589,43 @@ export function MapView({ className }: MapViewProps) {
   }, [selectedCandidateId, candidates]);
 
   /* ------------------------------------------------------------------ toolbar actions */
+  const flattenForDrawing = () => {
+    const map = mapRef.current;
+    if (!map || drawingCamera.current) return;
+    drawingCamera.current = captureCamera(map);
+    map.easeTo({ pitch: 0, bearing: 0, duration: 450 });
+  };
+  const restoreDrawingCamera = () => {
+    const map = mapRef.current;
+    const camera = drawingCamera.current;
+    if (!map || !camera) return;
+    drawingCamera.current = null;
+    map.easeTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch, bearing: camera.bearing, duration: 450 });
+  };
+  const cancelDraw = () => {
+    const draw = drawRef.current;
+    if (!draw || draw.getMode() !== 'polygon') return;
+    draw.setMode('select');
+    setModeState('idle');
+    setNotice('Drawing canceled.');
+    restoreDrawingCamera();
+  };
   const startDraw = () => {
     const draw = drawRef.current;
     if (!draw) return;
+    if (draw.getMode() === 'polygon') {
+      cancelDraw();
+      return;
+    }
+    flattenForDrawing();
     draw.setMode('polygon');
     setModeState('draw');
-    setNotice('Click to add corners; click the first corner (or double-click) to close the plot.');
+    setNotice('Click to add corners; click the first corner (or double-click) to close the plot. Press Esc or Cancel drawing to cancel.');
   };
   const startEdit = () => {
     const draw = drawRef.current;
     if (!draw) return;
+    restoreDrawingCamera();
     draw.setMode('select');
     const f = draw.getSnapshot()[0];
     if (f) draw.selectFeature(f.id as string);
@@ -594,6 +633,7 @@ export function MapView({ className }: MapViewProps) {
     setNotice('Drag corners to move them, drag a midpoint to add a corner, right-click a corner to delete it.');
   };
   const clearAll = () => {
+    restoreDrawingCamera();
     drawRef.current?.clear();
     drawRef.current?.setMode('select');
     zoneAbort.current?.abort();
@@ -613,6 +653,7 @@ export function MapView({ className }: MapViewProps) {
     const draw = drawRef.current;
     const map = mapRef.current;
     if (!draw || !map) return;
+    restoreDrawingCamera();
     draw.clear();
     draw.setMode('select');
     const id = crypto.randomUUID();
@@ -646,7 +687,7 @@ export function MapView({ className }: MapViewProps) {
     <div className={`gm-map ${className ?? ''}`} data-testid="map-view">
       <div ref={container} className="gm-map__canvas" data-testid="map-canvas" />
       <div className="gm-map__toolbar" role="toolbar" aria-label="Plot tools">
-        <button type="button" onClick={startDraw} disabled={!toolsReady} aria-pressed={mode === 'draw'} data-testid="map-draw">Draw plot</button>
+        <button type="button" onClick={startDraw} disabled={!toolsReady} aria-pressed={mode === 'draw'} data-testid="map-draw">{mode === 'draw' ? 'Cancel drawing' : 'Draw plot'}</button>
         <button type="button" onClick={startEdit} disabled={!toolsReady} aria-pressed={mode === 'edit'} data-testid="map-edit">Edit</button>
         <button type="button" onClick={clearAll} data-testid="map-clear">Clear</button>
         <span className="gm-map__sep" />

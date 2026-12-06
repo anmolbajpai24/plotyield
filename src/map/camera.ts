@@ -52,3 +52,22 @@ export function chooseBearing(centre: LngLatPair, buildings: ContextBuilding[]):
   }
   return best;
 }
+
+export interface CameraSnapshot {
+  center: [number, number];
+  zoom: number;
+  pitch: number;
+  bearing: number;
+}
+
+interface ReadableCamera {
+  getCenter(): { lng: number; lat: number };
+  getZoom(): number;
+  getPitch(): number;
+  getBearing(): number;
+}
+
+export function captureCamera(map: ReadableCamera): CameraSnapshot {
+  const c = map.getCenter();
+  return { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+}
