@@ -3,6 +3,7 @@ import { generateConcepts } from '../engine/designs/generate';
 import rules from '../engine/rules/rules.json';
 import siteJson from '../../tests/fixtures/golden/site-A/site.json';
 import type { EnvelopeView } from '../state/envelopeView';
+import { evaluate } from '../state/engineAdapter';
 import { buildSceneModel, ringsToPolygons, signedArea, type DesignSource } from './sceneModel';
 
 /** Site A carries TEST-ONLY assumptions (zone, overlays, crowns); see tests/fixtures/golden/site-A/build_site.ts. */
@@ -14,6 +15,18 @@ const concepts = generateConcepts(site, rules as never);
 const input = { frame: site.frame, plot: site.plot, roads: site.roads, envelope: null, designs: concepts.designs.map(asSource), selectedDesignId: null };
 
 describe('buildSceneModel', () => {
+  it('shows canonical geometry errors instead of a rejected bow-tie plot or its stale designs', () => {
+    const plot = { outer: [[0, 0], [40, 40], [0, 40], [40, 0]] as [number, number][] };
+    const result = evaluate({ ...site, plot } as Parameters<typeof evaluate>[0], {}, 1);
+    expect(result.plotErrors.length).toBeGreaterThan(0);
+    const m = buildSceneModel({ ...input, plot, plotErrors: result.plotErrors });
+    expect(m.plotErrors).toEqual(result.plotErrors);
+    expect(m.plot).toBeNull();
+    expect(m.envelope).toBeNull();
+    expect(m.designs).toEqual([]);
+    expect(m.frontages).toEqual([]);
+    expect(plot.outer).toEqual([[0, 0], [40, 40], [0, 40], [40, 0]]);
+  });
   it('names disabled geometry rules without treating display-only opening toggles as relaxed geometry', () => {
     const envelope = { status: 'Unknown', slices: [], constraints: [
       { kind: 'setback', ruleId: 'R8', visible: false },

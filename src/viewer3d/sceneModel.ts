@@ -67,6 +67,7 @@ export interface SceneModel {
   /** Identity of the site: changes when a different plot is loaded, not when a corner moves a little. */
   siteKey: string;
   disabledRuleIds: string[];
+  plotErrors: string[];
 }
 
 export type DesignSource = Pick<DesignView, 'id' | 'label' | 'overall' | 'counts' | 'metrics' | 'design'>;
@@ -78,6 +79,8 @@ export interface SceneInput {
   envelope: EnvelopeView | null;
   designs: DesignSource[];
   selectedDesignId: string | null;
+  /** Geometry's published rejection messages; no second validator or silent repair in the viewer. */
+  plotErrors?: readonly string[];
 }
 
 export function signedArea(r: readonly XY[]): number {
@@ -205,7 +208,8 @@ export function siteKeyOf(frame: LocalFrame | null, plot: Polygon | null): strin
 
 export function buildSceneModel(input: SceneInput): SceneModel {
   const plot = input.plot ? cleanRing(input.plot.outer) : null;
-  const validPlot = plot && plot.length >= 3 ? plot : null;
+  const plotErrors = [...(input.plotErrors ?? [])];
+  const validPlot = !plotErrors.length && plot && plot.length >= 3 ? plot : null;
   const centre = validPlot ? centroid(validPlot) : ([0, 0] as XY);
   const radius = validPlot ? Math.max(20, ...validPlot.map((p) => Math.hypot(p[0] - centre[0], p[1] - centre[1]))) : 100;
   const env = input.envelope;
@@ -215,7 +219,7 @@ export function buildSceneModel(input: SceneInput): SceneModel {
     for (const poly of ringsToPolygons(s.pieces)) bands.push({ ...poly, base: s.bottom_m, top: s.top_m });
   }
   const designs = validPlot ? input.designs.map(toSceneDesign).filter((d) => d.plates.length > 0) : [];
-  const siteKey = siteKeyOf(input.frame, input.plot);
+  const siteKey = siteKeyOf(input.frame, validPlot ? input.plot : null);
   return {
     frame: input.frame,
     plot: validPlot,
@@ -227,5 +231,6 @@ export function buildSceneModel(input: SceneInput): SceneModel {
     radius,
     siteKey,
     disabledRuleIds: [...new Set((env?.constraints ?? []).filter((c) => !c.visible && c.kind !== 'opening' && !c.partOf).map((c) => c.ruleId))],
+    plotErrors,
   };
 }

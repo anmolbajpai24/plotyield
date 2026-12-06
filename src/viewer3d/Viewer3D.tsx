@@ -40,6 +40,7 @@ export default function Viewer3D() {
   const selectDesign = useFeasibility((s) => s.selectDesign);
   const generation = useFeasibility((s) => s.generation.status);
   const checklist = useFeasibility((s) => s.result.checklist);
+  const plotErrors = useFeasibility((s) => s.result.plotErrors);
 
   // Designs on screen while the generator reruns belong to the site they were made for. Draw them
   // only while that is still the site in view; never place one site's designs on another plot.
@@ -48,8 +49,8 @@ export default function Viewer3D() {
   if (generation === 'idle' && designs !== fresh.current?.designs) fresh.current = { key: currentKey, designs };
   const designsForSite = fresh.current?.designs === designs && fresh.current.key === currentKey ? designs : NO_DESIGNS;
   const model = useMemo(
-    () => buildSceneModel({ frame, plot, roads, envelope, designs: designsForSite, selectedDesignId }),
-    [frame, plot, roads, envelope, designsForSite, selectedDesignId],
+    () => buildSceneModel({ frame, plot, roads, envelope, designs: designsForSite, selectedDesignId, plotErrors }),
+    [frame, plot, roads, envelope, designsForSite, selectedDesignId, plotErrors],
   );
 
   const [view, setView] = useState<ViewKind>('aerial');
@@ -218,7 +219,8 @@ export default function Viewer3D() {
       <div className="v3d-stage">
         <div className="v3d-canvas" ref={hostRef} data-testid="v3d-canvas" />
         <div className="v3d-labels" ref={labelsRef} />
-        {!model.plot && <div className="v3d-empty">Pick a candidate or draw a plot in Edit plot to see it in 3D.</div>}
+        {!model.plot && !model.plotErrors.length && <div className="v3d-empty">Pick a candidate or draw a plot in Edit plot to see it in 3D.</div>}
+        {!!model.plotErrors.length && <div className="v3d-empty" role="alert" data-testid="v3d-plot-error">{model.plotErrors.join(' ')} Correct the boundary in Edit plot.</div>}
         {error && <div className="v3d-empty" data-testid="v3d-error">{error}</div>}
         <div className={`x-ui${panel === 'checklist' ? ' x-ui--sheet' : ''}`} data-testid="x-ui">
           <header className="x-glass x-top">
