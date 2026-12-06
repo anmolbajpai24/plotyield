@@ -233,6 +233,8 @@ describe("contract v3: areas[], pedestrian entrances, fire-brigade inlet", () =>
     expect(pass.status).toBe("Conditional"); // the generic special-area source remains unconfirmed
     const retail = rule({ ...present([{ id: "BMA-7.1", name: "retail area", restrictsUse: "retail" }]), buildingType: "retail" }, base, "R19");
     expect(retail.status).toBe("Unknown");
+    const mixed = rule(present([{ id: "BMA-7.1", name: "retail area", restrictsUse: "retail" }]), { ...base, plates: [{ ...base.plates[0]!, use: "retail" }] }, "R19");
+    expect(statuses(mixed)).toEqual(new Set(["Unknown"]));
   });
 
   const pk = validated(10);
