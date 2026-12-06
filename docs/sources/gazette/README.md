@@ -36,6 +36,18 @@ References come from rules' ASA source notes, and their mastheads are unchecked.
 | 3 | `mr61.pdf` | MR55 amendment No. 61 | vol. 124, part 17 ก (≈ B.E. 2550) | Same |
 | 3 | `mr66.pdf` | MR55 amendment No. 66 | vol. 133, part 72 ก (≈ B.E. 2559) | Same |
 
+## Third batch: site A overlays (requested Sun 6 Dec ~04:25 IST, from map)
+
+Site A lies inside two BMA bylaw areas (BMA layer BMAGI_Planing/MapServer/2). Rules needs their text to decide whether either one limits a residential condominium. The airport item is needed to close R18.
+
+| Priority | Save as | Document | Link |
+|---|---|---|---|
+| **1** | `bkk-retail-bylaw-2548.pdf` | BMA bylaw on retail/wholesale commercial buildings B.E. 2548 (area 3, which includes site A). Gazette vol. 122 special part 31 ง p. 5, 30 Apr 2548 | https://www.ratchakitcha.soc.go.th/DATA/PDF/2548/00156929.PDF |
+| **1** | `bkk-signs-bylaw-2549.pdf` | BMA bylaw on signs B.E. 2549 (area 3). Gazette vol. 123 part 31 ง p. 127, 23 Mar 2549 | https://www.ratchakitcha.soc.go.th/DATA/PDF/2549/00185224.PDF |
+| **2** | `caat-obstacle-guidance.pdf` | CAAT Guidance Material for Control of Obstacle (2022). Not the instrument in force; rules decides whether it is enough | https://www.caat.or.th/wp-content/uploads/2022/08/Guidance-Material-for-Control-of-Obstacle.pdf |
+
+Better than item 2, if obtainable: the current Gazette notices designating the air navigation safety zones for Suvarnabhumi (VTBS) and Don Mueang (VTBD) under the Air Navigation Act B.E. 2497 s. 58–59, or a CAAT height check for the site. Site A is about 17.5 km from Suvarnabhumi and 21.1 km from Don Mueang (BMA layer 43).
+
 ## Files received (saved by the user, Sun 6 Dec 03:32–03:43 IST)
 
 | File | Bytes | sha256 |
