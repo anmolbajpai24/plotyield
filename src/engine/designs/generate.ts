@@ -207,7 +207,7 @@ function withAccessRetries(ctx: SiteContext, initial: Access | null, search: (ac
     return null;
   };
   if (initial) { const result = attempt(initial); if (result) return result; }
-  const frontages = ctx.site.roads.filter((r) => r.publicStatus === 'public')
+  const frontages = ctx.site.roads.filter((r) => r.publicStatus === 'public' && (r.width.value ?? 0) >= ctx.limits.drivewayTwoWay)
     .flatMap((road) => road.plotEdgeIndices.map((edge) => ({ roadId: road.id, edge, segment: ctx.contractedEdge(edge) })))
     .filter((r) => r.segment).sort((a, b) => {
       const length = (r: typeof a) => Math.hypot(r.segment![1][0] - r.segment![0][0], r.segment![1][1] - r.segment![0][1]);
