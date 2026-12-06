@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-type Stats = { siteKey: string; designs: number; shownDesigns: string[]; compare: boolean; view: string; buildings: number; roads: number; envelopeBands: number; contextVisible: boolean; roadsVisible: boolean; envelopeVisible: boolean; cameraDistance_m: number; cameraMoving: boolean; designHeights: { id: string; drawn_m: number; checked_m: number }[]; sun: { elevationDeg: number } };
+type Stats = { siteKey: string; designs: number; shownDesigns: string[]; compare: boolean; view: string; buildings: number; roads: number; envelopeBands: number; contextVisible: boolean; roadsVisible: boolean; envelopeVisible: boolean; cameraDistance_m: number; cameraMoving: boolean; designHeights: { id: string; drawn_m: number; checked_m: number }[]; glowMaterialCount: number; sun: { elevationDeg: number } };
 type W = { __viewer3d?: { stats: () => Stats }; __noReload?: boolean };
 
 // The 3D viewer follows the store: a candidate, its designs, compare, views, sun and a site switch,
@@ -24,6 +24,12 @@ test('3D viewer shows the site, two designs and updates live', async ({ page }) 
   expect(s.envelopeBands).toBeGreaterThan(0);
   expect(s.designHeights.length).toBeGreaterThanOrEqual(2);
   for (const d of s.designHeights) expect(d.drawn_m).toBeLessThanOrEqual(d.checked_m + 0.001);
+  const materials = s.glowMaterialCount;
+  const chips = page.getByTestId(/^v3d-design-/);
+  for (const index of [1, 0, 1, 0]) {
+    await chips.nth(index).click();
+    await expect.poll(async () => (await stats())?.glowMaterialCount).toBe(materials);
+  }
   await page.getByTestId('x-layers-open').click();
   await page.getByTestId('v3d-context').uncheck();
   await page.getByTestId('v3d-envelope').uncheck();

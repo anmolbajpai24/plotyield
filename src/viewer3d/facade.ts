@@ -93,16 +93,18 @@ function fit(t: THREE.Texture, storey: number): THREE.Texture {
 
 export function facadeMaterial(kind: FacadeKind, storey: number, opts: { tint?: number } = {}): THREE.MeshStandardMaterial {
   const s = facadeSet(kind);
-  return new THREE.MeshStandardMaterial({
+  const maps = { map: fit(s.map, storey), roughnessMap: fit(s.rough, storey), emissiveMap: fit(s.glow, storey) };
+  const material = new THREE.MeshStandardMaterial({
     color: opts.tint ?? 0xffffff,
-    map: fit(s.map, storey),
-    roughnessMap: fit(s.rough, storey),
+    ...maps,
     roughness: 1,
     metalness: 0,
     emissive: 0xffffff,
-    emissiveMap: fit(s.glow, storey),
     emissiveIntensity: 0,
   });
+  // These per-material clones are owned; the shared source textures in cache are not.
+  material.addEventListener('dispose', () => Object.values(maps).forEach((t) => t.dispose()));
+  return material;
 }
 
 export function facadeKindOf(use: string): FacadeKind | null {

@@ -51,6 +51,7 @@ export interface ViewerStats {
   cameraDistance_m: number;
   cameraMoving: boolean;
   designHeights: { id: string; drawn_m: number; checked_m: number }[];
+  glowMaterialCount: number;
   sun: SunPosition;
   imagery: 'none' | 'loading' | 'ready' | 'failed';
 }
@@ -277,10 +278,10 @@ export class ViewerEngine {
     this.context = ctx;
     disposeGroup(this.contextGroup);
     disposeGroup(this.roadGroup);
+    this.glowMaterials = this.glowMaterials.filter((m) => m !== this.contextMaterial);
     this.contextMaterial = null;
     const existing = ctx.buildings.filter((b) => !b.onPlot);
     const onPlot = ctx.buildings.filter((b) => b.onPlot);
-    this.glowMaterials = this.glowMaterials.filter((m) => m !== this.contextMaterial);
     const mk = (list: typeof existing) => merged(list.map((b) => prismGeometry({ outer: b.outer, holes: [], base: 0, top: b.height_m }, CONTEXT_STOREY_M)));
     const g = mk(existing);
     if (g) {
@@ -313,6 +314,7 @@ export class ViewerEngine {
     disposeGroup(this.envelopeGroup);
     this.envelopeShell = null;
     this.envelopeEdges = null;
+    this.glowMaterials = this.contextMaterial ? [this.contextMaterial] : [];
     for (const n of this.designNodes) { disposeGroup(n.group); this.scene.remove(n.group); n.label.remove(); }
     this.designNodes = [];
 
@@ -672,6 +674,7 @@ export class ViewerEngine {
       cameraDistance_m: this.camera.position.distanceTo(this.controls.target),
       cameraMoving: !!this.flight || this.interacting,
       designHeights: this.designNodes.map((n) => ({ id: n.design.id, drawn_m: new THREE.Box3().setFromObject(n.group).max.y, checked_m: n.design.topHeight_m })),
+      glowMaterialCount: this.glowMaterials.length,
       sun: this.sunPos,
       imagery: this.imagery,
     };
@@ -683,6 +686,8 @@ export class ViewerEngine {
     this.renderer.setAnimationLoop(null);
     this.resizeObs.disconnect();
     this.controls.dispose();
+    this.glowMaterials = [];
+    this.contextMaterial = null;
     this.renderer.domElement.removeEventListener('wheel', this.wheelIntent, true);
     this.renderer.domElement.removeEventListener('pointerdown', this.pointerIntent, true);
     for (const n of this.designNodes) { disposeGroup(n.group); n.label.remove(); }
