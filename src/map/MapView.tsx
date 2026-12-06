@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
@@ -9,8 +9,10 @@ import { useFeasibility } from '../state/store';
 import { BMA_ZONING_ATTRIBUTION, checkZone, fetchRoadsNear, fetchY10Zones, type ZoneCheck } from './bmaClient';
 import { CONTINUITY_SEARCH_M, detectFrontage } from './frontage';
 import { envelopeLegend, envelopeToGeoJSON } from './envelopeLayer';
+import { basementSummary, designToGeoJSON, MASSING_COLOUR } from './designLayer';
 import { loadCandidates, type Candidate } from './candidates';
 import { trafficToFrame, UNKNOWN_TRAFFIC } from './traffic';
+import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
 import './map.css';
 
@@ -72,11 +74,16 @@ export function MapView({ className }: MapViewProps) {
   const [overlay, setOverlay] = useState<'loading' | 'ok' | string>('loading');
   const [frontage, setFrontage] = useState<'idle' | 'detecting' | 'ok' | 'none' | string>('idle');
   const [context, setContext] = useState<{ count: number; withStoreys: number; hiddenOnSite: number; onSite: string } | null>(null);
+  const [overlayState, setOverlayState] = useState<{ status: 'none' | 'checking' } | { status: 'done'; o: Overlays } | { status: 'error'; message: string }>({ status: 'none' });
   const [newer, setNewer] = useState<{ count: number; withHeight: number; maxHeight: number | null } | null>(null);
 
   const selectedCandidateId = useFeasibility((s) => s.selectedCandidateId);
   const site = useFeasibility((s) => s.site);
   const envelope = useFeasibility((s) => s.result.envelope);
+  const designs = useFeasibility((s) => s.result.designs);
+  const selectedDesignId = useFeasibility((s) => s.result.selectedDesignId);
+  const selectedDesign = designs.find((d) => d.id === selectedDesignId)?.design ?? null;
+  const designGeo = useMemo(() => designToGeoJSON(selectedDesign, site.frame), [selectedDesign, site.frame]);
   const highlightedId = useFeasibility((s) => s.highlightedConstraintId);
 
   /* ------------------------------------------------------------------ apply a plot */
@@ -89,6 +96,7 @@ export function MapView({ className }: MapViewProps) {
       setErrors(conv.errors);
       st.clearPlot();
       setZoneState({ status: 'none' });
+      setOverlayState({ status: 'none' });
       return;
     }
     setErrors([]);
@@ -96,6 +104,7 @@ export function MapView({ className }: MapViewProps) {
     st.setZone(null); // previous zone evidence is stale for the new outline
     // v2 trafficFeatures, re-expressed in the new plot frame (origin = first vertex).
     st.setTrafficFeatures(origin.candidate ? trafficToFrame(origin.candidate.traffic, conv.update.frame) : UNKNOWN_TRAFFIC);
+    st.setOverlays(UNKNOWN_OVERLAYS('Checking BMA layers for this outline...')); // never keep the previous plot's overlays
     let detect = roads === 'detect';
     if (roads === 'keep-if-same-edges') {
       if (conv.ring.length !== origin.vertexCount) {
@@ -125,11 +134,33 @@ export function MapView({ className }: MapViewProps) {
     } else {
       setFrontage('ok');
     }
+    setOverlayState({ status: 'checking' });
+    fetchOverlays(conv.ring, ctl.signal)
+      .then((o) => {
+        if (ctl.signal.aborted) return;
+        setOverlayState({ status: 'done', o });
+        try {
+          useFeasibility.getState().setOverlays(o);
+        } catch (e) {
+          setNotice(`Overlays checked, but recalculation failed: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      })
+      .catch((e: unknown) => {
+        if (ctl.signal.aborted) return;
+        const message = e instanceof Error ? e.message : String(e);
+        setOverlayState({ status: 'error', message });
+        useFeasibility.getState().setOverlays(UNKNOWN_OVERLAYS(`BMA overlay query failed: ${message}`));
+      });
     checkZone(conv.ring, ctl.signal)
       .then((check) => {
         if (ctl.signal.aborted) return;
         setZoneState({ status: 'done', check });
-        useFeasibility.getState().setZone({ code: check.code, subzone: check.subzone, wholePlotInZone: check.wholePlotInZone, provenance: check.provenance });
+        try {
+          useFeasibility.getState().setZone({ code: check.code, subzone: check.subzone, wholePlotInZone: check.wholePlotInZone, provenance: check.provenance });
+        } catch (e) {
+          // The zone check succeeded; the recalculation it triggered failed. Don't blame BMA for it.
+          setNotice(`Zone checked, but recalculation failed: ${e instanceof Error ? e.message : String(e)}`);
+        }
       })
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
@@ -214,6 +245,25 @@ export function MapView({ className }: MapViewProps) {
       map.addLayer({
         id: 'envelope-removed-3d', type: 'fill-extrusion', source: 'envelope', filter: ['==', ['get', 'kind'], 'removed'],
         paint: { 'fill-extrusion-color': ['get', 'colour'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 0.25 },
+      });
+      // Selected concept design: massing, basement outlines at grade (cannot extrude below 0 m), fire route.
+      map.addSource('design', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'design-plates-3d', type: 'fill-extrusion', source: 'design', filter: ['==', ['get', 'kind'], 'plate'],
+        paint: { 'fill-extrusion-color': MASSING_COLOUR, 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 0.9 },
+      });
+      map.addLayer({
+        id: 'design-fire-route-line', type: 'line', source: 'design', filter: ['==', ['get', 'kind'], 'fire-route'],
+        paint: { 'line-color': '#8e24aa', 'line-width': 2.5 },
+      });
+      map.addLayer({
+        id: 'design-basement-line', type: 'line', source: 'design', filter: ['==', ['get', 'kind'], 'basement'],
+        paint: { 'line-color': '#1b6e8a', 'line-width': 2, 'line-dasharray': [1.5, 1.5] },
+      });
+      map.addLayer({
+        id: 'design-basement-label', type: 'symbol', source: 'design', filter: ['==', ['get', 'kind'], 'basement-label'],
+        layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-font': ['Noto Sans Regular'], 'text-max-width': 14, 'text-allow-overlap': true },
+        paint: { 'text-color': '#1b6e8a', 'text-halo-color': '#fff', 'text-halo-width': 1.4 },
       });
       map.addSource('road-edges', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'road-edges-line', type: 'line', source: 'road-edges', paint: { 'line-color': '#e67e22', 'line-width': 5, 'line-opacity': 0.9 } });
@@ -333,6 +383,11 @@ export function MapView({ className }: MapViewProps) {
   }, [envelope, site.frame, highlightedId]);
 
   useEffect(() => {
+    const src = mapRef.current?.getSource('design') as GeoJSONSource | undefined;
+    src?.setData(designGeo.fc);
+  }, [designGeo]);
+
+  useEffect(() => {
     const src = mapRef.current?.getSource('geom-errors') as GeoJSONSource | undefined;
     src?.setData({
       type: 'FeatureCollection',
@@ -424,6 +479,7 @@ export function MapView({ className }: MapViewProps) {
     st.selectCandidate(null);
     setErrors([]);
     setZoneState({ status: 'none' });
+    setOverlayState({ status: 'none' });
     setFrontage('idle');
     setNotice(null);
     setModeState('idle');
@@ -493,7 +549,30 @@ export function MapView({ className }: MapViewProps) {
                   (r.continuity.value == null ? ', continuity not established' : `, continuity ${r.continuity.value} m via ${r.continuity.reachesRoadName ?? '?'}`)).join('; ')}
           </div>
         )}
+        {overlayState.status !== 'none' && (
+          <div data-testid="map-overlays">
+            {overlayState.status === 'checking' && 'Overlays: checking BMA layers...'}
+            {overlayState.status === 'error' && `Overlays: BMA query failed (${overlayState.message}); all overlays Not checked.`}
+            {overlayState.status === 'done' && (
+              <>
+                Control areas: {overlayState.o.specialControlArea.state === 'present' ? overlayState.o.specialControlArea.value?.name : 'none mapped by BMA (not proof of absence)'}.{' '}
+                Rail station: {overlayState.o.transitStationDistance.state === 'present'
+                  ? `${overlayState.o.transitStationDistance.value?.value} m ±${STATION_POINT_TOL_M} m (BMA station point)`
+                  : `none within ${STATION_SEARCH_M} m`}.{' '}
+                Aviation height limit: not checked (no open source; see the inputs table).
+              </>
+            )}
+          </div>
+        )}
         {envelope && <div data-testid="map-envelope">{envelopeLegend(envelope)}</div>}
+        {selectedDesign && (
+          <div data-testid="map-design">
+            Design shown: {selectedDesign.label} (grey massing, purple = fire route).{' '}
+            {basementSummary(selectedDesign) ?? 'No basement.'}
+            {selectedDesign.basements.length > 0 && ' Dashed blue = basement outline at grade; see the section view for depth.'}
+            {designGeo.skippedPlates > 0 && ` ${designGeo.skippedPlates} floor plates on another datum are not drawn.`}
+          </div>
+        )}
         {context && (
           <div data-testid="map-context-source">
             Context: {context.count} buildings, {BMA_BUILDINGS_ATTR}. Heights are estimates (storeys × {STOREY_HEIGHT_M} m ±{STOREY_HEIGHT_TOL_M} m per storey), not measured;{' '}

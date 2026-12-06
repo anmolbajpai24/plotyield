@@ -17,6 +17,12 @@ export const BMA_LAYERS = {
   roadsPWD: `${BMA}/ROAD/ROAD_BMA/FeatureServer/0`,
   roadsDistrict: `${BMA}/ROAD/ROAD_BMA/FeatureServer/1`,
   roadsOther: `${BMA}/ROAD/ROAD_BMA/FeatureServer/2`,
+  /** BMA building-control bylaw areas (ข้อบัญญัติควบคุมการก่อสร้างอาคาร), 147 areas, updated B.E. 2564. */
+  buildingControl: `${BMA}/GI_Platform/BMAGI_Planing/MapServer/2`,
+  /** Rail transit stations (สถานีรถไฟฟ้า), BMA thematic layer, updated B.E. 2564. */
+  railStations: `${BMA}/GI_Platform/BMAGI_Thematic/MapServer/36`,
+  /** Airports (ท่าอากาศยาน), BMA thematic layer: location points only. */
+  airports: `${BMA}/GI_Platform/BMAGI_Thematic/MapServer/43`,
 } as const;
 
 export type BmaLayer = keyof typeof BMA_LAYERS;

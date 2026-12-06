@@ -55,7 +55,7 @@ export function groupRings(rings: Ring[]): Ring[][] {
   return outers;
 }
 
-function toLngLat(frame: LocalFrame, ring: Ring): [number, number][] {
+export function toLngLat(frame: LocalFrame, ring: Ring): [number, number][] {
   const [ox, oy] = frame.originUtm;
   const ll = ring.map(([x, y]) => [...fromUtm([ox + x, oy + y])] as [number, number]);
   return [...ll, ll[0]!];
