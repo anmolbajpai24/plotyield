@@ -37,6 +37,22 @@ describe('concept designs', () => {
     expect(s().result.checklist).toBe(s().result.designs[0]!.checklist);
   });
 
+  it('keeps a failing concept selected when no concept is recommendable', () => {
+    loadGoldenSite();
+    const failing: DesignInput = {
+      ...designA,
+      id: 'failing-concept',
+      plates: designA.plates.map((plate) => ({
+        ...plate,
+        polygon: { outer: [[0, 0], [40, 0], [40, 50], [0, 50]] },
+      })),
+    };
+    s().setDesigns([failing]);
+    expect(s().result.designs[0]!.counts.Fail).toBeGreaterThan(0);
+    expect(s().result.selectedDesignId).toBe('failing-concept');
+    expect(s().result.checklist).toBe(s().result.designs[0]!.checklist);
+  });
+
   it('never claims parking stalls without a validated layout', () => {
     loadGoldenSite();
     s().setDesigns([{ ...designA, parking: null }]);
