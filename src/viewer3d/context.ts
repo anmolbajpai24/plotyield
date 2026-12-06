@@ -129,17 +129,18 @@ export function roadsFromGeoJSON(fc: FC, frame: LocalFrame, centre: XY, radius =
   return out;
 }
 
-const candidateFlags = new Map<string, { hideBma2008: boolean; osmContext: boolean }>();
+type CandidateFlags = { hideBma2008: boolean; osmContext: boolean; ring: LL[] };
+const candidateFlags = new Map<string, CandidateFlags>();
 
-async function flagsFor(id: string, signal: AbortSignal): Promise<{ hideBma2008: boolean; osmContext: boolean }> {
+async function flagsFor(id: string, signal: AbortSignal): Promise<CandidateFlags> {
   const cached = candidateFlags.get(id);
   if (cached) return cached;
   const r = await fetch(`${import.meta.env.BASE_URL}data/candidates.json`, { signal });
-  type Flags = { id: string; onSite?: { hideBma2008?: boolean }; osmContext?: boolean };
+  type Flags = { id: string; onSite?: { hideBma2008?: boolean }; osmContext?: boolean; ring?: LL[] };
   const json = (r.ok ? await r.json() : null) as { candidates?: Flags[] } | Flags[] | null;
   const list = Array.isArray(json) ? json : json?.candidates ?? [];
-  for (const c of list) candidateFlags.set(c.id, { hideBma2008: !!c.onSite?.hideBma2008, osmContext: !!c.osmContext });
-  return candidateFlags.get(id) ?? { hideBma2008: false, osmContext: false };
+  for (const c of list) candidateFlags.set(c.id, { hideBma2008: !!c.onSite?.hideBma2008, osmContext: !!c.osmContext, ring: c.ring ?? [] });
+  return candidateFlags.get(id) ?? { hideBma2008: false, osmContext: false, ring: [] };
 }
 
 function envelopeAround(frame: LocalFrame, centre: XY, radius: number): string {
@@ -190,15 +191,18 @@ export async function loadContext(opts: { candidateId: string | null; frame: Loc
   let buildings: ContextBuilding[] = [];
   const roadsP = Promise.all(BMA_ROADS.map((u) => getPaged((o) => bmaQuery(u, frame, centre, CONTEXT_RADIUS_M, 'OBJECTID,ROAD_WIDTH,ROAD_NAME', o), signal)));
   if (candidateId) {
-    const flags = await flagsFor(candidateId, signal).catch(() => ({ hideBma2008: false, osmContext: false }));
+    const flags = await flagsFor(candidateId, signal).catch((): CandidateFlags => ({ hideBma2008: false, osmContext: false, ring: [] }));
     const [bma, osm] = await Promise.all([
       getJSON(`${base}data/context/buildings_${candidateId}.geojson`, signal),
       flags.osmContext ? getJSON(`${base}data/context/osm_buildings_${candidateId}.geojson`, signal) : Promise.resolve(null),
     ]);
     let fromBma = bma ? buildingsFromGeoJSON(bma, frame, plot, 'bma-2008', centre) : [];
-    if (flags.hideBma2008) {
-      const n = fromBma.filter((b) => b.onPlot).length;
-      fromBma = fromBma.filter((b) => !b.onPlot);
+    if (flags.hideBma2008 && flags.ring.length >= 3) {
+      // The clearance evidence is for the candidate's own outline, not for a plot edited from it.
+      const cleared = cleanRing(flags.ring.map((p) => toLocal(frame, p)));
+      const isCleared = (b: ContextBuilding) => inside(centroid(b.outer), cleared);
+      const n = fromBma.filter(isCleared).length;
+      fromBma = fromBma.filter((b) => !isCleared(b));
       if (n) notes.push(`${n} buildings recorded on the plot in 2008 are hidden (since cleared).`);
     }
     buildings = [...fromBma, ...(osm ? buildingsFromGeoJSON(osm, frame, plot, 'osm', centre) : [])];
