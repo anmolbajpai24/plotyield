@@ -296,7 +296,7 @@ export class ViewerEngine {
       roads.receiveShadow = true;
       this.roadGroup.add(roads);
     }
-    this.roadGroup.visible = this.imagery !== 'ready';
+    this.roadsOverPhoto();
     this.applySun();
     this.requestRender();
   }
@@ -471,6 +471,19 @@ export class ViewerEngine {
     this.requestRender();
   }
 
+  /** Recorded road right-of-way stays visible over the photo, as a translucent band. */
+  private roadsOverPhoto() {
+    const photo = this.imagery === 'ready';
+    this.roadGroup.traverse((o) => {
+      const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (!mat) return;
+      if (mat.transparent !== photo) mat.needsUpdate = true;
+      mat.transparent = photo;
+      mat.opacity = photo ? 0.35 : 1;
+      mat.depthWrite = !photo;
+    });
+  }
+
   /** Advances a camera flight; true while one is running. */
   private stepFlight(now: number): boolean {
     const f = this.flight;
@@ -496,7 +509,7 @@ export class ViewerEngine {
     disposeGroup(this.imageryGroup);
     this.imagery = 'none';
     this.plainGround.visible = true;
-    this.roadGroup.visible = true;
+    this.roadsOverPhoto();
     if (!key || !m?.frame || typeof document === 'undefined') return;
     const frame = m.frame, centre = m.centre;
     const ctl = new AbortController();
@@ -516,7 +529,7 @@ export class ViewerEngine {
       if (tf) mk(tf, far, -0.2, 2);
       this.imagery = 'ready';
       this.plainGround.visible = false;
-      this.roadGroup.visible = false;
+      this.roadsOverPhoto();
       this.requestRender();
     }).catch(() => { this.imagery = 'failed'; });
   }
