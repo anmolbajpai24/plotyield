@@ -210,6 +210,13 @@ function splitHoles(paths: PathsD, f: Frame, what: string): ZoneResult {
   return piecesOrError(parts, f, what);
 }
 
+/** Simple pieces of a Clipper result (outers counter-clockwise, holes clockwise): each hole is split by vertical cuts; the pieces tile the region exactly. */
+export function simplePieces(rings: readonly Ring[], what: string): ZoneResult {
+  if (!rings.length) return { ok: true, pieces: [] };
+  const f = frameOf(rings[0]!);
+  return splitHoles(rings.map((r) => toPath(r, f)).filter((p) => Math.abs(pathArea2(p)) / 2 > 1e-9), f, what);
+}
+
 /** Simple pieces of a − b (holes split). For "what a constraint removes" geometry. */
 export function differencePieces(a: readonly Ring[], b: readonly Ring[]): ZoneResult {
   if (!a.length) return { ok: true, pieces: [] };

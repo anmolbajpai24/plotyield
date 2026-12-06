@@ -1,0 +1,98 @@
+{
+ "type": "Feature",
+ "properties": {
+  "id": "candidate-B-phahon",
+  "synthetic": false,
+  "provenance": "Copied unchanged from public/data/candidates.json (map's file), candidate B-phahon; closing vertex appended (the file stores an open ring). Underlying source: https://www.openstreetmap.org/way/1251549807 (v4), ODbL 1.0, © OpenStreetMap contributors. OSM-traced outline, not a title-deed or cadastral parcel.",
+  "copiedFrom": {
+   "file": "public/data/candidates.json",
+   "sha256": "08b8688fa9f20d265c13bbc161022cb4debb8c46e806f98e975f822d02d7a5a1",
+   "commit": "b886f9b",
+   "candidateId": "B-phahon",
+   "generatedAt": "2026-12-06T12:38:55+00:00"
+  },
+  "plotTolerance": {
+   "kind": "absolute",
+   "value": 3,
+   "unit": "m",
+   "basis": "capture-method",
+   "note": "OSM road-facing edges lie 1.8–4.8 m from the BMA basemap kerb line (layer 4); BMA footpath 3.0 m"
+  },
+  "description": "B · Phahonyothin car park + sports hall: real OSM outline used to test the tolerance bounds (v4)."
+ },
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     100.5511683,
+     13.7974108
+    ],
+    [
+     100.5511401,
+     13.7973232
+    ],
+    [
+     100.5510969,
+     13.7971934
+    ],
+    [
+     100.5507597,
+     13.7961802
+    ],
+    [
+     100.5507405,
+     13.7961203
+    ],
+    [
+     100.5507343,
+     13.7961011
+    ],
+    [
+     100.5507445,
+     13.796099
+    ],
+    [
+     100.5511566,
+     13.7961509
+    ],
+    [
+     100.5514412,
+     13.7961289
+    ],
+    [
+     100.5514491,
+     13.7966737
+    ],
+    [
+     100.5514454,
+     13.7967875
+    ],
+    [
+     100.5514362,
+     13.7974164
+    ],
+    [
+     100.5513476,
+     13.7974633
+    ],
+    [
+     100.5513378,
+     13.7974305
+    ],
+    [
+     100.5513276,
+     13.7973966
+    ],
+    [
+     100.5513172,
+     13.7973619
+    ],
+    [
+     100.5511683,
+     13.7974108
+    ]
+   ]
+  ]
+ }
+}

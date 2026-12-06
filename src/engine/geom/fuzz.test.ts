@@ -23,6 +23,7 @@ import { generateConcepts } from '../designs/generate';
 import { envelopeInput } from '../../state/envelopeGeometry';
 import siteJson from '../../../tests/fixtures/golden/site-A/site.json';
 import { computeEnvelope } from './envelope';
+import { plotBounds } from './bounds';
 import { fromUtm, type XY } from './projection';
 import { MAX_VERTICES, ringProblems, signedArea2, validatePlot, type GeomErrorCode } from './validate';
 
@@ -209,6 +210,30 @@ function runCase0(v: Variant, opts: { concepts: boolean; envelope?: boolean }): 
   if (JSON.stringify(res.plot.ringLngLat) !== JSON.stringify(given)) problems.push('validated ring differs from the input ring');
   const ori = signedArea2(res.plot.ringUtm.map(([x, y]) => [x - res.plot.ringUtm[0]![0], y - res.plot.ringUtm[0]![1]] as const)) > 0 ? 'ccw' : 'cw';
   if (ori !== res.plot.orientation) problems.push('orientation not as supplied');
+
+  // Tolerance bounds (v4): never throw, never touch the plot, simple pieces in the plot's winding,
+  // contracted ≤ plot ≤ expanded, finite, edge maps consistent; only an emptied erosion may fail.
+  const plotArea = Math.abs(signedArea2(res.plot.ringUtm.map(([x, y]) => [x - res.plot.ringUtm[0]![0], y - res.plot.ringUtm[0]![1]] as const))) / 2;
+  for (const d of BIG ? [0.4, 3] : [3]) for (const k of [-1, 1] as const) {
+    let g: ReturnType<typeof plotBounds>;
+    try { g = plotBounds(res.plot.ringUtm, d, k); } catch (e) { problems.push(`plotBounds(${k * d}) threw: ${(e as Error).message}`); continue; }
+    const tag = `bound ${k > 0 ? '+' : '−'}${d} m`;
+    if (!g.ok) { if (k > 0 || g.error.code !== 'OFFSET_COLLAPSED') problems.push(`${tag} failed: ${g.error.code} ${g.error.message}`); continue; }
+    const bad2: string[] = [];
+    scan(g, tag, bad2);
+    problems.push(...bad2);
+    if (k < 0 ? g.area_m2 > plotArea + 1e-6 : g.area_m2 < plotArea - 1e-6) problems.push(`${tag} area ${g.area_m2} vs plot ${plotArea}`);
+    for (const p of g.pieces) {
+      const o = p[0]!;
+      // the O(n²) simplicity check costs seconds on a 4000-vertex bound: FUZZ=1 only above 500
+      const probs = BIG || p.length <= 500 ? ringProblems(p.map(([x, y]) => [x - o[0], y - o[1]] as const)) : [];
+      if (probs.length) problems.push(`${tag} piece not simple: ${probs[0]!.code}`);
+      if (signedArea2(p.map(([x, y]) => [x - o[0], y - o[1]] as const)) > 0 !== (res.plot.orientation === 'ccw')) problems.push(`${tag} piece winding differs from the plot`);
+    }
+    if (g.plotEdges.length !== res.plot.ringUtm.length) problems.push(`${tag} edge map has ${g.plotEdges.length} entries for ${res.plot.ringUtm.length} edges`);
+    g.edgeSource.forEach((src, pi) => src.forEach((i, e) => { if (i !== null && !g.plotEdges[i]?.parts.some((x) => x.piece === pi && x.edge === e)) problems.push(`${tag} edge maps disagree at piece ${pi} edge ${e}`); }));
+  }
+  if (JSON.stringify(clone(v.input)) !== JSON.stringify(before)) problems.push('plotBounds changed the input');
 
   // Budget for the default run (FUZZ=1 runs everything): the envelope runs for CCW plots up to
   // 400 corners (the CW twin is still validated above; concepts below include CW plots); a
