@@ -25,6 +25,22 @@ test('dragging a vertex of a hand-drawn plot recalculates live', async ({ page }
   await page.getByTestId('map-edit').click();
   await page.waitForTimeout(1500);
 
+  // Late arrivals (zone and road lookups, auto-generated designs) legitimately recalculate. Wait until the
+  // page has been quiet for 3 s and generation is idle, so the control below only sees the pan.
+  let quietSince = Date.now();
+  let seen = await rev();
+  await expect
+    .poll(async () => {
+      const now = await rev();
+      if (now !== seen) {
+        seen = now;
+        quietSince = Date.now();
+      }
+      const idle = (await page.getByTestId('generation').getAttribute('data-status')) !== 'updating';
+      return idle && Date.now() - quietSince >= 3000;
+    }, { timeout: 90_000, intervals: [500] })
+    .toBe(true);
+
   // Control: dragging empty map space pans the map and must not recalculate.
   const empty = at(0.2, 0.8);
   const settled = await rev();
