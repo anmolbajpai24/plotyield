@@ -95,6 +95,13 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - **transitStationDistance:** 135 m ±80 m to Thong Lo BTS. No implemented rule reads it, and no transit FAR bonus is claimed (`I-far-bonus = none`). It is shown for display only.
 - **aviationHeightLimit: unknown.** A is 17.5 km from Suvarnabhumi and 21.1 km from Don Mueang. CAAT guidance is not the instrument in force. It could support "absent" only as `secondary`, capped at Conditional, and only if it explicitly covers A's location. Pass needs the Gazette safety-zone notices. R18's own params are unverified, so R18 and R26 are Conditional at best. That is acceptable for G2 as a plainly stated condition.
 
+## Concept designs, first pass (rules, Sun 6 Dec ~05:10 IST)
+
+- `generateConcepts(site, rules)` is a pure function built on geometry's massing and parking operations. Envelopes are intersected across the contracted and expanded plot bounds. Entrances are ≥ 27 m beyond the R23 minimum from every junction point after tolerance. Parking counts only validated stalls.
+- **Design assumptions (not legal values):** residential floor-to-floor 3.0 m; basement floor-to-floor 2.9 m; straight ramps at 14 %.
+- **Site A result:** A is an L-shape, 3 storeys, about 12 units, 154 stalls. B is a linear slab on Sukhumvit, 6 storeys, about 49 units, 87 stalls. Nothing fails. Remaining Conditionals come from inputs, not geometry: R2, R3, R11, R18, R19, R21, R22, R24. R15 is not implemented.
+- **Open problem (director):** both designs are low-rise, under 23 m and 10,000 m², on a plot whose plan FAR allows about 57,000 m² at the contracted bound. Rules found high-rise failing on (a) parking under the strictest reading, which caps a basement-only layout at about 48 m² of plot per stall, and (b) the high-rise 6 m fire road displacing the R7 planting. Being investigated: above-grade podium parking, mechanical stalls, and whether a fire road may be permeable. Any change to an interpretation default would go to the user.
+
 ## Git and deploy hygiene (director, after two incidents on Sun 6 Dec)
 
 - **Incident 1:** a UI commit imported geometry and rules exports that were not yet committed, so a clean checkout of HEAD did not build. Resolved by geometry's f1aed68. HEAD a670021 was verified in a clean worktree: tsc 0, vitest 160 passed and 4 skipped.
