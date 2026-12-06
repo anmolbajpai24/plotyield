@@ -36,7 +36,9 @@ export function WorkspaceDetails({
   const content = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const open = tab !== null;
-  useEffect(() => { if (content.current) content.current.scrollTop = 0; }, [tab]);
+  useEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
+  }, [tab]);
   useEffect(() => {
     if (!open) return;
     trigger.current = document.activeElement as HTMLElement;
@@ -52,11 +54,20 @@ export function WorkspaceDetails({
       aria-label="Workspace detail drawer"
       onKeyDown={(e) => {
         if (e.key === 'Tab') {
-          const controls = Array.from(drawer.current?.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]') ?? []).filter((el) => el.tabIndex >= 0 && !el.closest('[hidden]') && !el.matches(':disabled'));
+          const controls = Array.from(
+            drawer.current?.querySelectorAll<HTMLElement>(
+              'button, input, select, textarea, a[href], summary, [tabindex]',
+            ) ?? [],
+          ).filter((el) => el.tabIndex >= 0 && !el.closest('[hidden]') && !el.matches(':disabled'));
           const first = controls[0];
           const last = controls[controls.length - 1];
-          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
-          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last?.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first?.focus();
+          }
         }
         if (e.key === 'Escape') {
           e.stopPropagation();

@@ -259,7 +259,9 @@ summary:focus-visible,
   visibility: hidden;
   pointer-events: none;
 }
-.map-stage--hidden * { visibility: hidden !important; }
+.map-stage--hidden * {
+  visibility: hidden !important;
+}
 .workspace .gm-map {
   min-height: 0;
 }

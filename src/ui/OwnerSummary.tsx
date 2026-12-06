@@ -19,7 +19,11 @@ export function OwnerSummary({
     : result.inputErrors.length
       ? 'Complete the site inputs'
       : !selected
-        ? !site.plot ? 'Choose a site to begin' : generation.status === 'updating' ? 'Generating concepts…' : 'No evaluated concept yet'
+        ? !site.plot
+          ? 'Choose a site to begin'
+          : generation.status === 'updating'
+            ? 'Generating concepts…'
+            : 'No evaluated concept yet'
         : status === 'Fail'
           ? 'Selected design has failed checks'
           : status === 'Pass'
