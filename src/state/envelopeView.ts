@@ -1,4 +1,5 @@
 import type { EnvelopeSpec, Height, RoadFrontage, Status } from '../contracts/engine';
+import type { EnvelopeInput } from '../engine/geom';
 import { formatNumber } from './format';
 import type { ChecklistRow } from './viewModel';
 
@@ -52,6 +53,15 @@ export interface EnvelopeSlice {
 }
 
 export interface EnvelopeView {
+  /**
+   * true while the geometry for the current inputs is being computed in the worker. The slices, volumes
+   * and removed amounts then still describe the previous inputs, and the panel and map say so.
+   */
+  pending: boolean;
+  /** Id of the geometry job for these inputs; the worker's answer is applied only for the latest id. */
+  jobId: number;
+  /** Geometry job to run in the worker; null once computed (or when computed in place). */
+  job: EnvelopeInput | null;
   /** The engine's EnvelopeSpec this view was built from (for the section view). */
   spec: EnvelopeSpec;
   status: Status;

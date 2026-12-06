@@ -1,14 +1,21 @@
-import type { DesignInput, SiteInput } from '../contracts/engine';
+import type { DesignInput, InterpretationSelection, SiteInput } from '../contracts/engine';
+import type { DesignView } from './designsView';
 import { toSiteInput } from './engineAdapter';
 import { useFeasibility } from './store';
 
 export type GenerationResult =
-  | { ok: true; designs: DesignInput[]; notes: string[]; complete: boolean; unplaced: string[] }
+  | { ok: true; designs: DesignInput[]; notes: string[]; complete: boolean; unplaced: string[]; views?: DesignView[]; viewErrors?: string[] }
   | { ok: false; message: string };
+
+/** What the generator needs: the complete site, and the user's interpretation choices for evaluating the designs. */
+export interface GenerationRequest {
+  site: SiteInput;
+  selection: InterpretationSelection;
+}
 
 /** Runs the generator for one site. Returns a function that cancels the run. */
 export interface GenerationRunner {
-  run(site: SiteInput, done: (r: GenerationResult) => void): () => void;
+  run(req: GenerationRequest, done: (r: GenerationResult) => void): () => void;
 }
 
 export const DEBOUNCE_MS = 400;
@@ -45,7 +52,7 @@ export function createGenerationController(runner: GenerationRunner, debounceMs 
     }
     const mine = ++token;
     st.setGeneration({ status: 'updating' });
-    cancel = runner.run(site, (r) => {
+    cancel = runner.run({ site, selection: st.interpretationSelection }, (r) => {
       if (mine !== token) return;
       cancel = null;
       const s = store.getState();
@@ -53,7 +60,9 @@ export function createGenerationController(runner: GenerationRunner, debounceMs 
         s.setGeneration({ status: 'error', notes: [`The concept generator failed: ${r.message}`] });
         return;
       }
-      s.setDesigns(r.designs);
+      // The worker evaluates the designs it generated; without it (tests) they are evaluated in place.
+      if (r.views) s.applyGeneratedDesigns(r.designs, r.views, r.viewErrors ?? []);
+      else s.setDesigns(r.designs);
       s.setGeneration({
         status: 'idle',
         runs: s.generation.runs + 1,

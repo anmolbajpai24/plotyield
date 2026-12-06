@@ -70,6 +70,8 @@ export interface EvaluationView {
   envelope: EnvelopeView | null;
   /** Evaluated concept designs (empty until designs exist or the site is incomplete). */
   designs: DesignView[];
+  /** Problems evaluating individual designs (kept so a reused evaluation can show them again). */
+  designErrors: string[];
   /** Design whose results fill the checklist and area panel; null = rule catalogue. */
   selectedDesignId: string | null;
 }

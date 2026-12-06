@@ -7,7 +7,10 @@ import { AreasPanel } from './ui/AreasPanel';
 import { DesignComparison } from './ui/DesignComparison';
 import { SectionView } from './ui/SectionView';
 import { DesignConditions } from './ui/DesignConditions';
-import { MapView } from './map';
+import { lazy, Suspense } from 'react';
+
+// The map (MapLibre) is the largest piece; the rest of the page does not wait for it.
+const MapView = lazy(() => import('./map').then((m) => ({ default: m.MapView })));
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
 
@@ -39,7 +42,9 @@ export function App() {
         <InputsPanel />
         <div className="stage">
           <section className="panel viewport" aria-label="Map and 3D view">
-            <MapView />
+            <Suspense fallback={<p className="empty" data-testid="map-loading">Loading the map…</p>}>
+              <MapView />
+            </Suspense>
           </section>
           {!isTypeEvaluated(buildingType) && (
             <section className="panel notice" aria-label="Partial check" data-testid="type-notice">

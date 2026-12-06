@@ -3,7 +3,7 @@ import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
 import { assumedCrownTol, crownIsAssumed } from '../engine/rules/model';
 import { formatInputSource, formatMeasured, formatNumber, formatTolerance, toChecklistRow } from './format';
-import { withGeometry } from './envelopeGeometry';
+import { geometryJob, withGeometry } from './envelopeGeometry';
 import { countStatuses, designMetrics, type DesignView } from './designsView';
 import { envelopeConstraints, type EnvelopeLayers, type EnvelopeView } from './envelopeView';
 import type { SiteDraft } from './site';
@@ -267,6 +267,69 @@ function disclose(site: SiteDraft, selection: InterpretationSelection): InputDis
   return out;
 }
 
+/** The envelope with its geometry left to the worker: the previous geometry stays (marked pending) until it answers. */
+function deferred(base: EnvelopeView, previous: EnvelopeView | null, jobId: number, reuse: boolean, job: EnvelopeView['job']): EnvelopeView {
+  const prev = previous?.computed ? previous : null;
+  // reuse: the geometry inputs did not change, so the previous geometry is current and no job is needed.
+  const current = reuse && prev !== null && !prev.pending;
+  return {
+    ...base,
+    pending: !current,
+    jobId: current ? prev!.jobId : jobId,
+    job: current ? null : job,
+    slices: prev?.slices ?? null,
+    computed: prev?.computed ?? null,
+    top_m: prev?.top_m ?? null,
+    envelopeVolume_m3: prev?.envelopeVolume_m3 ?? null,
+    prismVolume_m3: prev?.prismVolume_m3 ?? null,
+    plotArea_m2: prev?.plotArea_m2 ?? null,
+    constraints: base.constraints.map((c) => {
+      const p = prev?.constraints.find((x) => x.id === c.id);
+      return p
+        ? { ...c, removedFootprint_m2: p.removedFootprint_m2, removedAlone_m3: p.removedAlone_m3, removedUnique_m3: p.removedUnique_m3, removedNote: p.removedNote, removed: p.removed, unknownReason: p.unknownReason }
+        : c;
+    }),
+    notes: current ? prev!.notes : base.notes,
+  };
+}
+
+/** Evaluates each design against the site: the heavy part, run in the worker when one is installed. */
+export function evaluateDesigns(
+  siteInput: SiteInput,
+  designs: DesignInput[],
+  userSelection: InterpretationSelection,
+): { views: DesignView[]; errors: string[] } {
+  const selection = effectiveSelection(userSelection);
+  const toRows = (rs: RuleResult[]) => rs.map((r) => toChecklistRow(r, rules.rules.find((d) => d.id === r.ruleId)));
+  const views: DesignView[] = [];
+  const errors: string[] = [];
+  for (const d of designs) {
+    const ev = engine.evaluate(siteInput, d, selection);
+    const failure = (ev as Partial<GeometryFailure>).errors;
+    if (failure) {
+      errors.push(`Design ${d.label}: ${failure.map((e) => e.message).join('; ')}`);
+      continue;
+    }
+    const e = ev as DesignEvaluation;
+    const rows = toRows(e.results);
+    views.push({ id: d.id, label: d.label, overall: e.overall, counts: countStatuses(rows), metrics: designMetrics(d, e), checklist: rows, evaluation: e, design: d });
+  }
+  return { views, errors };
+}
+
+/**
+ * How `evaluate` gets the design views and the envelope geometry:
+ * - designs 'evaluate' (default): evaluated here, on this thread.
+ * - designs 'given': views computed elsewhere (the worker) or kept from an earlier evaluation.
+ *   `stale` = they belong to an earlier site: the envelope panel then uses the rule catalogue, not them.
+ * - geometry 'compute' (default): computed here. 'defer': left to the worker; the previous geometry stays
+ *   in the view, marked pending, and `envelope.job` carries what the worker must compute.
+ */
+export interface EvaluateOptions {
+  designs?: { mode: 'given'; views: DesignView[]; errors: string[]; stale: boolean };
+  geometry?: { mode: 'defer'; previous: EnvelopeView | null; jobId: number; reuse: boolean } | { mode: 'given'; envelope: EnvelopeView };
+}
+
 export function evaluate(
   site: SiteDraft,
   userSelection: InterpretationSelection,
@@ -274,6 +337,7 @@ export function evaluate(
   layers: EnvelopeLayers = {},
   designs: DesignInput[] = [],
   selectedDesignId: string | null = null,
+  opts: EvaluateOptions = {},
 ): EvaluationView {
   const geomErrors = plotGeometryErrors(site).map((e) => `Plot rejected: ${e.message}`);
   const inputErrors = [...geomErrors, ...validateDraft(site)];
@@ -282,29 +346,27 @@ export function evaluate(
   const { results, errors, spec } = runEngine(siteInput, site.buildingType, selection, inputErrors);
   const toRows = (rs: RuleResult[]) => rs.map((r) => toChecklistRow(r, rules.rules.find((d) => d.id === r.ruleId)));
   const catalogueRows = toRows(results);
-  const designViews: DesignView[] = [];
-  const designErrors: string[] = [];
-  if (siteInput && spec) {
-    for (const d of designs) {
-      const ev = engine.evaluate(siteInput, d, selection);
-      const failure = (ev as Partial<GeometryFailure>).errors;
-      if (failure) {
-        designErrors.push(`Design ${d.label}: ${failure.map((e) => e.message).join('; ')}`);
-        continue;
-      }
-      const e = ev as DesignEvaluation;
-      const rows = toRows(e.results);
-      designViews.push({ id: d.id, label: d.label, overall: e.overall, counts: countStatuses(rows), metrics: designMetrics(d, e), checklist: rows, evaluation: e, design: d });
-    }
+  let designViews: DesignView[] = [];
+  let designErrors: string[] = [];
+  if (opts.designs) {
+    designViews = opts.designs.views;
+    designErrors = opts.designs.errors;
+  } else if (siteInput && spec) {
+    ({ views: designViews, errors: designErrors } = evaluateDesigns(siteInput, designs, userSelection));
   }
   const selected = designViews.find((d) => d.id === selectedDesignId) ?? designViews[0] ?? null;
   // The checklist shows the selected design; without one, the rule catalogue. Envelope statuses
   // come from the same rows, so they never depend on display toggles.
   const checklist = selected ? selected.checklist : catalogueRows;
+  // Envelope statuses never come from designs of an earlier site.
+  const envelopeRows = opts.designs?.stale ? catalogueRows : checklist;
   const base: EnvelopeView | null = spec && {
     spec,
     status: spec.status,
-    constraints: envelopeConstraints(spec, site.roads, checklist, layers),
+    constraints: envelopeConstraints(spec, site.roads, envelopeRows, layers),
+    pending: false,
+    jobId: 0,
+    job: null,
     slices: null,
     computed: null,
     top_m: null,
@@ -313,7 +375,12 @@ export function evaluate(
     plotArea_m2: null,
     notes: spec.notes,
   };
-  const envelope = base && siteInput && spec ? withGeometry(base, siteInput, spec, selection, layers) : base;
+  let envelope: EnvelopeView | null = base;
+  if (base && siteInput && spec) {
+    if (opts.geometry?.mode === 'given') envelope = opts.geometry.envelope;
+    else if (opts.geometry?.mode === 'defer') envelope = deferred(base, opts.geometry.previous, opts.geometry.jobId, opts.geometry.reuse, geometryJob(base, siteInput, spec, selection, layers));
+    else envelope = withGeometry(base, siteInput, spec, selection, layers);
+  }
   return {
     contractVersion: `v${contractVersion}`,
     engine: 'connected',
@@ -323,6 +390,7 @@ export function evaluate(
     checklist,
     envelope,
     designs: designViews,
+    designErrors,
     selectedDesignId: selected?.id ?? null,
   };
 }

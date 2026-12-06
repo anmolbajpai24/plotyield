@@ -1,14 +1,15 @@
 import { generateConcepts } from '../engine/designs/generate';
 import { rules } from '../engine';
-import type { SiteInput } from '../contracts/engine';
-import type { GenerationResult } from './generation';
+import type { GenerationRequest, GenerationResult } from './generation';
+import { evaluateDesigns } from './engineAdapter';
 
 // Runs the concept generator off the main thread so the map and inputs stay responsive.
-self.onmessage = (e: MessageEvent<{ site: SiteInput }>) => {
+self.onmessage = (e: MessageEvent<GenerationRequest>) => {
   let out: GenerationResult;
   try {
     const c = generateConcepts(e.data.site, rules);
-    out = { ok: true, designs: c.designs, notes: c.notes, complete: c.complete, unplaced: c.unplaced };
+    const ev = evaluateDesigns(e.data.site, c.designs, e.data.selection);
+    out = { ok: true, designs: c.designs, notes: c.notes, complete: c.complete, unplaced: c.unplaced, views: ev.views, viewErrors: ev.errors };
   } catch (err) {
     out = { ok: false, message: err instanceof Error ? err.message : String(err) };
   }

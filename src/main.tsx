@@ -1,20 +1,40 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
 import './styles/app.css';
-import { useFeasibility } from './state/store';
-import { installGeneration } from './state/generation';
-import { workerRunner } from './state/workerRunner';
 
-// Test hook: the e2e golden-fixture check loads a known site and design through the store, the same
-// actions the map and inputs use. It holds no secrets and grants nothing the page cannot already do.
-(window as unknown as { __feasibility: typeof useFeasibility }).__feasibility = useFeasibility;
-
-// Concept designs regenerate in a Web Worker whenever the site changes (not installed in unit tests).
-installGeneration(workerRunner());
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// The shell paints first. The app, the rules engine and the workers load after it, so a slow phone or
+// network shows the page straight away instead of a blank screen.
+const root = createRoot(document.getElementById('root')!);
+root.render(
+  <div className="app">
+    <header className="topbar">
+      <div>
+        <h1>Bangkok Y.10 Condo Feasibility</h1>
+        <p className="muted" data-testid="shell-loading">Loading the rules engine…</p>
+      </div>
+    </header>
+  </div>,
 );
+
+void Promise.all([
+  import('./App'),
+  import('./state/store'),
+  import('./state/generation'),
+  import('./state/geometry'),
+  import('./state/workerRunner'),
+]).then(([{ App }, { useFeasibility }, generation, geometry, runners]) => {
+  // Test hook: the e2e golden-fixture check loads a known site and design through the store, the same
+  // actions the map and inputs use. It holds no secrets and grants nothing the page cannot already do.
+  (window as unknown as { __feasibility: typeof useFeasibility }).__feasibility = useFeasibility;
+  // Concept designs regenerate in a Web Worker whenever the site changes (not installed in unit tests),
+  // and the envelope geometry is computed in a second one.
+  generation.installGeneration(runners.workerRunner());
+  geometry.installGeometry(runners.geometryWorkerRunner());
+  // From here the heavy work (designs, envelope geometry) runs in workers and the store shows pending results.
+  useFeasibility.getState().setAsyncEvaluation(true);
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

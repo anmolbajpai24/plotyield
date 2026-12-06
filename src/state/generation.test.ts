@@ -21,8 +21,8 @@ function loadSite() {
 function fakeRunner() {
   const runs: { site: SiteInput; finish: (r: GenerationResult) => void; cancelled: boolean }[] = [];
   const runner: GenerationRunner = {
-    run(si, done) {
-      const r = { site: si, finish: done, cancelled: false };
+    run(req, done) {
+      const r = { site: req.site, finish: done, cancelled: false };
       runs.push(r);
       return () => { r.cancelled = true; };
     },

@@ -47,6 +47,21 @@ function computeMemo(input: EnvelopeInput) {
   return memoValue!;
 }
 
+/** The geometry job for this site: what the worker (or computeMemo) is asked to compute. */
+export function geometryJob(
+  view: EnvelopeView,
+  site: SiteInput,
+  spec: EnvelopeSpec,
+  selection: InterpretationSelection,
+  layers: EnvelopeLayers,
+): EnvelopeInput {
+  const keys = view.constraints.filter((c) => c.hasGeometry && !c.partOf).map((c) => c.id);
+  const input = envelopeInput(site, spec, selection);
+  const hidden = new Set(Object.entries(layers).filter(([, v]) => v === false).map(([k]) => k));
+  if (hidden.size > 0) input.enabled = new Set(keys.filter((k) => !hidden.has(k)));
+  return input;
+}
+
 /** Fills the panel items with geometry's measurements and adds the slices for the map. */
 export function withGeometry(
   view: EnvelopeView,
@@ -55,11 +70,15 @@ export function withGeometry(
   selection: InterpretationSelection,
   layers: EnvelopeLayers,
 ): EnvelopeView {
-  const keys = view.constraints.filter((c) => c.hasGeometry && !c.partOf).map((c) => c.id);
-  const input = envelopeInput(site, spec, selection);
-  const hidden = new Set(Object.entries(layers).filter(([, v]) => v === false).map(([k]) => k));
-  if (hidden.size > 0) input.enabled = new Set(keys.filter((k) => !hidden.has(k)));
-  const r = computeMemo(input);
+  return mergeGeometry(view, site.roads, computeMemo(geometryJob(view, site, spec, selection, layers)));
+}
+
+/** Cheap: puts a computed envelope into the view. Used on the main thread for results from the worker. */
+export function mergeGeometry(
+  view: EnvelopeView,
+  roads: SiteInput['roads'],
+  r: EnvelopeResult | { ok: false; error: { message: string } },
+): EnvelopeView {
   if (!r.ok) return { ...view, notes: [...view.notes, `Envelope geometry could not be computed: ${r.error.message}`] };
 
   const measured = (rm: EnvelopeRemoval) => ({
@@ -76,7 +95,7 @@ export function withGeometry(
     const combined: EnvelopeConstraint = { ...c, ...measured(rm) };
     // Geometry's per-road parts of this rule follow it, mirroring its visibility.
     const parts = r.removals.filter((x) => x.partOf === c.id && x.roadId !== undefined).map((x): EnvelopeConstraint => {
-      const road = site.roads.find((rd) => rd.id === x.roadId);
+      const road = roads.find((rd) => rd.id === x.roadId);
       const name = road?.name ?? x.roadId!;
       return {
         ...c,
