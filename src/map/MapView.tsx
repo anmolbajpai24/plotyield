@@ -224,6 +224,7 @@ export function MapView({ className }: MapViewProps) {
       creditsToggle.textContent = 'Credits';
       creditsToggle.title = 'Map credits and attribution';
       creditsToggle.setAttribute('aria-label', 'Map credits and attribution');
+      creditsToggle.setAttribute('role', 'button');
     }
     (window as unknown as { __gmMap?: MLMap }).__gmMap = map; // e2e hook
 
