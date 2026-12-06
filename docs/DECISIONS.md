@@ -185,6 +185,11 @@ Note on times: sessions were paused about 03:35–14:15 IST on Sun 6 Dec. Entry 
   - All five acks were given on the committed bytes, each reviewing `git diff 57ff559 8502fac`: rules, director, map, geometry and ui.
   - R14's inlet field is disclosure only. MR33 cl. 29/1(1) states no distance, so R14 stays Conditional unless the user approves a maximum-distance interpretation.
   - The shared working copy of engine.ts had CRLF bytes (4c36ebc0…). The committed LF bytes are canonical.
+- **v4 FROZEN, Sun 6 Dec 2026 20:03 IST** at committed `src/contracts/engine.ts` sha256 `a8a6011fc8fe79a5b29a6b633ccc2f1b12c800a52fc63c702b9006e725024d29` (commit **a805957**).
+  - Plot bounds are erosion and dilation by d (round joins, 1 cm conservative). The contracted bound may have several pieces, with summed area. Edges are traced. `offset-collapsed` only when the eroded region is empty or under 1 m². Adds optional `PlotBoundTrace` and `DesignEvaluation.plotBounds`.
+  - Acks on the committed bytes, each after reviewing `git diff 35f32d7 a805957`: director, map, geometry, rules, ui.
+  - Process note: a805957 reached origin/main about 5 minutes before the last ack, carried by ui's push of 987db09. Production was not deployed from it.
+  - Documented outside the contract: boundary-geometry rules are Unknown at a multi-piece contracted bound, stated in RULES.md and the rule notes.
 - Any change from here is v2, following the CLAUDE.md process: rules sends the diff and reason to all owners, increments `contractVersion`, the director logs it, and every owner acks.
 
 ## User decisions, Sun 6 Dec ~02:45 IST
