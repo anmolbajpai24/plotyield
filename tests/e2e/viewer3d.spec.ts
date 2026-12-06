@@ -7,7 +7,7 @@ type W = { __viewer3d?: { stats: () => Stats }; __noReload?: boolean };
 // all without a reload. Needs WebGL in the test browser; context data is the shipped candidate file.
 test('3D viewer shows the site, two designs and updates live', async ({ page }) => {
   // Software WebGL in CI draws the orbiting scene slowly; give the whole flow room.
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await page.goto('/');
   await page.evaluate(() => ((window as unknown as W).__noReload = true));
   const stats = () => page.evaluate(() => (window as unknown as W).__viewer3d?.stats() ?? null);
@@ -31,6 +31,16 @@ test('3D viewer shows the site, two designs and updates live', async ({ page }) 
     await expect.poll(async () => (await stats())?.glowMaterialCount).toBe(materials);
   }
   await page.getByTestId('x-layers-open').click();
+  await expect(page.getByTestId('v3d-envelope-pending')).toBeHidden();
+  const originalVolume = await page.getByTestId('v3d-envelope-volume').textContent();
+  await page.getByTestId('v3d-constraint-heightPlane:R11').uncheck();
+  await expect(page.getByTestId('v3d-envelope-warning')).toContainText('R11');
+  await expect(page.getByTestId('v3d-envelope-volume')).not.toHaveText(originalVolume!);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('v3d-envelope-warning')).toBeVisible();
+  await page.getByTestId('x-layers-open').click();
+  await page.getByTestId('v3d-reset-constraints').click();
+  await expect(page.getByTestId('v3d-envelope-warning')).toBeHidden();
   await page.getByTestId('v3d-context').uncheck();
   await page.getByTestId('v3d-envelope').uncheck();
   await expect.poll(async () => { const v = await stats(); return [v?.contextVisible, v?.roadsVisible, v?.envelopeVisible]; }).toEqual([false, false, false]);

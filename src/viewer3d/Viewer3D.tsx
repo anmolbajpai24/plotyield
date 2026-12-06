@@ -41,6 +41,8 @@ export default function Viewer3D() {
   const generation = useFeasibility((s) => s.generation.status);
   const checklist = useFeasibility((s) => s.result.checklist);
   const plotErrors = useFeasibility((s) => s.result.plotErrors);
+  const setEnvelopeVisible = useFeasibility((s) => s.setEnvelopeLayerVisible);
+  const restoreEnvelope = useFeasibility((s) => s.showAllEnvelopeLayers);
 
   // Designs on screen while the generator reruns belong to the site they were made for. Draw them
   // only while that is still the site in view; never place one site's designs on another plot.
@@ -236,6 +238,7 @@ export default function Viewer3D() {
             <nav className="x-views" aria-label="Camera view">{views}</nav>
           </header>
           <div className="x-warnings" role="status">
+            {envelope?.pending && <div className="x-glass x-badge" data-testid="v3d-envelope-pending">Updating the envelope… Previous geometry shown.</div>}
             {model.plot && generation === 'updating' && <div className="x-glass x-badge" data-testid="v3d-updating">Updating designs…</div>}
             {model.plot && generation === 'error' && <div className="x-glass x-badge x-badge--warn">Designs could not be updated for this plot; showing the plot and envelope only.</div>}
             {model.plot && model.disabledRuleIds.length > 0 && <div className="x-glass x-badge x-badge--warn" data-testid="v3d-envelope-warning">Relaxed envelope — {model.disabledRuleIds.join(', ')} excluded. Not the all-rules allowed envelope.</div>}
@@ -291,6 +294,17 @@ export default function Viewer3D() {
               </label>
               <label><input type="checkbox" checked={showEnvelope} onChange={(e) => setShowEnvelope(e.target.checked)} data-testid="v3d-envelope" /> {model.disabledRuleIds.length ? 'Relaxed envelope' : 'Allowed envelope'}</label>
               <label><input type="checkbox" checked={showContext} onChange={(e) => setShowContext(e.target.checked)} data-testid="v3d-context" /> Neighbours and roads</label>
+              {envelope && <fieldset className="x-env-rules">
+                <legend>Inspect rule effects</legend>
+                <p>Picture only: hiding a constraint shows a relaxed comparison. Designs and checklists still use every rule.</p>
+                <button type="button" onClick={restoreEnvelope} data-testid="v3d-reset-constraints">Restore all rules</button>
+                {envelope.constraints.filter((c) => !c.partOf && c.kind !== 'opening').map((c) => <label key={c.id}>
+                  <input type="checkbox" checked={c.visible} onChange={(e) => setEnvelopeVisible(c.id, e.target.checked)} data-testid={`v3d-constraint-${c.id}`} />
+                  <span>{c.label}<small>{c.removedUnique_m3 === null ? 'Geometric effect not available' : `${Math.round(c.removedUnique_m3).toLocaleString('en-GB')} m³ unique reduction`}</small></span>
+                </label>)}
+                {envelope.envelopeVolume_m3 !== null && <p data-testid="v3d-envelope-volume">Geometric space: {Math.round(envelope.envelopeVolume_m3).toLocaleString('en-GB')} m³</p>}
+                <p>Overlapping rules can add no further cut. FAR, OSR, parking and other design-dependent checks are not independent 3D cuts; see the rule checklist.</p>
+              </fieldset>}
               <p data-testid="v3d-status">
                 {contextState === 'loading' && 'Loading neighbours and roads… '}
                 {contextState === 'ready' && (

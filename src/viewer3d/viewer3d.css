@@ -68,6 +68,10 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
 .x-pop label { display: flex; align-items: center; gap: 8px; }
 .x-pop select { margin-left: auto; font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(31, 42, 38, 0.2); background: #fff; }
 .x-pop p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: #5b645f; }
+.x-env-rules { min-width: 0; margin: 4px 0; padding: 8px; border: 1px solid #bdc4bf; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+.x-env-rules label { align-items: flex-start; font-size: 12px; }
+.x-env-rules label span { min-width: 0; overflow-wrap: anywhere; }
+.x-env-rules small { display: block; color: #5b645f; }
 
 .x-sheet { position: absolute; top: 76px; right: 14px; bottom: 76px; width: min(560px, calc(100vw - 28px)); overflow: auto; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 .x-sheet { overflow-x: hidden; }
