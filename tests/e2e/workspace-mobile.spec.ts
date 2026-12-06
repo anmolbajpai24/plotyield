@@ -20,4 +20,8 @@ test('phone workspace keeps status controls and tables usable without page overf
     await page.getByRole('tab', { name: tab, exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
+  await page.getByRole('button', { name: 'Close details' }).click();
+  await page.setViewportSize({ width: 390, height: 667 });
+  await page.getByTestId('map-candidate-B-phahon').click();
+  await expect(page.getByTestId('map-candidate-B-phahon')).toHaveAttribute('aria-pressed', 'true');
 });
