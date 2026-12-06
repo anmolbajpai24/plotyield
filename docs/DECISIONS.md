@@ -98,7 +98,11 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 ## Concept designs, first pass (rules, Sun 6 Dec ~15:00 IST)
 
 - `generateConcepts(site, rules)` is a pure function built on geometry's massing and parking operations. Envelopes are intersected across the contracted and expanded plot bounds. Entrances are ≥ 27 m beyond the R23 minimum from every junction point after tolerance. Parking counts only validated stalls.
-- **Design assumptions (not legal values):** residential floor-to-floor 3.0 m; basement floor-to-floor 2.9 m; straight ramps at 14 %.
+- **Design assumptions (not legal values; rules, updated Sun 18:35):**
+  - Floor-to-floor: residential 3.0 m; podium parking 3.2 m; ground floor 4.5 m; basement 2.9 m.
+  - Straight ramps at 14 %.
+  - Concept C: entrance 9 m from the podium edge. Site A's tower-grid phase and ramp side are stored from the offline 9-phase search (`GRID_HINTS`, keyed by plot coordinates); other plots try 3 phases at podium heights 7, 8 and 9.
+  - Generation time on site A: about 170 ms warm, 540 ms cold, for C, B and A together (after geometry d1d14d0).
 - **Site A result:** A is an L-shape, 3 storeys, about 12 units, 154 stalls. B is a linear slab on Sukhumvit, 6 storeys, about 49 units, 87 stalls. Nothing fails. Remaining Conditionals come from inputs, not geometry: R2, R3, R11, R18, R19, R21, R22, R24. R15 is not implemented.
 - **Open problem (director):** both designs are low-rise, under 23 m and 10,000 m², on a plot whose plan FAR allows about 57,000 m² at the contracted bound. Rules found high-rise failing on (a) parking under the strictest reading, which caps a basement-only layout at about 48 m² of plot per stall, and (b) the high-rise 6 m fire road displacing the R7 planting. Being investigated: above-grade podium parking, mechanical stalls, and whether a fire road may be permeable. Any change to an interpretation default would go to the user.
 
