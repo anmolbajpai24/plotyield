@@ -110,3 +110,23 @@ test('concept design comparison shows its placeholder before designs exist', asy
   await expect(page.getByTestId('designs-empty')).toBeVisible();
   await expect(page.getByTestId('checklist-title')).toHaveText('Rule checklist');
 });
+
+// public/data must ship: a bare "data" line in .vercelignore once dropped it, and the SPA rewrite
+// then served index.html for /data/candidates.json while every other test still passed.
+test('candidate data is served as JSON with three candidates, and missing data files 404', async ({ request }) => {
+  const res = await request.get('/data/candidates.json');
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toMatch(/json/);
+  const body = (await res.json()) as { candidates: { id: string }[] };
+  expect(body.candidates.map((c) => c.id)).toEqual(['A-skv53', 'B-phahon', 'C-ratchawithi']);
+  const missing = await request.get('/data/does-not-exist.json');
+  expect(missing.status()).toBe(404);
+});
+
+test('clicking candidate A loads the plot and roads and shows an envelope volume', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('map-candidate-A-skv53').click({ timeout: 20_000 });
+  await expect(page.getByTestId('map-plot-source')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('road-0-width')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('env-total')).toContainText('m³', { timeout: 30_000 });
+});
