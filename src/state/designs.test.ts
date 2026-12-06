@@ -64,16 +64,18 @@ describe('overlays reach the engine', () => {
   });
 });
 
+const TOL = (v: number | null) => ({ toleranceDefaults: v === null ? [] : [{ input: 'datums.roadCrown.unknownStatusRoad', tolerance: { value: v } }] });
+
 describe('road crown default', () => {
   it('shows the rules default as assumed, and a measured crown overrides it', async () => {
     const { crownDisclosure } = await import('./engineAdapter');
     const base = siteJson as unknown as SiteInput;
     const id = base.roads[0]!.id;
     const lane = { ...base, roads: [{ ...base.roads[0]!, publicStatus: 'unknown' as const }], datums: { ...base.datums, roadCrownAboveSiteGrade: {} } };
-    expect(crownDisclosure(lane, id, 'Lane', 0.5)).toMatchObject({ value: 'Assumed at site grade (0.00 m)', source: 'Assumed (rules default), not surveyed', tolerance: '±0.50 m (assumed)' });
-    expect(crownDisclosure(lane, id, 'Lane', null)).toMatchObject({ value: 'Not known' });
+    expect(crownDisclosure(lane, id, 'Lane', TOL(0.5))).toMatchObject({ value: 'Assumed at site grade (0.00 m)', source: 'Assumed (rules default), not surveyed', tolerance: '±0.50 m (assumed)' });
+    expect(crownDisclosure(lane, id, 'Lane', TOL(null))).toMatchObject({ value: 'Not known' });
     const measured = { ...lane, datums: { ...lane.datums, roadCrownAboveSiteGrade: { [id]: { value: 0.2, tolerance: { kind: 'absolute' as const, value: 0.05, unit: 'm' as const, basis: 'user-declared' as const }, provenance: { source: 'user' as const, note: 'Entered by user' } } } } };
-    expect(crownDisclosure(measured as never, id, 'Lane', 0.5).source).not.toMatch(/Assumed/);
+    expect(crownDisclosure(measured as never, id, 'Lane', TOL(0.5)).source).not.toMatch(/Assumed/);
   });
 });
 
@@ -87,7 +89,23 @@ describe('road crown default from the real rules file', () => {
     const base = siteJson as unknown as SiteInput;
     const id = base.roads[0]!.id;
     const lane = { ...base, roads: [{ ...base.roads[0]!, publicStatus: 'unknown' as const }], datums: { ...base.datums, roadCrownAboveSiteGrade: {} } };
-    expect(crownAt(lane, id, { id: 'nominal', perturbations: {} }, tol)).toBe(0);
-    expect(crownDisclosure(lane, id, 'Lane', tol).source).toBe('Assumed (rules default), not surveyed');
+    expect(crownAt(lane, id, { id: 'nominal', perturbations: {} }, rules)).toBe(0);
+    expect(crownDisclosure(lane, id, 'Lane').source).toBe('Assumed (rules default), not surveyed');
+  });
+});
+
+describe('public-road crown default', () => {
+  it('is assumed for a public road with no measured crown, using the rules file per status', async () => {
+    const { rules } = await import('../engine');
+    const { assumedCrownTol, crownIsAssumed } = await import('../engine/rules/model');
+    const { crownDisclosure } = await import('./engineAdapter');
+    const base = siteJson as unknown as SiteInput;
+    const id = base.roads[0]!.id;
+    const pub = { ...base, roads: [{ ...base.roads[0]!, publicStatus: 'public' as const }], datums: { ...base.datums, roadCrownAboveSiteGrade: {} } };
+    const tol = assumedCrownTol(rules, 'public');
+    expect(crownIsAssumed(pub, id, rules)).toBe(tol !== null);
+    if (tol !== null) expect(crownDisclosure(pub, id, 'Road').source).toBe('Assumed (rules default), not surveyed');
+    const priv = { ...pub, roads: [{ ...pub.roads[0]!, publicStatus: 'private-servitude' as const }] };
+    expect(crownDisclosure(priv, id, 'Road').value).toBe('Not known');
   });
 });

@@ -1,7 +1,7 @@
 import { contractVersion, NOT_EVALUATED_FOR_TYPE_LABEL, type BuildingType, type DesignEvaluation, type DesignInput, type EnvelopeSpec, type GeometryFailure, type InterpretationSelection, type Height, type LegalProvenance, type Measured, type Overlay, type RuleResult, type SiteInput } from '../contracts/engine';
 import { defaultSelection, engine, rules } from '../engine';
 import { fromUtm, validatePlot, type GeomError } from '../engine/geom';
-import { assumedCrownTol, crownAt } from '../engine/rules/model';
+import { assumedCrownTol, crownIsAssumed } from '../engine/rules/model';
 import { formatInputSource, formatMeasured, formatNumber, formatTolerance, toChecklistRow } from './format';
 import { withGeometry } from './envelopeGeometry';
 import { countStatuses, designMetrics, type DesignView } from './designsView';
@@ -159,13 +159,15 @@ function overlayValue(key: OverlayKey, o: Overlay<unknown> | undefined): { value
  * Road crown row. A measured crown (the road editor's per-road override) wins; otherwise, when rules'
  * default applies to this road (crownAt resolves it), it is shown as assumed, never as surveyed.
  */
-export function crownDisclosure(site: Pick<SiteInput, 'datums' | 'roads'>, roadId: string, name: string, tol: number | null): InputDisclosure {
+export function crownDisclosure(site: Pick<SiteInput, 'datums' | 'roads'>, roadId: string, name: string, rf: Parameters<typeof assumedCrownTol>[0] = rules): InputDisclosure {
   const crown = site.datums.roadCrownAboveSiteGrade[roadId];
   const base = { id: `datum:roadCrown:${roadId}`, label: `Road crown above site grade, ${name}` };
   if (crown && crown.value !== null) {
     return { ...base, value: formatMeasured(crown), source: formatInputSource(crown.provenance), tolerance: formatTolerance(crown.tolerance) };
   }
-  if (tol !== null && crownAt(site as SiteInput, roadId, { id: 'nominal', perturbations: {} }, tol) !== null) {
+  const road = site.roads.find((r) => r.id === roadId);
+  const tol = road ? assumedCrownTol(rf, road.publicStatus) : null;
+  if (tol !== null && crownIsAssumed(site as SiteInput, roadId, rf)) {
     return { ...base, value: 'Assumed at site grade (0.00 m)', source: 'Assumed (rules default), not surveyed', tolerance: `±${formatNumber(tol, 'm')} (assumed)` };
   }
   return { ...base, value: 'Not known', source: 'Not measured', tolerance: 'n/a' };
@@ -214,7 +216,7 @@ function disclose(site: SiteDraft, selection: InterpretationSelection): InputDis
       source: formatInputSource(r.continuity.provenance),
       tolerance: formatTolerance(r.continuity.tolerance),
     });
-    out.push(crownDisclosure(site, r.id, name, assumedCrownTol(rules)));
+    out.push(crownDisclosure(site, r.id, name));
   }
   if (site.trafficFeatures) {
     const t = site.trafficFeatures;
