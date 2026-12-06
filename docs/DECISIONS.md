@@ -60,8 +60,18 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - Committed in git as **20b5c67** (blob e289e05). `git show 20b5c67:src/contracts/engine.ts | sha256sum` = 8c67f3b1…, verified by the director. `.gitattributes` eol=lf (3933348) keeps the hash stable on Windows checkouts.
 - **v2 candidate: `83c012298e3e1985e85b368cf2830cb5546590880c9899310e73a75302c353a5`**, circulated by rules Sun 6 Dec ~03:15 IST. Additive over v1. Design is in `src/contracts/V2-DRAFT.md` (5399e88e…; design approval only, not acked as the contract), plus `offsetReference` ("near-boundary" | "centreline"), which map's objection added.
   - Acks: rules ✓; director ✓ (reviewed `git diff` against v1, +58/−4, tsc clean); map ✓ (diff checked against the draft); geometry ✓ (diff checked; plane formulas confirmed with rules); ui ✓ (diff checked; consumes the constant; tsc clean).
-- **v2 FROZEN, Sun 6 Dec 2026 ~03:12 IST** at `83c012298e3e1985e85b368cf2830cb5546590880c9899310e73a75302c353a5`, re-verified on disk at freeze. It is not yet committed. Rules commits it next; the director verifies the committed blob hash and records the commit here.
+- **v2 FROZEN, Sun 6 Dec 2026 ~03:12 IST** at `83c012298e3e1985e85b368cf2830cb5546590880c9899310e73a75302c353a5`, re-verified on disk at freeze. Committed as **230aa35**: `git show origin/main:src/contracts/engine.ts | sha256sum` = 83c01229…, verified by the director. Rules checked it in a clean worktree: tsc 0, vitest 171 passed and 4 skipped.
+- **Strictest plane per road (rules):** one envelope plane per road, the strictest bound over all applicable readings, applied at z − crown + lowerBy_m.
+  - widthUsed_m = W − tolerance, or 0 if the width is unknown.
+  - nearLineOffset_m = the contracted offset; for a centreline reference, minus w/2.
+  - lowerBy_m = max(crown under the site-grade reading, crown tolerance under the road-crown reading).
+  - evaluate() still checks R11 for each reading separately.
 - **Displayed envelope (director product decision):** the envelope drawn for a site is the space allowed in every applicable interpretation reading and tolerance bound, the same standard as a Pass. It is never the nominal-only space. How each plane is placed legally remains rules' call.
+
+## User decisions, Sun 6 Dec ~03:40 IST
+
+- **`datums.roadCrown.unknownStatusRoad` default approved:** a road of unknown public status with no crown level is assumed to have its crown at site grade ±0.5 m. It is labelled assumed, never surveyed, and caps dependent checks at Conditional. Effect: SKV53's lane plane can be placed, so site A's R11 and envelope become Conditional instead of Unknown.
+- **Not-applicable rules:** shown as "Pass (n/a)" only when the applicability test rests on a confirmed threshold. If the test rests on an unconfirmed (secondary or unverified) threshold, such as the 23 m high-rise line before the Gazette check, the rule stays Conditional and the reason is shown.
 
 ## Git and deploy hygiene (director, after two incidents on Sun 6 Dec)
 

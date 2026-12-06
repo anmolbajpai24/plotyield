@@ -10,6 +10,11 @@ The five existing Herd agents work concurrently under the project's existing per
 | Map | `src/map/**`, `public/data/**`, `data/sites/**`, `scripts/data/**` | Render Bangkok with MapLibre and OpenFreeMap context; support irregular plot drawing/editing; test BMA zoning service query, CORS, fields, and licence; record three real Y.10 candidate evaluations with source/tolerance and surroundings quality. Confirm and document basement display limitations. |
 | UI | `index.html`, `src/main.tsx`, `src/App.tsx`, `src/ui/**`, `src/state/**`, `src/styles/**`, `tests/e2e/**`, `package.json`, config files, `vercel.json` | Scaffold Vite, React, TypeScript, Zustand, Vitest, and Playwright using the contract draft; build and deploy a blank signed-out-accessible app. |
 
+### Phase 2 design generation split (agreed by rules and geometry, Sun 6 Dec ~03:35 IST)
+
+- **Rules**, in `src/engine/designs/**`, owns the concept definitions and their parameters: concept A is a tower on a podium toward Sukhumvit, concept B a slab or two towers. That covers unit mix, floor-to-floor, target GFA and the parking-level clear heights passed to the packer. Rules also emits `fireAccess`, `vehicleEntrances` and `units.mix`, and keeps all legal meaning.
+- **Geometry**, in `src/engine/geom/**`, owns the pure massing operations called by rules' generators: inset footprint, stacking plates under the planes and caps, core and fire-route layout. It also owns the parking packer and validator (`src/engine/geom/parking/**`), whose limits are passed in from `rules.json`. Geometry carries no regulatory assumptions.
+
 ### Coordination rules
 
 - Each agent sends its acceptance evidence and blockers to the director, not just “done.”
