@@ -76,6 +76,12 @@ export interface ValidateParkingInput {
   entrances?: readonly ParkingEntrance[];
   /** ISO time stamp, supplied by the caller so results are reproducible. */
   validatedAt: string;
+  /**
+   * Ids of ramps or aisles to treat as already reached from the street. ONLY for packing one floor
+   * of a stack, where the way down is on other floors. A layout validated with this set is not a
+   * final validation: validate the merged layout of all floors without it.
+   */
+  assumeConnected?: readonly string[];
 }
 
 type Checks = LayoutValidation['checks'];
@@ -298,10 +304,23 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
   }
 
   // ---- circulation: aisles and ramps reachable from the street --------------------------------
-  type Node = { id: string; levels: string[]; ring: XY[]; root: boolean };
+  // A ramp is entered only at its ends: for a straight (rectangular) ramp, contact counts only
+  // across its two short sides, never along its length.
+  type Node = { id: string; levels: string[]; ring: XY[]; root: boolean; ends: XY[][] | null };
+  const rampEnds = (r: ParkingRamp): XY[][] | null => {
+    if (r.innerRadius_m !== undefined) return null;
+    const rect = rectOf(r.polygon.outer);
+    if (!rect) return null;
+    const c = lerp(r.polygon.outer[0]!, r.polygon.outer[2]!, 0.5);
+    return rect.sides.filter(([a, b]) => Math.abs(len(sub(b, a)) - rect.w) <= 1e-6 * rect.l).map(([a, b]) => frontBox(a, b, outward(a, b, c), CONTACT_M));
+  };
+  const assumed = new Set(input.assumeConnected ?? []);
   const nodes: Node[] = [
-    ...layout.aisles.map((a) => ({ id: a.id, levels: [a.levelRef], ring: a.polygon.outer, root: false })),
-    ...layout.ramps.map((r) => ({ id: r.id, levels: [r.fromLevelRef, r.toLevelRef].filter((x) => x !== 'street'), ring: r.polygon.outer, root: r.fromLevelRef === 'street' || r.toLevelRef === 'street' })),
+    ...layout.aisles.map((a) => ({ id: a.id, levels: [a.levelRef], ring: a.polygon.outer, root: assumed.has(a.id), ends: null })),
+    ...layout.ramps.map((r) => ({
+      id: r.id, levels: [r.fromLevelRef, r.toLevelRef].filter((x) => x !== 'street'), ring: r.polygon.outer,
+      root: r.fromLevelRef === 'street' || r.toLevelRef === 'street' || assumed.has(r.id), ends: rampEnds(r),
+    })),
   ];
   for (const nd of nodes) {
     if (nd.root) continue;
@@ -319,6 +338,14 @@ export function validateParkingLayout(input: ValidateParkingInput): LayoutValida
     if (!a.levels.some((x) => b.levels.includes(x))) return false;
     if (!boxesMeet(bbox(a.ring), bbox(b.ring), CONTACT_M)) return false;
     const f = frameFor(a.ring);
+    const full = (strip: XY[], ring: XY[]) => netArea(intersection([strip], [ring], f)) >= CONTACT_M * need - AREA_EPS_M2;
+    // Ramp ends are thin strips just outside the ramp; the other piece must cover one over a
+    // driveway width (end to end for two ramps).
+    if (a.ends && b.ends) return a.ends.some((e) => full(e, b.ring)) && b.ends.some((e) => full(e, a.ring));
+    if (a.ends || b.ends) {
+      const [r, o] = a.ends ? [a, b] : [b, a];
+      return r.ends!.some((e) => full(e, o.ring));
+    }
     return netArea(intersection(outsetUniform(a.ring, CONTACT_M), [b.ring], f)) >= CONTACT_M * need - AREA_EPS_M2;
   };
   const reached = new Set<string>();

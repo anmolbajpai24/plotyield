@@ -1,7 +1,8 @@
 """Independent Shapely re-check of packed parking layouts (GEOMETRY-DECISIONS.md, G-9).
 
 Usage: python -I check_layouts.py layouts.json out_dir
-layouts.json is a list of {name, level: [[x, y], ...], r: PackResult}, dumped from packParking.
+layouts.json is a list of {name, level: [[x, y], ...], r: PackResult}, dumped from packParking (one
+floor of a packStack result per entry, with the ramps touching that floor). Ramps count as obstacles.
 Checks, in GEOS and independently of the TypeScript validator: each stall is inside its level,
 clear of aisles and obstacles, disjoint from every other stall, and at least 2.40 x 5.00 m, and has
 a 6 m manoeuvre box in front of a short side that lies wholly in the aisle union and is clear of
@@ -16,7 +17,7 @@ for d in data:
     lvl = Polygon(d['level']); lay = d['r']['layout']
     stalls = [Polygon(s['corners']) for s in lay['stalls']]
     aisles = unary_union([Polygon(a['polygon']['outer']) for a in lay['aisles']])
-    obst = [Polygon(o['polygon']['outer']) for o in lay['obstacles']]
+    obst = [Polygon(o['polygon']['outer']) for o in lay['obstacles']] + [Polygon(r['polygon']['outer']) for r in lay.get('ramps', [])]
     bad = []
     for i, s in enumerate(stalls):
         if s.difference(lvl).area > 1e-4: bad.append(f'{i} outside')

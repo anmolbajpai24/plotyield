@@ -201,3 +201,35 @@ The split was agreed on 2026-12-06 (director, rules). Rules' generators in `src/
   - `boundaryBand` (the fire route as simple pieces, for `DesignInput.fireRoute`);
   - `differencePieces` and `intersectPieces`;
   - `packParking` (G-9).
+
+## G-11 Podium parking floors and tower-grid bays (`parking/stack.ts`, `pack.ts`)
+
+Requested by rules and the director on 2026-12-06 for concept C. No mechanical stalls (rules: they can be at best Conditional).
+
+- **Validator changes:**
+  - A straight ramp now connects only across its two short ends. An aisle running along a ramp's side no longer counts as connected.
+  - `assumeConnected` treats the named ramps as reached from below. It exists only for packing one floor of a stack. The merged layout of all floors is always validated without it.
+  - **Known limit:** ParkingRamp does not say which end is on which level, so either end may meet an aisle on either of its two levels.
+- **`packParking` additions:**
+  - `ramps[]`, `preAisles[]` (landings and return aisles: kept, avoided, used for circulation) and `contextLevels` (other floors, so ramp rises can be checked).
+  - **Side rows:** stalls are now placed along both sides of the spine and of pre-placed aisles.
+  - **`grid: { origin, angleDeg }`:**
+    - Bays run along the grid direction, and their stall groups and back lines are phased to it.
+    - A column sits at every grid node inside the floor (pitch `stallsPerBay × stallW + columnSize` along the bays, `2 × stallL90 + aisleOver60` across), except where the core carries it.
+    - A node that lands in an aisle, ramp or landing is not placed; it is reported in `gridConflicts`, meaning a transfer structure is needed.
+    - Candidates are ranked by fewest conflicts first, then by stall count.
+- **`packStack`:**
+  - **Ramps:** a straight two-way street ramp R0 runs in lane L1 to the first floor. All later ramps are stacked in one lane L2 beside it, using the longest inter-floor run. On each floor there are landings across both ramp ends and a return aisle beside L2. Above P1, lane L1 is plain floor and becomes an aisle with stalls.
+  - **Headroom:** between stacked ramps it is floor-to-floor minus slab (default 0.6 m). It is checked against `minClearHeight`, and so is each rise against `maxRunRise`.
+  - **Search:** it tries the stacked lane on both sides and keeps the better result.
+  - **Output:** the merged layout, validated with nothing assumed, plus per-floor counts, grid conflicts and R0's footprint at grade (the ground floor must leave it clear; whether a ramp may sit in a setback is a rules question).
+- **Evidence (2026-12-06, TEST limits = today's R21/R22):** 50 × 40 m, 6 floors from 4.5 m at 3.2 m, 12 × 10 m core, entrance 8 m from a corner.
+
+  | Case | Stalls | Per floor | Grid conflicts |
+  |---|---|---|---|
+  | No grid | 197 | 22 / 35 × 5 | — |
+  | 8.1 × 16 m grid | 149 | 14 / 27 × 5 | 9 nodes per floor |
+
+  - Every column sits on a grid node (tested).
+  - Each of the 12 floors was re-checked independently in Shapely with ramps as obstacles: 0 issues.
+  - Tests also cover: a rise over 5 m fails; removing a middle floor breaks circulation in the merged validation; a side-touching ramp does not connect.

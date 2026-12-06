@@ -53,7 +53,8 @@ export {
   type ParkingEntrance,
   type ValidateParkingInput,
 } from './parking/validate';
-export { packParking, type PackInput, type PackAccess, type PackResult } from './parking/pack';
+export { packParking, type PackInput, type PackAccess, type PackResult, type PackGrid } from './parking/pack';
+export { packStack, packStackSide, type PackStackInput, type PackStackResult, type StackFloor } from './parking/stack';
 export { envelopeSectioner, type EnvelopeSectioner } from './envelope';
 export {
   fitRect,
