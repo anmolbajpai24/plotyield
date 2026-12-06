@@ -80,7 +80,7 @@ export interface SceneInput {
   designs: DesignSource[];
   selectedDesignId: string | null;
   /** Geometry's published rejection messages; no second validator or silent repair in the viewer. */
-  plotErrors?: readonly string[];
+  plotErrors: readonly string[];
 }
 
 export function signedArea(r: readonly XY[]): number {

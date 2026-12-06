@@ -12,7 +12,7 @@ const zero: Record<Status, number> = { Pass: 0, Fail: 0, Conditional: 0, Unknown
 const asSource = (d: DesignInput): DesignSource => ({ id: d.id, label: d.label, overall: 'Unknown', counts: zero, metrics: [{ id: 'height', label: 'Height', value: `${d.top.value_m} m` }], design: d });
 
 const concepts = generateConcepts(site, rules as never);
-const input = { frame: site.frame, plot: site.plot, roads: site.roads, envelope: null, designs: concepts.designs.map(asSource), selectedDesignId: null };
+const input = { frame: site.frame, plot: site.plot, roads: site.roads, envelope: null, designs: concepts.designs.map(asSource), selectedDesignId: null, plotErrors: [] };
 
 describe('buildSceneModel', () => {
   it('shows canonical geometry errors instead of a rejected bow-tie plot or its stale designs', () => {
