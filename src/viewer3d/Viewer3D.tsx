@@ -196,7 +196,10 @@ export default function Viewer3D() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteKey, candidateId, plotSource]);
 
-  const estimatedCount = shownContext.buildings.filter((b) => b.estimated).length;
+  const storeyCount = shownContext.buildings.filter((b) => b.heightBasis === 'storeys-times-three').length;
+  const placeholderCount = shownContext.buildings.filter((b) => b.heightBasis === 'placeholder').length;
+  const recordedHeightCount = shownContext.buildings.filter((b) => b.heightBasis === 'recorded-height').length;
+  const fallbackRoadCount = context.roads.filter((r) => !r.widthKnown).length;
   const onPlotCount = shownContext.buildings.filter((b) => b.onPlot).length;
   const shown = compare && secondaryId ? [primaryId, secondaryId] : [primaryId];
   // Picking the view already shown re-frames it.
@@ -222,7 +225,7 @@ export default function Viewer3D() {
         {!model.plot && !model.plotErrors.length && <div className="v3d-empty">Pick a candidate or draw a plot in Edit plot to see it in 3D.</div>}
         {!!model.plotErrors.length && <div className="v3d-empty" role="alert" data-testid="v3d-plot-error">{model.plotErrors.join(' ')} Correct the boundary in Edit plot.</div>}
         {error && <div className="v3d-empty" data-testid="v3d-error">{error}</div>}
-        <div className={`x-ui${panel === 'checklist' ? ' x-ui--sheet' : ''}`} data-testid="x-ui">
+        <div className={`x-ui${panel !== 'none' ? ' x-ui--sheet' : ''}`} data-testid="x-ui">
           <header className="x-glass x-top">
             <div className="x-site">
               <b>{siteName.replace(/^[A-C] · /, '')}</b>
@@ -291,7 +294,8 @@ export default function Viewer3D() {
                 {contextState === 'loading' && 'Loading neighbours and roads… '}
                 {contextState === 'ready' && (
                   <>
-                    {context.buildings.length} neighbours ({estimatedCount} with height estimated from BMA 2008 storeys × 3 m), {context.roads.length} BMA road segments at recorded width.{' '}
+                    {context.buildings.length} context buildings: {recordedHeightCount} with OSM-recorded heights, {storeyCount} estimated from BMA 2008 storeys × 3 m, {placeholderCount} with unknown heights drawn as 3 m placeholders (not surveyed).{' '}
+                    {context.roads.length} BMA road segments: {context.roads.length - fallbackRoadCount} with recorded widths, {fallbackRoadCount} with unknown widths drawn using a 6 m placeholder.{' '}
                     {onPlotCount > 0 && `${onPlotCount} structures recorded on the plot are drawn as red ghosts (the designs assume they are cleared). `}
                   </>
                 )}

@@ -64,10 +64,10 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
 .x-time small { color: #7b827e; }
 .x-more { padding: 6px 14px; border: 0; border-radius: 999px; background: rgba(31, 42, 38, 0.08); font-weight: 500; }
 .x-more[aria-expanded='true'] { background: #1f2a26; color: #fff !important; }
-.x-pop { position: absolute; right: 14px; bottom: 64px; width: min(320px, calc(100vw - 28px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.x-pop { position: absolute; right: 14px; bottom: 64px; width: min(320px, calc(100vw - 28px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100dvh - 210px); overflow-y: auto; overscroll-behavior: contain; }
 .x-pop label { display: flex; align-items: center; gap: 8px; }
 .x-pop select { margin-left: auto; font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(31, 42, 38, 0.2); background: #fff; }
-.x-pop p { margin: 2px 0 0; font-size: 11px; line-height: 1.45; color: #5b645f; }
+.x-pop p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: #5b645f; }
 
 .x-sheet { position: absolute; top: 76px; right: 14px; bottom: 76px; width: min(560px, calc(100vw - 28px)); overflow: auto; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 .x-sheet { overflow-x: hidden; }

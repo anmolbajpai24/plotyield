@@ -25,6 +25,7 @@ export interface ContextBuilding {
   outer: XY[];
   height_m: number;
   estimated: boolean;
+  heightBasis: 'recorded-height' | 'storeys-times-three' | 'placeholder';
   /** Recorded on the plot itself (an existing structure the designs assume is cleared). */
   onPlot: boolean;
   source: 'bma-2008' | 'osm';
@@ -90,7 +91,8 @@ export function buildingsFromGeoJSON(fc: FC, frame: LocalFrame, plot: readonly X
       const s = props.storeys ?? props.BL_NSTOREY;
       height = typeof s === 'number' && s > 0 && s <= MAX_PLAUSIBLE_STOREYS ? s * STOREY_M : null;
     }
-    out.push({ outer, height_m: height ?? UNKNOWN_HEIGHT_M, estimated: source === 'bma-2008' || height === null, onPlot: !!plot && plot.length >= 3 && inside(c, plot), source });
+    const heightBasis = height === null ? 'placeholder' : source === 'bma-2008' ? 'storeys-times-three' : 'recorded-height';
+    out.push({ outer, height_m: height ?? UNKNOWN_HEIGHT_M, heightBasis, estimated: source === 'bma-2008' || height === null, onPlot: !!plot && plot.length >= 3 && inside(c, plot), source });
   }
   return out;
 }

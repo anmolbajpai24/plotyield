@@ -33,6 +33,7 @@ describe('viewer context', () => {
     expect(b[0]!.height_m).toBe(8 * STOREY_M);
     expect(b[0]!.estimated).toBe(true);
     expect(b[1]!.height_m).toBe(UNKNOWN_HEIGHT_M);
+    expect(b.map((x) => x.heightBasis)).toEqual(['storeys-times-three', 'placeholder', 'storeys-times-three']);
     expect(b.map((x) => x.onPlot)).toEqual([false, false, true]);
   });
 
@@ -47,7 +48,7 @@ describe('viewer context', () => {
 
   it('uses OSM heights as given and keeps roads near the site at their recorded width', () => {
     const osm = buildingsFromGeoJSON({ features: [{ geometry: { type: 'Polygon', coordinates: [square(centre[0] + 100, centre[1])] }, properties: { height_m: 120 } }] }, frame, plot, 'osm', centre);
-    expect(osm[0]).toMatchObject({ height_m: 120, estimated: false });
+    expect(osm[0]).toMatchObject({ height_m: 120, estimated: false, heightBasis: 'recorded-height' });
     const line = [ll([centre[0] - 100, centre[1] + 80]), ll([centre[0] + 100, centre[1] + 80]), ll([centre[0] + 3000, centre[1] + 80])];
     const roads = roadsFromGeoJSON({ features: [
       { geometry: { type: 'LineString', coordinates: line }, properties: { ROAD_WIDTH: 30, ROAD_NAME: 'Sukhumvit' } },
