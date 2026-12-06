@@ -12,7 +12,7 @@
 // After deploying it checks that the production domain serves the new deployment, then runs the e2e
 // suite against production (signed out: Playwright uses fresh contexts) from this same commit.
 import { spawnSync } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 const PROD = process.env.PROD_URL ?? 'https://bangkok-y10-condo-feasibility.vercel.app';
@@ -31,12 +31,23 @@ function run(cmd, args, opts = {}) {
 const git = (...a) => run('git', a, { capture: true }).trim();
 const step = (s) => console.log(`\n=== ${s}`);
 
+// Whatever happens, free the disk and memory this worktree's install uses (it is hundreds of MB).
+// A script cannot remove the directory it runs in, so it also prints the command that removes the worktree.
+let cleanupHint = '';
+process.on('exit', () => {
+  try { rmSync('node_modules', { recursive: true, force: true }); rmSync('test-results', { recursive: true, force: true }); } catch { /* best effort */ }
+  if (cleanupHint) console.log(cleanupHint);
+});
+
 // (a) not the shared working folder
 const top = realpathSync(git('rev-parse', '--show-toplevel'));
 const mainTree = realpathSync(git('worktree', 'list', '--porcelain').split('\n')[0].replace(/^worktree /, '').trim());
 if (norm(top) === norm(mainTree)) fail(`${top} is the shared working folder (the main worktree). Deploy from a separate worktree: git worktree add --detach <dir> origin/main`);
 if (norm(process.cwd()) !== norm(top)) fail(`run it from the repository root (${top}), not ${process.cwd()}.`);
 if (!existsSync('.vercel/project.json')) fail('.vercel/project.json is missing. Copy the shared folder\'s .vercel into this worktree so the CLI targets the existing project.');
+cleanupHint = `
+node_modules removed. Remove this worktree from the shared folder:
+  git -C "${mainTree}" worktree remove --force "${top}"`;
 step(`(a) ${top} is a separate worktree of ${mainTree}`);
 
 // (b) clean tree
