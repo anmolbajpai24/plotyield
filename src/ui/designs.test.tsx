@@ -58,3 +58,19 @@ describe('generation status', () => {
     useFeasibility.getState().setGeneration({ status: 'idle' });
   });
 });
+
+describe('design conditions', () => {
+  it('shows the declared conditions of the selected design as information', async () => {
+    const { DesignConditions } = await import('./DesignConditions');
+    const st = useFeasibility.getState();
+    st.resetSite();
+    st.setPlot({ plot: site.plot, frame: site.frame, tolerance: site.plotTolerance, provenance: site.plotProvenance });
+    st.setZone({ code: site.zone.code, wholePlotInZone: site.zone.wholePlotInZone, provenance: site.zone.provenance });
+    st.setRoads(site.roads);
+    st.setDatums(site.datums);
+    useFeasibility.getState().setDesigns([{ ...a, conditions: [{ id: 'tb', text: 'Transfer beams at 7 grid columns.', ruleIds: ['R21'] }] }]);
+    render(<DesignConditions />);
+    expect(screen.getByTestId('condition-tb').textContent).toContain('Transfer beams at 7 grid columns.');
+    expect(screen.getByTestId('design-conditions').textContent).toMatch(/No rule reads these/);
+  });
+});

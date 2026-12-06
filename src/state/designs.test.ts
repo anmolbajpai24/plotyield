@@ -109,3 +109,27 @@ describe('public-road crown default', () => {
     expect(crownDisclosure(priv, id, 'Road').value).toBe('Not known');
   });
 });
+
+describe('storey and basement counts', () => {
+  it('counts distinct levels, so a ground floor split into two plates is one storey', () => {
+    const g0 = designA.plates.find((p) => p.level === 0)!;
+    const split: DesignInput = { ...designA, plates: [...designA.plates, { ...g0, id: `${g0.id}-b` }], basements: [...designA.basements, ...designA.basements] };
+    loadGoldenSite();
+    s().setDesigns([designA, split]);
+    const m = (id: string, mid: string) => s().result.designs.find((d) => d.id === id)!.metrics.find((x) => x.id === mid)!.value;
+    expect(m(split.id, 'storeys')).toBe(m(designA.id, 'storeys'));
+    expect(m(split.id, 'basements')).toBe(m(designA.id, 'basements'));
+  });
+});
+
+describe('v3 display', () => {
+  it('lists each special control area, and conditions never change a status', () => {
+    loadGoldenSite();
+    s().setOverlays({ specialControlArea: { state: 'present', value: { name: 'x', areas: [{ id: 'a', name: 'Area one', maxHeight: { value_m: 40, datum: 'siteGrade' } }, { id: 'b', name: 'Area two', restrictsUse: 'hotels' }] }, provenance: { source: 'bma-gis', ref: 'layer' } } });
+    expect(s().result.disclosures.find((d) => d.id === 'overlay:specialControlArea')!.value).toBe('Present: Area one, max 40.00 m (siteGrade) | Area two, restricts hotels');
+    s().setDesigns([designA]);
+    const before = s().result.designs[0]!.checklist.map((r) => [r.ruleId, r.status]);
+    s().setDesigns([{ ...designA, conditions: [{ id: 'tb', text: 'Transfer beams at 7 grid columns.', ruleIds: ['R21'] }] }]);
+    expect(s().result.designs[0]!.checklist.map((r) => [r.ruleId, r.status])).toEqual(before);
+  });
+});

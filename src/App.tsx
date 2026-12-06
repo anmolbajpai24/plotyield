@@ -6,6 +6,7 @@ import { EnvelopePanel } from './ui/EnvelopePanel';
 import { AreasPanel } from './ui/AreasPanel';
 import { DesignComparison } from './ui/DesignComparison';
 import { SectionView } from './ui/SectionView';
+import { DesignConditions } from './ui/DesignConditions';
 import { MapView } from './map';
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
@@ -60,6 +61,7 @@ export function App() {
           <div className={stale ? 'is-stale' : undefined} data-testid="design-results" data-stale={stale}>
             <DesignComparison />
             <SectionView />
+            <DesignConditions />
             <Checklist
               rows={result.checklist}
               emptyMessage={emptyMessage}

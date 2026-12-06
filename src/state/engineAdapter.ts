@@ -148,9 +148,14 @@ function overlayValue(key: OverlayKey, o: Overlay<unknown> | undefined): { value
     const h = o.value as Height | undefined;
     return { value: h ? `Present: ${formatNumber(h.value_m, 'm')} above ${h.datum === 'MSL' ? 'mean sea level' : h.datum}` : 'Present, limit not given', tolerance: 'n/a' };
   }
-  const sc = o.value as { name: string; maxHeight?: Height } | undefined;
+  const sc = o.value as { name: string; maxHeight?: Height; areas?: { id: string; name: string; maxHeight?: Height; restrictsUse?: string }[] } | undefined;
+  const height = (h?: Height) => (h ? `, max ${formatNumber(h.value_m, 'm')} (${h.datum})` : '');
+  // v3: each area the plot meets is listed; without `areas`, `name` carries them (v2 convention).
+  const text = sc?.areas && sc.areas.length > 0
+    ? sc.areas.map((a) => `${a.name}${height(a.maxHeight)}${a.restrictsUse ? `, restricts ${a.restrictsUse}` : ''}`).join(' | ')
+    : sc ? `${sc.name}${height(sc.maxHeight)}` : '';
   return {
-    value: sc ? `Present: ${sc.name}${sc.maxHeight ? `, max ${formatNumber(sc.maxHeight.value_m, 'm')} (${sc.maxHeight.datum})` : ''}` : 'Present',
+    value: sc ? `Present: ${text}` : 'Present',
     tolerance: 'n/a',
   };
 }

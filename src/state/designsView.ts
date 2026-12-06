@@ -27,13 +27,15 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation): Design
   const gfa = nominal(ev, 'planGFA');
   const plot = nominal(ev, 'plotArea');
   const stalls = countableStalls(design.parking);
-  const storeys = design.plates.filter((p) => p.use !== 'roof-structure').length;
+  // Count distinct levels: a floor split into several plates (e.g. a ground floor cut by the ramp) is one storey.
+  const storeys = new Set(design.plates.filter((p) => p.use !== 'roof-structure').map((p) => p.level)).size;
+  const basementLevels = new Set(design.basements.map((b) => b.level)).size;
   return [
     { id: 'gfa', label: 'Gross floor area (Plan, largest reading)', value: gfa === null ? '—' : formatNumber(gfa, 'm2') },
     { id: 'far', label: 'Plan floor area ÷ plot area', value: gfa === null || !plot ? '—' : formatNumber(gfa / plot, 'ratio') },
     { id: 'height', label: 'Height to highest point', value: `${formatNumber(design.top.value_m, 'm')} above ${design.top.datum === 'siteGrade' ? 'site grade' : design.top.datum}` },
     { id: 'storeys', label: 'Storeys above ground', value: String(storeys) },
-    { id: 'basements', label: 'Basement levels', value: String(design.basements.length) },
+    { id: 'basements', label: 'Basement levels', value: String(basementLevels) },
     { id: 'units', label: 'Units', value: design.units.count === null ? '—' : String(design.units.count) },
     { id: 'stalls', label: 'Parking stalls in a validated layout', value: stalls === null ? 'Unverified: layout not established' : String(stalls) },
   ];
