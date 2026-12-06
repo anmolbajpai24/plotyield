@@ -241,11 +241,11 @@ export function detectFrontage(ringLngLat: LngLatPair[], roads: BmaRoad[]): Road
         note: (() => {
           const uncertain = ms.filter((m) => m.distM - (m.road.rowM ?? 10) / 2 > ABUTMENT_GAP_M);
           const detail =
-            ms.map((m) => `edge ${m.edge}: ${m.distM.toFixed(1)} m from centreline, ${m.angleDeg.toFixed(1)}° off parallel`).join('; ') +
+            ms.map((m) => `edge ${m.edge + 1}: ${m.distM.toFixed(1)} m from centreline, ${m.angleDeg.toFixed(1)}° off parallel`).join('; ') +
             ` (rule: ≤ ROW/2 + ${SLACK_M} m, ≤ ${MAX_ANGLE_DEG}°)`;
           // Exact prefix read by gm-rules: frontage checks become Unknown, never Pass.
           return uncertain.length
-            ? `ABUTMENT UNCERTAIN: edge ${uncertain.map((m) => m.edge).join(', ')} lies ${uncertain
+            ? `ABUTMENT UNCERTAIN: edge ${uncertain.map((m) => m.edge + 1).join(', ')} lies ${uncertain
                 .map((m) => (m.distM - (m.road.rowM ?? 10) / 2).toFixed(1))
                 .join(', ')} m beyond the BMA road reserve (> ${ABUTMENT_GAP_M} m footpath/trace allowance); land between plot and road may belong to others. ${detail}`
             : detail;

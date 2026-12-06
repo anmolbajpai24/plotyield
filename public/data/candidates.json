@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T12:38:55+00:00",
+ "generatedAt": "2026-12-06T15:01:14+00:00",
  "candidates": [
   {
    "id": "A-skv53",
@@ -100,7 +100,7 @@
      "edgeProvenance": {
       "source": "osm",
       "licence": "ODbL 1.0, © OpenStreetMap contributors",
-      "note": "OSM edge 4, 15.0 m from BMA centreline (≈ half ROW)"
+      "note": "OSM edge 5, 15.0 m from BMA centreline (≈ half ROW)"
      }
     },
     {
@@ -164,7 +164,7 @@
      "edgeProvenance": {
       "source": "osm",
       "licence": "ODbL 1.0, © OpenStreetMap contributors",
-      "note": "OSM edge 3, 5.7 m from BMA centreline"
+      "note": "OSM edge 4, 5.7 m from BMA centreline"
      }
     },
     {
@@ -206,7 +206,7 @@
        "source": "osm",
        "ref": "https://www.openstreetmap.org/way/607897971",
        "licence": "ODbL 1.0, © OpenStreetMap contributors",
-       "note": "Distance from plot edge 0 midpoint to the lane's OSM centreline"
+       "note": "Distance from plot edge 1 midpoint to the lane's OSM centreline"
       }
      },
      "offsetReference": "centreline",
@@ -231,7 +231,7 @@
       "source": "osm",
       "ref": "https://www.openstreetmap.org/way/607897971",
       "licence": "ODbL 1.0, © OpenStreetMap contributors",
-      "note": "ABUTMENT UNCERTAIN: service lane ~4.4 m outside edge 0; no BMA ROAD_BMA record within 30 m"
+      "note": "ABUTMENT UNCERTAIN: service lane ~4.4 m outside edge 1; no BMA ROAD_BMA record within 30 m"
      }
     }
    ],
@@ -440,7 +440,7 @@
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/303716617 (v11)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-06T12:38:55+00:00",
+    "capturedAt": "2026-12-06T15:01:14+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   },
@@ -591,7 +591,7 @@
      "edgeProvenance": {
       "source": "osm",
       "licence": "ODbL 1.0, © OpenStreetMap contributors",
-      "note": "ABUTMENT UNCERTAIN: edges 2, 3 lie 5.2, 6.7 m beyond the BMA road reserve (> 4 m footpath/trace allowance); land between plot and road may belong to others. OSM edges 0–4, 15–19 m from BMA centreline"
+      "note": "ABUTMENT UNCERTAIN: edges 3, 4 lie 5.2, 6.7 m beyond the BMA road reserve (> 4 m footpath/trace allowance); land between plot and road may belong to others. OSM edges 1–5, 15–19 m from BMA centreline"
      }
     }
    ],
@@ -618,7 +618,7 @@
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/1251549807 (v4)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-06T12:38:55+00:00",
+    "capturedAt": "2026-12-06T15:01:14+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   },
@@ -732,7 +732,7 @@
      "edgeProvenance": {
       "source": "osm",
       "licence": "ODbL 1.0, © OpenStreetMap contributors",
-      "note": "ABUTMENT UNCERTAIN: edge 0 lies 4.9 m beyond the BMA road reserve and 8–12 m from the BMA kerb line; land between plot and road may belong to others."
+      "note": "ABUTMENT UNCERTAIN: edge 1 lies 4.9 m beyond the BMA road reserve and 8–12 m from the BMA kerb line; land between plot and road may belong to others."
      }
     }
    ],
@@ -759,7 +759,7 @@
     "source": "osm",
     "ref": "https://www.openstreetmap.org/way/1551100462 (v1)",
     "licence": "ODbL 1.0, © OpenStreetMap contributors",
-    "capturedAt": "2026-12-06T12:38:55+00:00",
+    "capturedAt": "2026-12-06T15:01:14+00:00",
     "note": "OSM-traced outline, not a title-deed or cadastral parcel"
    }
   }
