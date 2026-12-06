@@ -43,7 +43,7 @@ The short-edge problem was real: the earlier edge-offset method collapsed or fli
 The user-approved erosion/dilation fix landed in contract v4 and implementation commits b2c90c3 (geometry), 4d8036a (rules evaluators) and 23cd0de (UI display). Pinned tests now show:
 
 - Candidate B: the short edge disappears only at the contracted tolerance bound; the contracted plot remains one piece, designs are generated, and none has a Fail. Unknowns come from road/junction inputs rather than plot collapse.
-- Candidate C: the short edge is likewise traced as absent at the contracted bound. Concept generation legitimately reports that no height/podium fits the envelope; this is a real no-fit result, not a crash or silent repair.
+- Candidate C: the short edge is likewise traced as absent at the contracted bound. The original empty search was not proof of statutory no-fit: preset slabs were too large, and parking-demand sizing applied the large-building ratio to small buildings too. The approved smaller low-rise/one-basement fallback now generates a concept with physically validated parking and no failed rule in the pinned fixture. R20 itself is unchanged; unresolved site evidence remains Unknown/Conditional.
 - Candidate A: every edge survives at both bounds, and the contracted/expanded areas straddle the nominal plot as expected.
 
 ## Data sources and legal verification

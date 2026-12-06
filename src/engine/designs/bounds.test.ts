@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SiteInput } from "../../contracts/engine";
-import { defaultSelection, engine, rules } from "../index";
+import { countableStalls, defaultSelection, engine, rules } from "../index";
 import { generateConcepts } from "./generate";
 import siteAJson from "../../../tests/fixtures/golden/site-A/site.json";
 import siteBJson from "../../../tests/fixtures/golden/site-B/site.json";
@@ -39,17 +39,21 @@ describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
     }
   });
 
-  it("C: no throw; its short edge is gone at the contracted bound; designs may legitimately not fit", () => {
+  it("C: a smaller low-rise fits, with one basement, physically validated parking and no failed rule", () => {
     const ev = engine.evaluate(C, design, sel);
     if ("errors" in ev) throw new Error(JSON.stringify(ev.errors));
     expect(ev.plotBounds!.contracted.edges.filter((e) => e.parts === 0).map((e) => e.edge)).toContain(7);
     const r = generateConcepts(C, rules, undefined, BIG);
+    expect(r.designs.length).toBeGreaterThan(0);
+    expect(r.stoppedEarly).toBe(false);
     for (const d of r.designs) {
+      expect(d.basements).toHaveLength(1);
+      expect(d.parking?.validation?.issues).toEqual([]);
+      expect(countableStalls(d.parking)).toBeGreaterThan(0);
       const e2 = engine.evaluate(C, d, sel);
       if ("errors" in e2) throw new Error(JSON.stringify(e2.errors));
       expect(e2.results.filter((x) => x.status === "Fail").map((x) => x.ruleId)).toEqual([]);
     }
-    if (!r.designs.length) expect(r.notes.join(" ")).toMatch(/no height|no podium/i);
   });
 
   it("a road whose only frontage edge vanishes at a bound is Unknown for that road's checks there, with the reason", () => {

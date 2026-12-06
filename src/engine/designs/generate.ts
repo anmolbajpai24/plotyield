@@ -131,8 +131,11 @@ export function planB(ctx: SiteContext, acc: Access, storeys: number, lv: 1 | 2 
   let rect = null;
   for (const [region, near] of [[banded, frontPoint(ctx)], [full, acc.rampTop]] as const) {
     if (!region.length) continue;
-    for (const depth of [17, 15, 13]) {
-      rect = fitRect(region, { depth_m: depth, minLength_m: 28, maxLength_m: 95, near, stepM: 1 });
+    // Keep the established slabs first, then try smaller low-rise footprints rather than
+    // mistaking a template-size limit for an unbuildable plot. Both basement variants
+    // still go through assemble(), parking validation and the same demand filter below.
+    for (const [depth, minLength, maxLength] of [[17, 28, 95], [15, 28, 95], [13, 28, 95], [12, 24, 24], [10, 20, 20]] as const) {
+      rect = fitRect(region, { depth_m: depth, minLength_m: minLength, maxLength_m: maxLength, near, stepM: depth < 13 ? 0.5 : 1 });
       if (rect) break;
     }
     if (rect) break;

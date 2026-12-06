@@ -84,5 +84,17 @@ test('3D viewer shows the site, two designs and updates live', async ({ page }) 
   await expect(page.getByTestId('v3d')).toBeHidden();
   await page.getByTestId('map-candidate-C-ratchawithi').click();
   await expect.poll(async () => (await stats())?.siteKey, { timeout: 30_000 }).not.toBe(keyA);
+  await expect(page.getByTestId('concept-switch-concept-B')).toBeVisible({ timeout: 60_000 });
+  const c = await page.evaluate(() => {
+    type State = { result: { designs: { counts: { Fail: number }; design: { basements: unknown[]; parking: { stalls: unknown[]; validation: { issues: unknown[] } } } }[] } };
+    return (window as unknown as { __feasibility: { getState: () => State } }).__feasibility.getState().result.designs;
+  });
+  expect(c.length).toBeGreaterThan(0);
+  for (const d of c) {
+    expect(d.counts.Fail).toBe(0);
+    expect(d.design.basements).toHaveLength(1);
+    expect(d.design.parking.stalls.length).toBeGreaterThan(0);
+    expect(d.design.parking.validation.issues).toEqual([]);
+  }
   expect(await page.evaluate(() => (window as unknown as W).__noReload)).toBe(true);
 });
