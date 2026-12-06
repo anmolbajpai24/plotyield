@@ -1720,10 +1720,10 @@
             "clause": "cl. 48(1)(ค)",
             "edition": "Royal Gazette vol. 117 part 75 Kor, 7 Aug 2543; amendments No. 58 (vol.120 pt.13 Kor), 61 (vol.124 pt.17 Kor), 66 (vol.133 pt.72 Kor), 68 (vol.137 pt.98 Kor, 3 Dec 2563)",
             "url": "https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf",
-            "verification": "secondary",
+            "verification": "confirmed",
             "verifiedBy": "gm-rules",
             "verifiedOn": "2026-12-06",
-            "note": "Association of Siamese Architects consolidated text (download.asa.or.th), read 2026-12-06; PDF sha256 0ad89f2d5527339bd911ef67d16a68c88270ccec3f5810ff9cea524c467f8ddb. Value quoted from the consolidated text; Royal Gazette scan not cross-checked (site blocks automated download)."
+            "note": "Royal Gazette cross-check (docs/sources/gazette/): MR61 cl. 2 replacement of MR55 cl. 48, Gazette pp. 29–30 (mr61.pdf sha256 2192f323666cea58947ff8451c5d18c29a140701c2fd2f59dab187c8bbdf98d9 (vol. 124 pt. 17 Kor, 26 Mar 2550)): opening walls/balconies of two buildings over 9 m and under 23 m high must be at least 6 m apart. MR61 replaces cl. 48 wholesale; no later cl. 48 amendment was found in the reviewed MR68 or MR66 texts. Value agrees with the ASA consolidated text (https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf)."
           }
         }
       },
