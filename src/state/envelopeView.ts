@@ -42,6 +42,8 @@ export interface EnvelopeSlice {
 }
 
 export interface EnvelopeView {
+  /** The engine's EnvelopeSpec this view was built from (for the section view). */
+  spec: EnvelopeSpec;
   status: Status;
   constraints: EnvelopeConstraint[];
   /** null until geometry's slicing is wired. */

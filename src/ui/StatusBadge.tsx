@@ -14,13 +14,21 @@ export const STATUS_META: Record<Status, { glyph: string; meaning: string }> = {
 
 const SLUG: Record<Status, string> = { Pass: 'pass', Fail: 'fail', Conditional: 'conditional', Unknown: 'unknown' };
 
-export function StatusBadge({ status }: { status: Status }) {
+/** Rules' displayLabel for a rule that passes only because it does not apply. */
+export const NOT_APPLICABLE_LABEL = 'Not applicable';
+
+/**
+ * `displayLabel` changes only the text, never the styling: "Pass (n/a)" (user-approved) is shown
+ * only when rules returns status Pass with displayLabel "Not applicable".
+ */
+export function StatusBadge({ status, displayLabel }: { status: Status; displayLabel?: string | null }) {
+  const text = status === 'Pass' && displayLabel === NOT_APPLICABLE_LABEL ? 'Pass (n/a)' : status;
   return (
     <span className={`badge badge--${SLUG[status]}`} data-status={status}>
       <span aria-hidden="true" className="badge__glyph">
         {STATUS_META[status].glyph}
       </span>
-      {status}
+      {text}
     </span>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ChecklistRow, Status } from '../state/viewModel';
-import { StatusBadge, StatusLegend } from './StatusBadge';
+import { NOT_APPLICABLE_LABEL, StatusBadge, StatusLegend } from './StatusBadge';
 
 const STATUSES: Status[] = ['Fail', 'Unknown', 'Conditional', 'Pass'];
 
@@ -63,10 +63,10 @@ function Row({ r }: { r: ChecklistRow }) {
   return (
     <li className={`row row--${r.status.toLowerCase()}`} data-testid={`rule-${r.ruleId}`}>
       <div className="row__head">
-        <StatusBadge status={r.status} />
+        <StatusBadge status={r.status} displayLabel={r.displayLabel} />
         <span className="row__id">{r.ruleId}</span>
         <span className="row__title">{r.title}</span>
-        {r.displayLabel && <span className="row__label" data-testid={`label-${r.ruleId}`}>{r.displayLabel}</span>}
+        {r.displayLabel && !(r.status === 'Pass' && r.displayLabel === NOT_APPLICABLE_LABEL) && <span className="row__label" data-testid={`label-${r.ruleId}`}>{r.displayLabel}</span>}
       </div>
       {r.statement && <p className="row__statement">{r.statement}</p>}
       <p className="row__summary">{r.summary}</p>

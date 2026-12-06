@@ -79,7 +79,7 @@ export function DesignComparison() {
                   <th scope="row"><span className="row__id">{rid}</span> {title}</th>
                   {designs.map((d) => {
                     const row = d.checklist.find((r) => r.ruleId === rid);
-                    return <td key={d.id}>{row ? <StatusBadge status={row.status} /> : '—'}</td>;
+                    return <td key={d.id}>{row ? <StatusBadge status={row.status} displayLabel={row.displayLabel} /> : '—'}</td>;
                   })}
                 </tr>
               );

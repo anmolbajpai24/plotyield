@@ -242,6 +242,7 @@ export function evaluate(
   // come from the same rows, so they never depend on display toggles.
   const checklist = selected ? selected.checklist : catalogueRows;
   const base: EnvelopeView | null = spec && {
+    spec,
     status: spec.status,
     constraints: envelopeConstraints(spec, site.roads, checklist, layers),
     slices: null,

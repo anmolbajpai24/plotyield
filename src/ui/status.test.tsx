@@ -72,3 +72,14 @@ describe('checklist grouping and cases', () => {
     expect(screen.getByTestId('rule-R-Conditional').querySelector('.row__head .badge--pass')).toBeNull();
   });
 });
+
+describe('not-applicable label', () => {
+  it('shows "Pass (n/a)" only for status Pass with the Not applicable label', () => {
+    const { container, rerender } = render(<StatusBadge status="Pass" displayLabel="Not applicable" />);
+    expect(container.textContent).toContain('Pass (n/a)');
+    expect(container.querySelector('.badge--pass')).not.toBeNull();
+    rerender(<StatusBadge status="Conditional" displayLabel="Not applicable" />);
+    expect(container.textContent).not.toContain('Pass');
+    expect(container.querySelector('.badge--pass')).toBeNull();
+  });
+});

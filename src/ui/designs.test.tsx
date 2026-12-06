@@ -35,3 +35,13 @@ describe('design comparison panel', () => {
     expect(useFeasibility.getState().result.selectedDesignId).toBe('b');
   });
 });
+
+describe('section view', () => {
+  it('renders the selected design in section once designs exist', async () => {
+    const { SectionView } = await import('./SectionView');
+    useFeasibility.getState().setDesigns([a]);
+    render(<SectionView />);
+    expect(screen.getByTestId('section-view')).toBeTruthy();
+    expect(document.querySelectorAll('[data-testid^="section-level-"]').length).toBe(a.plates.length + a.basements.length);
+  });
+});
