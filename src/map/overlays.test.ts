@@ -38,6 +38,9 @@ describe('overlays', () => {
     expect(o.specialControlArea.value?.areas?.[1]?.restrictsUse).toBe('signs');
     expect(o.specialControlArea.value?.name).toBe(o.specialControlArea.value?.areas?.map((r) => `${r.id} ${r.name}`).join(' ; '));
     expect(o.specialControlArea.provenance.note).toContain('00156929.PDF');
+    // BMA's own Gazette part is quoted as BMA's; the corrected part follows for 7.1 only (rules' cross-check).
+    expect(o.specialControlArea.provenance.note).toContain('per BMA layer เล่ม ๑๒๒ ตอนพิเศษ ๓๑ ง');
+    expect(o.specialControlArea.provenance.note).toContain('special part 36 ง, not 31 ง');
     expect(o.transitStationDistance.state).toBe('present');
     expect(o.transitStationDistance.value?.value).toBeGreaterThan(50);
     expect(o.transitStationDistance.value?.tolerance.value).toBe(80);

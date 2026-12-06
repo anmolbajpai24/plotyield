@@ -23,6 +23,14 @@ import type { LngLatPair } from './plotInput';
 export type Overlays = SiteInput['overlays'];
 type XY = [number, number];
 
+/**
+ * Corrections to the Gazette reference BMA publishes in BD_DETAIL, from the rules owner's cross-check of the
+ * Gazette itself. The BMA value is still quoted (attributed to the BMA layer); the correction follows it.
+ */
+const GAZETTE_CORRECTIONS: Record<string, string> = {
+  '7.1': ' [corrected by Gazette cross-check: the 2548 retail/wholesale bylaw is in special part 36 ง, not 31 ง]',
+};
+
 export const STATION_SEARCH_M = 3000;
 export const STATION_POINT_TOL_M = 80;
 const LICENCE = 'licence not stated by BMA (risk R-1); attribution: สำนักผังเมืองกรุงเทพมหานคร';
@@ -106,7 +114,7 @@ export async function fetchOverlays(ring: LngLatPair[], signal?: AbortSignal): P
           areas,
         },
         provenance: controlProv(
-          `${hits.map((a) => `${String(a.BD_CODE)}: Royal Gazette ${String(a.BD_DETAIL ?? '?')}${a.BD_URL1 ? ` ${String(a.BD_URL1).trim()}` : ''}`).join(' | ')}. ` +
+          `${hits.map((a) => `${String(a.BD_CODE)}: Royal Gazette per BMA layer ${String(a.BD_DETAIL ?? '?')}${GAZETTE_CORRECTIONS[String(a.BD_CODE)] ?? ''}${a.BD_URL1 ? ` ${String(a.BD_URL1).trim()}` : ''}`).join(' | ')}. ` +
             `${hits.map((a) => BMA_BYLAW_USE_RESTRICTIONS[String(a.BD_CODE)]?.citation).filter(Boolean).join(' ')} ` +
             `No height limit encoded from these bylaws. ${coverage}`,
         ),
