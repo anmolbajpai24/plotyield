@@ -280,6 +280,7 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
   const r1 = placeRamp(ctx.contracted, rampTop, rampDir, RAMP_W, L1);
   const landingLength = Math.max(ctx.limits.landingLength, ctx.limits.drivewayTwoWay);
   const landing = retry ? placeRamp(ctx.contracted, r1.foot, rampDir, RAMP_W, landingLength) : null;
+  if (landing && !landing.insidePlot) throw new Error(`Road ${road.id}: the ramp turning/landing area does not fit inside the contracted plot`);
   const r2 = placeRamp(ctx.contracted, landing?.foot ?? r1.foot, rampDir, RAMP_W, L2);
   const cor = placeRamp(ctx.contracted, rampTop, rampDir, RAMP_W + 1, L1);
   const dw = placeRamp(ctx.contracted, [onC[0] - inward[0] * 4, onC[1] - inward[1] * 4], inward, RAMP_W + 1, setback + 0.05 + 4);
