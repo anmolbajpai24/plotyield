@@ -115,6 +115,32 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - **Showcase pair (director):** C (podium tower) + B (6-storey linear slab), both on site A, provided C passes. A stays the site: B's standing sports hall and C's unconfirmed frontage are worse problems than A's taper.
 - **Contract v3, approved in principle (director), additive only:** `fireAccess.fireBrigadeInlet?: Vec2 | null`, which R14 needs to reach Pass for a high-rise (MR33 cl. 29/1(1), confirmed via MR69), and optional `specialControlArea.value.areas[]`, replacing the " ; " convention. Drafted after C's first validated pass; frozen before the Mon 14:30 feature freeze.
 
+## G2 interim evidence (rules, Sun 6 Dec ~18:10 IST; site-A test fixture, default readings)
+
+| | C: podium tower | B: slab |
+|---|---|---|
+| Top | 60.1 m | 21 m |
+| Storeys | 8 parking podium + 10 tower | 5 |
+| Units | 142 | 49 |
+| Validated stalls / required (strictest) | 261 / 259 | 103 / 80 |
+| FAR at contracted bound (cap 8) | 4.32 | 1.36 |
+
+- **No Fail in either design.**
+- **Pass:** R1, R3, R4, R6–R10, R12, R20, R23, R25, plus R13 for C.
+- **Pass (n/a):** R5, R16, R17, plus R13 and R14 for B.
+- **Conditional, each with a stated reason:**
+  - R2: zone assumed.
+  - R11: crowns assumed; lane public status.
+  - R14 (C only): fire-brigade inlet position not modelled; v3 adds it.
+  - R18: aviation unverified.
+  - R19: bylaws 7.1 and 7.2 unread.
+  - R21: dead-end turning areas not encoded.
+  - R22: MR41 is secondary.
+  - R24: EIA.
+  - R26: the worst of its components.
+- **Unknown:** R15. Being re-encoded as Pass on the confirmed plan cl. 17, capped Conditional because the plan's general provisions are unreviewed (director approved).
+- **Design notes:** C's tower column grid needs transfer beams at up to 7 columns per floor. `generateConcepts` returns [C, B, A] (57ff559). A production-sourced matrix with live map inputs is still to come.
+
 ## G1 closed early, Sun 6 Dec ~17:30 IST (scheduled 20:00)
 
 - **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
