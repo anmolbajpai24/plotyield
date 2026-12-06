@@ -164,6 +164,9 @@ No contract version has been frozen yet. Phase 0 must produce the draft and coll
 - **Decision (user-approved):** compute the contracted bound as the erosion of the plot (points at least d inside) and the expanded bound as the dilation (points within d). The user's plot is never changed. Short edges drop out of the contracted case. Geometry reports an edge trace (which original edges survive at each bound) for the road and frontage checks. A contracted plot that splits into pieces is valid, and its area is the sum. `offset-collapsed` remains only when the eroded region is empty.
 - **Process:** contract v4 (rules drafts it with geometry; acks on the engine.ts hash). Geometry implements with Shapely parity. Rules adapts the evaluators and confirms the legal reading. Target: done by about 22:30 Sun.
 
+- **Short-edge fix landed (Sun 20:15):** geometry b2c90c3 (plotBounds) and rules 4d8036a (evaluators). ui 23cd0de shows the bound rows; production deployment gitxel5ge is the first full pass of the guarded deploy script. Results: candidate B generates B and A with 0 Fail (contracted 6,246.8 m², 1 piece). Candidate C gives the note "no height fits the envelope" (a real result). Site A is unchanged.
+- **Edge numbering (director):** data is 0-based (contract edge i = vertex i → i+1). Every human-facing string (rule reasons, notes, map text, UI) is 1-based.
+
 ## G1 closed early, Sun 6 Dec ~17:30 IST (scheduled 20:00)
 
 - **Golden rectangle matches in the app:** an e2e test loads rect-40x50 into production through the store and asserts all 26 rule statuses in the checklist and the design comparison against `expected-lowrise.json`. It passes signed out, 12/12 (ui, c4601df).
