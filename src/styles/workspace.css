@@ -332,7 +332,7 @@ summary:focus-visible,
   white-space: nowrap;
   pointer-events: auto;
 }
-.workspace .maplibregl-ctrl-attrib[open] ~ .map-provider-credit { display: none; }
+.workspace .maplibregl-ctrl-attrib.maplibregl-compact-show ~ .map-provider-credit { display: none; }
 .workspace .workspace-mode { flex-shrink: 0; }
 .workspace .workspace-mode button { font-size: 11px; padding: 5px 10px; }
 .workspace .result-bar > div:first-child { min-width: 0; }

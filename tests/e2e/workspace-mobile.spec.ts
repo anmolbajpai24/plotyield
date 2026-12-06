@@ -18,6 +18,12 @@ test('phone workspace keeps status controls and tables usable without page overf
   await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveAttribute('open');
   await page.getByTestId('map-status-toggle').click();
   await expect(page.getByTestId('map-status-toggle')).toHaveAttribute('aria-expanded', 'true');
+  const mapBox = (await page.locator('.maplibregl-canvas').boundingBox())!;
+  await page.mouse.move(mapBox.x + mapBox.width * 0.75, mapBox.y + mapBox.height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(mapBox.x + mapBox.width * 0.6, mapBox.y + mapBox.height * 0.45, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('.map-provider-credit')).toBeVisible();
   await page.getByTestId('map-status-toggle').click();
   await expect(page.getByTestId('map-status-toggle')).toHaveAttribute('aria-expanded', 'false');
   await page.getByTestId('map-status-toggle').click();
