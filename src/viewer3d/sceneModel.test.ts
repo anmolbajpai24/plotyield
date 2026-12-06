@@ -12,7 +12,10 @@ const site = siteJson as unknown as SiteInput;
 const zero: Record<Status, number> = { Pass: 0, Fail: 0, Conditional: 0, Unknown: 0 };
 const asSource = (d: DesignInput): DesignSource => ({ id: d.id, label: d.label, overall: 'Unknown', counts: zero, metrics: [{ id: 'height', label: 'Height', value: `${d.top.value_m} m` }], design: d });
 
-const concepts = generateConcepts(site, rules as never);
+// A generous time budget: with the default (2 s) a busy machine stops the search early and returns fewer
+// designs, which made these tests depend on how loaded the machine was. The result does not depend on the budget
+// unless it runs out.
+const concepts = generateConcepts(site, rules as never, undefined, 120_000);
 const input = { frame: site.frame, plot: site.plot, roads: site.roads, envelope: null, designs: concepts.designs.map(asSource), selectedDesignId: null, plotErrors: [] };
 
 describe('buildSceneModel', () => {
@@ -40,6 +43,7 @@ describe('buildSceneModel', () => {
     expect(m.envelope?.status).toBe('Unknown');
   });
   it('passes at least two distinct designs through with every above-ground plate', () => {
+    expect(concepts.stoppedEarly, 'the generator must not have run out of time').toBe(false);
     const m = buildSceneModel(input);
     expect(m.designs.length).toBeGreaterThanOrEqual(2);
     expect(new Set(m.designs.map((d) => d.id)).size).toBe(m.designs.length);
