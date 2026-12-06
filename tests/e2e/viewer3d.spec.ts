@@ -35,12 +35,14 @@ test('3D viewer shows the site, two designs and updates live', async ({ page }) 
   const originalVolume = await page.getByTestId('v3d-envelope-volume').textContent();
   await page.getByTestId('v3d-constraint-heightPlane:R11').uncheck();
   await expect(page.getByTestId('v3d-envelope-warning')).toContainText('R11');
+  await expect(page.getByTestId('v3d-envelope-pending')).toBeHidden({ timeout: 30_000 });
   await expect(page.getByTestId('v3d-envelope-volume')).not.toHaveText(originalVolume!);
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('v3d-envelope-warning')).toBeVisible();
   await page.getByTestId('x-layers-open').click();
   await page.getByTestId('v3d-reset-constraints').click();
   await expect(page.getByTestId('v3d-envelope-warning')).toBeHidden();
+  await expect(page.getByTestId('v3d-envelope-volume')).toHaveText(originalVolume!, { timeout: 30_000 });
   await page.getByTestId('v3d-context').uncheck();
   await page.getByTestId('v3d-envelope').uncheck();
   await expect.poll(async () => { const v = await stats(); return [v?.contextVisible, v?.roadsVisible, v?.envelopeVisible]; }).toEqual([false, false, false]);

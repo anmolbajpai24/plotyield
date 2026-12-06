@@ -4,6 +4,7 @@ import rules from '../engine/rules/rules.json';
 import siteJson from '../../tests/fixtures/golden/site-A/site.json';
 import type { EnvelopeView } from '../state/envelopeView';
 import { evaluate } from '../state/engineAdapter';
+import { engine, defaultSelection } from '../engine';
 import { buildSceneModel, ringsToPolygons, signedArea, type DesignSource } from './sceneModel';
 
 /** Site A carries TEST-ONLY assumptions (zone, overlays, crowns); see tests/fixtures/golden/site-A/build_site.ts. */
@@ -54,13 +55,19 @@ describe('buildSceneModel', () => {
     expect(m.selectedDesignId).toBe(m.designs[0]!.id);
   });
 
-  it('draws floor area that adds up to the design plates (no plate dropped or doubled)', () => {
+  it('reconciles the drawn floor stack, roof structures and basements with the independent legal area ledger', () => {
     const m = buildSceneModel(input);
     for (const [i, d] of m.designs.entries()) {
-      const expected = concepts.designs[i]!.plates
-        .filter((p) => p.bottom.datum === 'siteGrade' && p.use !== 'roof-structure')
-        .reduce((s, p) => s + Math.abs(signedArea(p.polygon.outer as [number, number][])), 0);
-      expect(d.drawnFloorArea_m2).toBeCloseTo(expected, 3);
+      const source = concepts.designs[i]!;
+      const ev = engine.evaluate(site, source, defaultSelection());
+      if ('errors' in ev) throw new Error(JSON.stringify(ev.errors));
+      const roofs = source.plates.filter((p) => p.use === 'roof-structure').reduce((s, p) => s + Math.abs(signedArea(p.polygon.outer)), 0);
+      const basements = source.basements.reduce((s, p) => s + Math.abs(signedArea(p.polygon.outer)), 0);
+      const total = d.drawnFloorArea_m2 + roofs + basements;
+      const bca = ev.areas.find((a) => a.id === 'bcaFloorArea' && a.inputCase === 'nominal')!;
+      const plan = ev.areas.filter((a) => a.id === 'planGFA' && a.inputCase === 'nominal').map((a) => a.value_m2!);
+      expect(total).toBeCloseTo(bca.value_m2!, 2);
+      expect(total).toBeCloseTo(Math.max(...plan), 2);
     }
   });
 

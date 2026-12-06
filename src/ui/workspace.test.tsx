@@ -137,8 +137,9 @@ it('shows a completed empty search as an outcome, not a missing plot', () => {
     });
   });
   render(<DesignSwitcher openDetail={() => {}} />);
-  expect(screen.getByText('No concepts generated for these inputs.')).toBeTruthy();
-  expect(screen.getByText('The contracted boundary leaves no feasible footprint.')).toBeTruthy();
+  expect(screen.getByText('No preset design fits these inputs.')).toBeTruthy();
+  expect(screen.getByTestId('concept-empty-reason').textContent).toMatch(/not proof.*unbuildable/);
+  expect(screen.getByRole('button', { name: 'Why no fit?' })).toBeTruthy();
   expect(screen.queryByText(/Start with a sample/)).toBeNull();
 });
 

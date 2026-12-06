@@ -4,6 +4,7 @@ import type { DetailTab } from './WorkspaceDetails';
 
 export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) => void }) {
   const { result, selectDesign, generation, site } = useFeasibility();
+  const completedEmpty = generation.status === 'idle' && generation.runs > 0 && !!site.plot && result.inputErrors.length === 0;
   const emptyTitle =
     generation.status === 'updating'
       ? 'Generating concepts for your plot…'
@@ -14,7 +15,7 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
           : result.inputErrors.length
             ? 'Complete the site inputs to generate concepts.'
             : generation.runs > 0
-              ? 'No concepts generated for these inputs.'
+              ? 'No preset design fits these inputs.'
               : 'Site loaded. Preparing the concept search.';
   return (
     <section className="design-switcher" aria-label="Switch concept design">
@@ -52,16 +53,17 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
           </span>
           <p>
             {emptyTitle}
-            <span>
+            <span data-testid="concept-empty-reason">
               {site.plot && generation.status !== 'updating'
-                ? (generation.notes[0] ??
-                  result.inputErrors[0] ??
+                ? (completedEmpty
+                  ? 'This search is not proof the plot is unbuildable. Smaller footprints or different parking layouts may fit.'
+                  : result.inputErrors[0] ?? generation.notes[0] ??
                   'Review the current site inputs and generation details.')
                 : 'Concepts will appear here with floor area, storeys and rule status.'}
             </span>
           </p>
           <button className="button" onClick={() => openDetail('activity')}>
-            Generation details
+            {completedEmpty ? 'Why no fit?' : 'Generation details'}
           </button>
         </div>
       ) : (
