@@ -40,6 +40,8 @@ export function diagnosticMassing(ctx: SiteContext, reason: string): DesignInput
     units: { count: units, minUnitArea_m2: 36, mix: [{ area_m2: 36, count: units }] },
     top: { value_m: height, datum: 'siteGrade' }, farBonusClaims: [], vehicleEntrances: [],
   };
-  return retainParkingFailure(design, parkingDemand(design, ctx.rf, ctx.selection),
+  const required = parkingDemand(design, ctx.rf, ctx.selection);
+  if (required === 0) return { ...design, parking: null, label: design.label.replace(' (parking failed)', '') };
+  return retainParkingFailure(design, required,
     `No continuous street-to-parking route is provided in this design. ${reason}`);
 }

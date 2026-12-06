@@ -799,10 +799,10 @@ const R20: Evaluator = (ctx) => {
         if (req === 0)
           return {
             ...base,
-            status: "Conditional",
-            measured: { value: 0, unit: "count" },
+            status: provided !== null && provided > 0 ? "Pass" : "Conditional",
+            measured: { value: provided ?? 0, unit: "count" },
             limit: { value: 0, unit: "count", comparator: ">=" },
-            reason: `No parking required, none provided: ${need}. The rule does not require spaces here; because no physical car park is provided, this is not a parking-layout pass.`,
+            reason: provided !== null && provided > 0 ? `No parking required; ${provided} validated stalls provided: ${need}` : `No parking required, none provided: ${need}. The rule does not require spaces here; because no physical car park is provided, this is not a parking-layout pass.`,
           };
         if (provided === null) return { ...base, status: "Unknown", reason: `${PARKING_UNVERIFIED_LABEL}. ${parkingUnknownReason(ctx.design.parking)}; ${need}` };
         return {

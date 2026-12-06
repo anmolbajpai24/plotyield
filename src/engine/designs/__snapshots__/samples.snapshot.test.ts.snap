@@ -844,7 +844,7 @@ exports[`passing sample designs stay unchanged > C 1`] = `
       ],
       [
         "R20",
-        "Conditional",
+        "Pass",
       ],
       [
         "R21",
