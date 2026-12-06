@@ -67,7 +67,8 @@ html.v3d-exploring, html.v3d-exploring body { overflow: hidden; }
 .x-sheet { position: absolute; top: 76px; right: 14px; bottom: 76px; width: min(560px, calc(100vw - 28px)); overflow: auto; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 .x-sheet { overflow-x: hidden; }
 .x-sheet > .panel { border: 0; box-shadow: none; min-width: 0; }
-.x-sheet table { width: 100%; table-layout: fixed; }
+.x-sheet table { width: 100%; }
+.x-sheet .cases { overflow-x: auto; }
 .x-sheet td, .x-sheet th, .x-sheet li, .x-sheet p, .x-sheet dd { overflow-wrap: anywhere; }
 .x-card-site { display: none; margin: 0; font-size: 11px; color: #6a726d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .x-sheet-close { position: sticky; top: 8px; float: right; margin: 8px 8px 0 0; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #eef0f2; font-size: 18px !important; line-height: 1; z-index: 1; }
