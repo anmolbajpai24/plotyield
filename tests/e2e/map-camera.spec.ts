@@ -73,6 +73,17 @@ test('plot drawing flattens north-up, then restores the prior camera on cancel a
   expect(await page.evaluate(() => (window as unknown as { __gmMap: { dragRotate: { isEnabled(): boolean } } }).__gmMap.dragRotate.isEnabled())).toBe(false);
   await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
 
+  // Terra Draw re-enables MapLibre dragging on every corner click; right-drag rotation stays locked afterward.
+  const firstCorner = at(0.55, 0.3);
+  await page.mouse.click(firstCorner.x, firstCorner.y);
+  expect(await page.evaluate(() => (window as unknown as { __gmMap: { dragRotate: { isEnabled(): boolean } } }).__gmMap.dragRotate.isEnabled())).toBe(false);
+  await page.mouse.move(rotateStart.x, rotateStart.y);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(rotateStart.x, rotateStart.y - 90, { steps: 8 });
+  await page.mouse.up({ button: 'right' });
+  expect(await page.evaluate(() => (window as unknown as { __gmMap: { dragRotate: { isEnabled(): boolean } } }).__gmMap.dragRotate.isEnabled())).toBe(false);
+  await expectCamera(page, { ...prior, pitch: 0, bearing: 0 });
+
   // Escape inside the details drawer closes only the drawer; it does not discard the drawing session.
   await page.getByRole('button', { name: 'Edit site', exact: true }).click();
   await expect(page.locator('#workspace-details')).toBeVisible();
