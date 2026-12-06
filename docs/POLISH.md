@@ -1,0 +1,5 @@
+# Polish list
+
+Prioritised polish and bug items for Phase 4 (Mon 12:00-14:30). Documentation only; no code has been changed for these yet.
+
+1. **Show plot edge numbers on the map.** Draw a small number label beside each edge of the plot outline, so users can match edges to the numbered "Faces plot edges" checkboxes in the Fronting roads editor without guessing. Use the editor's 1-based numbers: edge 1 runs from the first corner in the ring data to the second, and so on, in the ring's own order (clockwise for sample A, starting at its south-west corner). Note: the code, `candidates.json` and `data/sites/CANDIDATES.md` use 0-based edge indices (`plotEdgeIndices`, e.g. Sukhumvit is edge 4 for sample A), while the editor shows 1-based numbers (Sukhumvit is checkbox 5). The map labels must show the 1-based numbers so they match the checkboxes. Today only edges with a road get an orange line and a name label, there are no edge numbers anywhere on the map, and hovering an edge does nothing.
