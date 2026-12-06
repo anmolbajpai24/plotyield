@@ -157,7 +157,11 @@ export function buildPodiumTower(site: SiteInput, rf: RulesFile, o: PodiumOption
   for (const c of picks) {
     if (ctx.expired()) break;
     const b = assembleC(ctx, c, K, o, o.maxTowerStoreys ?? 99);
-    if (b && (!best || b.stalls - b.requiredStrict > best.stalls - best.requiredStrict)) best = b;
+    const better = (x: NonNullable<typeof b>, y: PodiumBuilt | null) => !y
+      || ((x.issues.length === 0) !== (y.issues.length === 0)
+        ? x.issues.length === 0
+        : x.stalls - x.requiredStrict > y.stalls - y.requiredStrict);
+    if (b && better(b, best)) best = b;
   }
   return best;
 }
