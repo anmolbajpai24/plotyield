@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import type { ChecklistRow, Status } from '../state/viewModel';
+import { NOT_EVALUATED_FOR_TYPE_LABEL, PARKING_UNVERIFIED_LABEL } from '../contracts/engine';
 import type { DesignView } from '../state/designsView';
 import { PLAIN_RULES } from './plainRules';
-import { StatusBadge } from './StatusBadge';
+import { NOT_APPLICABLE_LABEL, StatusBadge } from './StatusBadge';
 
 const STATUS_ORDER: Status[] = ['Fail', 'Conditional', 'Unknown', 'Pass'];
 
@@ -51,6 +52,9 @@ function sourceVerification(sources: string[]): string {
 }
 
 function plainReason(row: ChecklistRow): string {
+  if (row.displayLabel === NOT_EVALUATED_FOR_TYPE_LABEL) return 'This rule has not been encoded for the selected building type.';
+  if (row.displayLabel === PARKING_UNVERIFIED_LABEL) return 'A physically validated parking layout has not been established yet.';
+  if (row.status === 'Pass' && row.displayLabel === NOT_APPLICABLE_LABEL) return 'This requirement does not apply to this design.';
   if (row.status === 'Fail') return 'This design does not meet this requirement.';
   if (row.status === 'Conditional') {
     if (row.caps.length > 0) return 'This needs confirmation before it can be treated as clear.';
