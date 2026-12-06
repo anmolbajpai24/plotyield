@@ -159,7 +159,7 @@ export function WorkspaceDetails({
             )}
             {id === 'summary' && (
               <div className={stale ? 'is-stale' : undefined}>
-                <BuilderSummaryPanel selected={selected ?? null} />
+                <BuilderSummaryPanel selected={selected ?? null} designs={result.designs} />
                 <details className="input-evidence rules-detail" data-testid="rules-detail">
                   <summary>Rules, sources and buildable-space detail</summary>
                   {result.engine === 'pending' ? (

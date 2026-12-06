@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import type { ChecklistRow, Status } from '../state/viewModel';
 import { NOT_EVALUATED_FOR_TYPE_LABEL, PARKING_UNVERIFIED_LABEL } from '../contracts/engine';
-import type { DesignView } from '../state/designsView';
+import { designShortName, recommendedDesign, type DesignView } from '../state/designsView';
 import { PLAIN_RULES } from './plainRules';
+import { formatNumber } from '../state/format';
 import { NOT_APPLICABLE_LABEL, StatusBadge } from './StatusBadge';
 
 const STATUS_ORDER: Status[] = ['Fail', 'Conditional', 'Unknown', 'Pass'];
@@ -49,6 +50,103 @@ function sortRules(rows: ChecklistRow[]): ChecklistRow[] {
 function sourceVerification(sources: string[]): string {
   const levels = [...new Set(sources.map((source) => /\[([^\]]+)\]$/.exec(source)?.[1] ?? 'unverified'))];
   return levels.length === 1 ? levels[0]! : 'mixed verification';
+}
+
+function numericText(text: string): number | null {
+  const match = /-?[\d,]+(?:\.\d+)?/.exec(text);
+  if (!match) return null;
+  const value = Number(match[0].replace(/,/g, ''));
+  return Number.isFinite(value) ? value : null;
+}
+
+function compactNumbers(text: string): string {
+  return text.replace(/-?\d[\d,]*(?:\.\d+)?/g, (token) => {
+    const value = Number(token.replace(/,/g, ''));
+    if (!Number.isFinite(value)) return token;
+    const rounded = Math.abs(value % 1) < 0.000001 ? String(Math.round(value)) : value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    return token.includes(',') && Math.abs(value) >= 1000 ? rounded : rounded.replace(/,/g, '');
+  });
+}
+
+function comparisonCase(row: ChecklistRow): { measured: string; limit: string; comparator: string } | null {
+  let best: { measured: string; limit: string; comparator: string; margin: number } | null = null;
+  for (const c of row.cases) {
+    const comparator = /^([<>]=?)\s*/.exec(c.limit)?.[1];
+    const measured = numericText(c.measured);
+    const limit = numericText(c.limit);
+    if (!comparator || measured === null || limit === null) continue;
+    const margin = comparator.startsWith('>') ? measured - limit : limit - measured;
+    if (!best || margin < best.margin) best = { measured: c.measured, limit: c.limit.replace(/^[<>]=?\s*/, ''), comparator, margin };
+  }
+  return best;
+}
+
+function comparisonText(row: ChecklistRow): string | null {
+  const best = comparisonCase(row);
+  if (!best) return null;
+  const measured = compactNumbers(best.measured);
+  const limit = compactNumbers(best.limit);
+  return best.comparator.startsWith('>') ? measured + ' of at least ' + limit : measured + ' of max ' + limit;
+}
+
+const LIMIT_TITLE: Record<string, string> = {
+  R4: 'Max floor area / FAR',
+  R8: 'Residential open space',
+  R9: 'Road setback',
+  R10: 'Boundary clearance',
+  R11: 'Height plane',
+  R14: 'Fire-truck access',
+  R18: 'Aviation height',
+  R19: 'Special local controls',
+  R20: 'Parking',
+};
+
+function plotAreaNominal(design: DesignView): number | null {
+  const values = design.evaluation.areas.filter((v) => v.id === 'plotArea' && v.inputCase === 'nominal').map((v) => v.value_m2);
+  return values.length > 0 && values.every((v) => v !== null) ? Math.max(...(values as number[])) : null;
+}
+
+function limitNumberText(row: ChecklistRow, selected: DesignView): string {
+  const comparison = comparisonText(row);
+  if (!comparison) return row.required !== '—' ? 'Limit ' + compactNumbers(row.required) : 'No single numeric limit';
+  if (row.ruleId === 'R11') return 'Tightest point ' + comparison + ' under the 2× road-distance height plane';
+  if (row.ruleId !== 'R4') return comparison;
+  const best = comparisonCase(row);
+  const farLimit = best ? numericText(best.limit) : null;
+  const plotArea = plotAreaNominal(selected);
+  if (farLimit === null || plotArea === null) return 'FAR ' + comparison;
+  const gfa = metricValue(selected, 'gfa') ?? best!.measured;
+  const far = metricValue(selected, 'far') ?? best!.measured;
+  return 'FAR ' + far + ' of max ' + compactNumbers(best!.limit) + ' · floor area ' + gfa + ' of about ' + formatNumber(plotArea * farLimit, 'm2');
+}
+
+function friendlyInputToken(token: string): string {
+  if (token.includes('wholePlotInZone')) return 'whole-plot zone containment';
+  if (token.includes('publicStatus')) return 'public-road status';
+  if (token.includes('roadCrown')) return 'road crown height';
+  if (token.includes('continuity')) return 'continuous road width';
+  if (token.includes('.width')) return 'road width';
+  if (token.includes('aviationHeightLimit')) return 'aviation height control';
+  if (token.includes('specialControlArea')) return 'special control area status';
+  if (token.startsWith('site.plot')) return 'plot boundary';
+  if (token.startsWith('site.zone')) return 'zone check';
+  if (token.startsWith('site.datums')) return 'site datum';
+  return token.split('.').pop() ?? token;
+}
+
+function humanizeInputText(text: string): string {
+  return text.replace(/\b(?:site|roads|datums)\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/g, (token) => friendlyInputToken(token));
+}
+
+type Confirmer = 'Surveyor' | 'Authority' | 'Architect';
+const CONFIRMER_ORDER: Confirmer[] = ['Surveyor', 'Authority', 'Architect'];
+const AUTHORITY_RULES = new Set(['R1', 'R2', 'R3', 'R15', 'R18', 'R19', 'R24']);
+const SURVEYOR_RULES = new Set(['R9', 'R10', 'R11', 'R23']);
+
+function confirmer(row: ChecklistRow): Confirmer {
+  if (AUTHORITY_RULES.has(row.ruleId)) return 'Authority';
+  if (SURVEYOR_RULES.has(row.ruleId)) return 'Surveyor';
+  return 'Architect';
 }
 
 function plainReason(row: ChecklistRow): string {
@@ -105,7 +203,7 @@ function RuleRow({ row }: { row: ChecklistRow }) {
           </summary>
           <div className="builder-rule__detail">
             {row.statement && <p><strong>Legal wording:</strong> {row.statement}</p>}
-            <p><strong>Full result:</strong> {row.summary}</p>
+            <p><strong>Full result:</strong> {humanizeInputText(row.summary)}</p>
             {row.sources.map((source, index) => <p key={index}>{source}</p>)}
             {row.cases.length > 0 && (
               <details className="builder-rule__cases">
@@ -121,7 +219,11 @@ function RuleRow({ row }: { row: ChecklistRow }) {
               <details className="builder-rule__cases">
                 <summary>Inputs, assumptions and unresolved checks</summary>
                 <ul>
-                  {[...row.tolerances, ...row.missingInputs.map((x) => 'Missing: ' + x), ...row.caps.map((x) => 'Check needed: ' + x)].map((x) => <li key={x}>{x}</li>)}
+                  {[
+                    ...row.tolerances.map((x) => humanizeInputText(x)),
+                    ...row.missingInputs.map((x) => 'Missing: ' + friendlyInputToken(x)),
+                    ...row.caps.map((x) => 'Check needed: ' + humanizeInputText(x)),
+                  ].map((x, index) => <li key={index}>{x}</li>)}
                 </ul>
               </details>
             )}
@@ -132,7 +234,7 @@ function RuleRow({ row }: { row: ChecklistRow }) {
   );
 }
 
-export function BuilderSummaryPanel({ selected }: { selected: DesignView | null }) {
+export function BuilderSummaryPanel({ selected, designs }: { selected: DesignView | null; designs: DesignView[] }) {
   const rows = selected?.checklist ?? [];
   const counts = countsOf(rows);
   const checking = useMemo(
@@ -146,6 +248,11 @@ export function BuilderSummaryPanel({ selected }: { selected: DesignView | null 
     return combined.slice(0, 4);
   }, [rows]);
   const metric = (id: string) => (selected ? metricValue(selected, id) : null);
+  const recommended = recommendedDesign(designs);
+  const recommendedGfa = recommended ? metricValue(recommended, 'gfa') : null;
+  const recommendedUnits = recommended ? metricValue(recommended, 'units') : null;
+  const recommendedDetail = recommendedGfa && recommendedUnits ? ' (' + recommendedGfa + ', ' + recommendedUnits + ' units)' : '';
+  const checkingGroups = CONFIRMER_ORDER.map((who) => ({ who, rows: checking.filter((row) => confirmer(row) === who) })).filter((group) => group.rows.length > 0);
   const built: string[] = [];
   if (selected) {
     built.push('Concept: ' + selected.label);
@@ -155,7 +262,15 @@ export function BuilderSummaryPanel({ selected }: { selected: DesignView | null 
     else if (storeys) built.push(storeys + ' storeys');
     else if (units) built.push(units + ' homes');
     const gfa = metric('gfa');
-    if (gfa) built.push(gfa + ' gross floor area');
+    const farRow = rows.find((row) => row.ruleId === 'R4');
+    const farCase = farRow ? comparisonCase(farRow) : null;
+    const farLimitNumber = farCase ? numericText(farCase.limit) : null;
+    const plotArea = plotAreaNominal(selected);
+    const maxFloorArea = farLimitNumber !== null && plotArea !== null ? formatNumber(plotArea * farLimitNumber, 'm2') : null;
+    if (gfa) built.push(gfa + ' gross floor area' + (maxFloorArea ? ' of max about ' + maxFloorArea : ''));
+    const far = metric('far');
+    const farLimit = farCase ? compactNumbers(farCase.limit) : null;
+    if (far) built.push('FAR ' + far + (farLimit ? ' of max ' + farLimit : ''));
     const height = metric('height');
     if (height) built.push('Height: ' + height);
     const stalls = metric('stalls');
@@ -173,7 +288,14 @@ export function BuilderSummaryPanel({ selected }: { selected: DesignView | null 
       {!selected ? (
         <p className="empty">Pick a sample site or draw a plot. This summary fills in after a concept is checked.</p>
       ) : (
-        <div className="builder-grid">
+        <>
+          {recommended && (
+            <p className="builder-recommendation" data-testid="builder-recommendation">
+              <strong>Recommended: {designShortName(recommended)}</strong> — Most floor area with no failed rules{recommendedDetail}.
+              {selected.id !== recommended.id ? ' You’re viewing ' + designShortName(selected) + '.' : ''}
+            </p>
+          )}
+          <div className="builder-grid">
           <section className="builder-card" aria-label="What can be built">
             <h3>What can be built</h3>
             <ul className="builder-plain-list" data-testid="builder-built">
@@ -189,8 +311,9 @@ export function BuilderSummaryPanel({ selected }: { selected: DesignView | null 
               <ul className="builder-plain-list" data-testid="builder-limits">
                 {limiting.map((row) => (
                   <li key={row.ruleId}>
-                    <strong>{plain(row)}</strong>
-                    {row.required !== '—' ? ' — limit ' + row.required : ''}
+                    <strong>{LIMIT_TITLE[row.ruleId] ?? plain(row)}</strong>
+                    <span className="builder-limit-number">{limitNumberText(row, selected)}</span>
+                    <span className="builder-limit-note">{plain(row)}</span>
                   </li>
                 ))}
               </ul>
@@ -201,12 +324,21 @@ export function BuilderSummaryPanel({ selected }: { selected: DesignView | null 
             {checking.length === 0 ? (
               <p>No unresolved checks are recorded for this design.</p>
             ) : (
-              <ul className="builder-plain-list" data-testid="builder-checking">
-                {checking.slice(0, 4).map((row) => <li key={row.ruleId}><strong>{plain(row)}</strong> — {plainReason(row)}</li>)}
-              </ul>
+              <div className="builder-checking-groups" data-testid="builder-checking">
+                {checkingGroups.map((group) => (
+                  <section key={group.who} className="builder-checking-group">
+                    <h4>{group.who} to confirm</h4>
+                    <ul className="builder-plain-list">
+                      {group.rows.slice(0, 2).map((row) => <li key={row.ruleId}><strong>{plain(row)}</strong></li>)}
+                    </ul>
+                    {group.rows.length > 2 && <p className="hint">+ {group.rows.length - 2} more in the rule details below.</p>}
+                  </section>
+                ))}
+              </div>
             )}
           </section>
-        </div>
+          </div>
+        </>
       )}
     </section>
   );

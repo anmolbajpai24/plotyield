@@ -943,6 +943,42 @@ summary:focus-visible,
 .builder-plain-list li + li {
   margin-top: 4px;
 }
+
+.builder-recommendation {
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border: 1px solid #b8cdbf;
+  border-radius: 7px;
+  background: #f3f8f2;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.builder-limit-number,
+.builder-limit-note {
+  display: block;
+}
+.builder-limit-number {
+  margin-top: 2px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.builder-limit-note {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.builder-checking-group + .builder-checking-group {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.builder-checking-group h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .builder-groups {
   margin-top: 14px;
 }

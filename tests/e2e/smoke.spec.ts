@@ -284,6 +284,17 @@ test('candidate A: concepts C and B are generated with zero Fail', async ({ page
   }
   const summary = page.getByRole('complementary', { name: 'Owner summary' });
   await expect(summary).toContainText('Most floor area with no failed rules');
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByTestId('builder-recommendation')).toContainText('Recommended:');
+  await expect(page.getByTestId('builder-recommendation')).toContainText('Most floor area with no failed rules');
+  await expect(page.getByTestId('builder-built')).toContainText(/FAR \d+\.\d+ of max 8/);
+  await expect(page.getByTestId('builder-limits')).toContainText('Road setback');
+  await expect(page.getByTestId('builder-limits')).toContainText('Height plane');
+  await expect(page.getByTestId('builder-limits')).toContainText('Max floor area / FAR');
+  await expect(page.getByTestId('builder-checking')).toContainText('Surveyor to confirm');
+  await expect(page.getByTestId('builder-checking')).toContainText('Authority to confirm');
+  await expect(page.getByTestId('builder-checking')).toContainText('Architect to confirm');
+  await page.getByRole('button', { name: 'Close details' }).click();
   const selectedId = await page.evaluate(() =>
     (window as unknown as { __feasibility: { getState: () => { result: { selectedDesignId: string | null } } } }).__feasibility.getState().result.selectedDesignId,
   );
