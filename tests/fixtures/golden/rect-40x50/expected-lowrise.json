@@ -1,6 +1,6 @@
 {
  "fixture": "golden-lowrise on rect-40x50",
- "rulesJsonSha256AtAuthoring": "570cbf84e7ade1471f72dfa257331371d94d46a0f15dfc0d365e6c41afc241a0",
+ "rulesJsonSha256AtAuthoring": "0941cd289812aaabd2c119024501ead0841c7883f43d8e304630b73e1550c5b5",
  "statusPolicy": "Statuses expected once each rule's evaluator is implemented (RuleDef.impl != skeleton). Not-applicable rules: Pass (n/a) when applicability is a design fact or a confirmed legal threshold; Conditional when it rests on a non-confirmed threshold. Royal Gazette cross-check 2026-12-06 confirmed the bylaw, MR33/MR50 and MR55 citations (R8-R14, R25 -> Pass); R3 stays Conditional on its assumed continuity.",
  "overall": "Unknown",
  "inputCases": [

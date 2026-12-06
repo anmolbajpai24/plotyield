@@ -1,6 +1,6 @@
 # How each rule is checked
 
-Generated from `src/engine/rules/rules.json` by `gen_rules_doc.mjs` (do not edit by hand; edit the generator). Contract version 3. Facts only.
+Generated from `src/engine/rules/rules.json` by `gen_rules_doc.mjs` (do not edit by hand; edit the generator). Contract version 4. Facts only.
 
 ## What a status means
 
