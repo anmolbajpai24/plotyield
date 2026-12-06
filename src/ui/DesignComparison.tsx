@@ -5,6 +5,41 @@ import { StatusBadge } from './StatusBadge';
 
 const STATUSES: Status[] = ['Pass', 'Fail', 'Conditional', 'Unknown'];
 
+
+function plainRoadId(id: string): string {
+  if (/^A-soi\d+$/.test(id)) return 'Soi ' + id.slice('A-soi'.length);
+  if (id === 'A-sukhumvit') return 'Sukhumvit Road';
+  if (/^A-lane-/.test(id)) return 'the unnamed lane';
+  return id.replace(/^[A-Z]-/, '').replaceAll('-', ' ');
+}
+
+/** Owner-readable version of the generator's diagnostic notes; internal object IDs stay out of the Calculation tab. */
+export function plainGenerationNote(note: string): string {
+  const packer = /^(B1|B2) packer: Candidate at [\d.]+° with (\d+) stalls failed validation: (.*)$/.exec(note);
+  if (packer) {
+    const details = packer[3]!;
+    const reasons: string[] = [];
+    if (/ramp RP2 refers to unknown level B1/.test(details)) reasons.push('the lower-level ramp is not linked correctly');
+    if (/no ramp from the street and no aisle at a vehicle entrance/.test(details)) reasons.push('there is no continuous vehicle path from the street');
+    if (/stall [A-Za-z0-9-]+ is on aisles not connected to the street/.test(details)) reasons.push("some spaces don't connect to the street");
+    const level = packer[1] === 'B1' ? 'A basement' : 'A second-basement';
+    const because = reasons.length > 0 ? reasons.join('; ') : 'it failed the physical parking validation';
+    return level + ' parking layout with ' + packer[2] + ' spaces was rejected because ' + because + '.';
+  }
+  let text = note;
+  text = text.replace(/Entrance on ([^;]+);/, (_m, id: string) => 'Entrance on ' + plainRoadId(id.trim()) + ';');
+  text = text.replace(
+    /Parking: (\d+) stalls on B1, (\d+) on B2; merged layout validated by gm-geometry\/parking-validator [^ ]+ \((\d+) issues\)\./,
+    'Parking: $1 spaces in the first basement and $2 in the second; the merged physical layout passed validation with $3 issues.',
+  );
+  text = text.replace(
+    /Below the high-rise \(([^)]+)\) and extra-large \(([^)]+)\) thresholds: no fire road or bays are provided or needed \(R13\/R14\)\./,
+    'Because this design is below the high-rise ($1) and extra-large-building ($2) thresholds, no fire road or bays are provided or needed.',
+  );
+  text = text.replace(/\bB1\b/g, 'the first basement').replace(/\bB2\b/g, 'the second basement').replace(/\bRP2\b/g, 'the lower-level ramp');
+  return text;
+}
+
 /**
  * Concept designs side by side: headline figures, status counts and every rule's status per
  * design. Choosing a design fills the checklist and the area panel with its results.
@@ -29,7 +64,7 @@ export function GenerationStatus() {
           The design search stopped early at its time budget, so a larger design may fit. This result depends on the speed of this machine.
         </p>
       )}
-      {g.notes.length > 0 && <ul className="env__notes" data-testid="generate-notes">{g.notes.map((m) => <li key={m}>{m}</li>)}</ul>}
+      {g.notes.length > 0 && <ul className="env__notes" data-testid="generate-notes">{[...new Set(g.notes.map(plainGenerationNote))].map((m) => <li key={m}>{m}</li>)}</ul>}
     </div>
   );
 }

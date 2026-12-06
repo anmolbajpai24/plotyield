@@ -209,8 +209,8 @@ export function WorkspaceDetails({
                 <dl className="activity-meta">
                   <dt>Engine</dt>
                   <dd>{result.engine}</dd>
-                  <dt>Rules contract</dt>
-                  <dd>{result.contractVersion}</dd>
+                  <dt>Rules data version</dt>
+                  <dd>{result.contractVersion.replace(/^v/, '')}</dd>
                   <dt>Calculation revision</dt>
                   <dd>#{result.revision}</dd>
                 </dl>

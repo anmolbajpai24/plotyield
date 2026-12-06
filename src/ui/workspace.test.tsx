@@ -9,6 +9,7 @@ import { DesignSwitcher } from './DesignSwitcher';
 import { WorkspaceDetails, type DetailTab } from './WorkspaceDetails';
 import { useState } from 'react';
 import { EnvelopePanel } from './EnvelopePanel';
+import { plainGenerationNote } from './DesignComparison';
 
 beforeEach(() => {
   const site = siteJson as unknown as SiteInput;
@@ -196,4 +197,15 @@ it('explains the four statuses and the tolerance rule in the How this works tab'
   expect(how.textContent).toMatch(/Conditional and Unknown are never shown as a pass/);
   expect(how.textContent).toMatch(/both ends of every\s+approximate input/);
   expect(how.textContent).toMatch(/never surveyed/);
+});
+
+it('writes calculation diagnostics in plain words without internal object IDs', () => {
+  const rejected = plainGenerationNote('B1 packer: Candidate at 139.74° with 49 stalls failed validation: stall B1-s1 is on aisles not connected to the street');
+  expect(rejected).toBe("A basement parking layout with 49 spaces was rejected because some spaces don't connect to the street.");
+  expect(plainGenerationNote('Entrance on A-soi53; clearance to the nearest junction/bridge-ramp point 27.4 m beyond the minimum, after tolerance.')).toContain('Entrance on Soi 53');
+  const parking = plainGenerationNote('Parking: 49 stalls on B1, 54 on B2; merged layout validated by gm-geometry/parking-validator 1.0.0 (0 issues).');
+  expect(parking).toBe('Parking: 49 spaces in the first basement and 54 in the second; the merged physical layout passed validation with 0 issues.');
+  for (const text of [rejected, parking]) {
+    expect(text).not.toMatch(/\bB1-s\d+\b|\bRP2\b|B1 packer|gm-geometry/);
+  }
 });

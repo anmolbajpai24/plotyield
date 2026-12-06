@@ -3,7 +3,6 @@ import type { ChecklistRow, Status } from '../state/viewModel';
 import { NOT_EVALUATED_FOR_TYPE_LABEL, PARKING_UNVERIFIED_LABEL } from '../contracts/engine';
 import { designShortName, recommendedDesign, type DesignView } from '../state/designsView';
 import { PLAIN_RULES } from './plainRules';
-import { formatNumber } from '../state/format';
 import { NOT_APPLICABLE_LABEL, StatusBadge } from './StatusBadge';
 
 const STATUS_ORDER: Status[] = ['Fail', 'Conditional', 'Unknown', 'Pass'];
@@ -106,6 +105,24 @@ function plotAreaConservative(design: DesignView): number | null {
   return values.length > 0 ? Math.min(...values) : null;
 }
 
+function wholeFloorArea(value: number): string {
+  return Math.round(value).toLocaleString('en-US') + ' m²';
+}
+
+function boundaryRangeNote(design: DesignView): string {
+  const tolerance = design.evaluation.areas.find((v) => v.id === 'plotArea' && v.inputCase === 'nominal')?.tolerance;
+  if (tolerance?.kind === 'absolute' && tolerance.unit === 'm' && tolerance.value > 0) {
+    const value = tolerance.value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    return 'if the plot is at the small end of its ±' + value + ' m boundary range';
+  }
+  return 'if the plot is at the small end of its checked boundary range';
+}
+
+function cautiousFloorAreaMax(selected: DesignView, farLimit: number): string | null {
+  const plotArea = plotAreaConservative(selected);
+  return plotArea === null ? null : 'max about ' + wholeFloorArea(plotArea * farLimit) + ' ' + boundaryRangeNote(selected);
+}
+
 function limitNumberText(row: ChecklistRow, selected: DesignView): string {
   const comparison = comparisonText(row);
   if (!comparison) return row.required !== '—' ? 'Limit ' + compactNumbers(row.required) : 'No single numeric limit';
@@ -113,10 +130,11 @@ function limitNumberText(row: ChecklistRow, selected: DesignView): string {
   if (row.ruleId !== 'R4') return comparison;
   const best = comparisonCase(row);
   const farLimit = best ? numericText(best.limit) : null;
-  const plotArea = plotAreaConservative(selected);
-  if (farLimit === null || plotArea === null) return 'FAR ' + comparison;
+  if (farLimit === null || plotAreaConservative(selected) === null) return 'FAR ' + comparison;
   const gfa = metricValue(selected, 'gfa') ?? best!.measured;
-  return 'FAR ' + compactNumbers(best!.measured) + ' of max ' + compactNumbers(best!.limit) + ' at smallest checked plot · floor area ' + gfa + ' of about ' + formatNumber(plotArea * farLimit, 'm2');
+  const far = metricValue(selected, 'far') ?? compactNumbers(best!.measured);
+  const maxFloorArea = cautiousFloorAreaMax(selected, farLimit);
+  return 'FAR ' + far + ' of max ' + compactNumbers(best!.limit) + ' · floor area ' + gfa + ' · ' + maxFloorArea;
 }
 
 function roadIdFromInputToken(token: string): string | null {
@@ -275,12 +293,11 @@ export function BuilderSummaryPanel({ selected, designs }: { selected: DesignVie
     const farRow = rows.find((row) => row.ruleId === 'R4');
     const farCase = farRow ? comparisonCase(farRow) : null;
     const farLimitNumber = farCase ? numericText(farCase.limit) : null;
-    const plotArea = plotAreaConservative(selected);
-    const maxFloorArea = farLimitNumber !== null && plotArea !== null ? formatNumber(plotArea * farLimitNumber, 'm2') : null;
-    if (gfa) built.push(gfa + ' gross floor area' + (maxFloorArea ? ' of max about ' + maxFloorArea : ''));
-    const far = farCase ? compactNumbers(farCase.measured) : metric('far');
+    const maxFloorArea = farLimitNumber !== null ? cautiousFloorAreaMax(selected, farLimitNumber) : null;
+    if (gfa) built.push(gfa + ' gross floor area' + (maxFloorArea ? ' · ' + maxFloorArea : ''));
+    const far = metric('far');
     const farLimit = farCase ? compactNumbers(farCase.limit) : null;
-    if (far) built.push('FAR ' + far + (farLimit ? ' of max ' + farLimit : '') + (maxFloorArea ? ' at smallest checked plot' : ''));
+    if (far) built.push('FAR ' + far + (farLimit ? ' of max ' + farLimit : ''));
     const height = metric('height');
     if (height) built.push('Height: ' + height);
     const stalls = metric('stalls');

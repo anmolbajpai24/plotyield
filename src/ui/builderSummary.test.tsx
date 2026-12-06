@@ -77,11 +77,11 @@ describe('builder summary', () => {
 
   it('shows numeric limits next to the design numbers', () => {
     render(<BuilderSummaryPanel selected={design} designs={[design]} />);
-    expect(screen.getByTestId('builder-built').textContent).toContain('850.0 m² gross floor area of max about 7,200.0 m²');
-    expect(screen.getByTestId('builder-built').textContent).toContain('FAR 0.94 of max 8 at smallest checked plot');
+    expect(screen.getByTestId('builder-built').textContent).toContain('850.0 m² gross floor area · max about 7,200 m² if the plot is at the small end of its checked boundary range');
+    expect(screen.getByTestId('builder-built').textContent).toContain('FAR 0.85 of max 8');
     const limits = screen.getByTestId('builder-limits').textContent!;
-    expect(limits).toContain('FAR 0.94 of max 8 at smallest checked plot');
-    expect(limits).toContain('floor area 850.0 m² of about 7,200.0 m²');
+    expect(limits).toContain('FAR 0.85 of max 8');
+    expect(limits).toContain('floor area 850.0 m² · max about 7,200 m² if the plot is at the small end of its checked boundary range');
     expect(limits).toContain('Road setback');
     expect(limits).toContain('4.5 m of at least 2 m');
   });
