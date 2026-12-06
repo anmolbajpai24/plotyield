@@ -203,6 +203,10 @@ it('writes calculation diagnostics in plain words without internal object IDs', 
   const rejected = plainGenerationNote('B1 packer: Candidate at 139.74° with 49 stalls failed validation: stall B1-s1 is on aisles not connected to the street');
   expect(rejected).toBe("A basement parking layout with 49 spaces was rejected because some spaces don't connect to the street.");
   expect(plainGenerationNote('Entrance on A-soi53; clearance to the nearest junction/bridge-ramp point 27.4 m beyond the minimum, after tolerance.')).toContain('Entrance on Soi 53');
+  const preliminary = plainGenerationNote('B2 packer: Candidate at 139.74° with 54 stalls failed validation: ramp RP2 refers to unknown level B1; no ramp from the street and no aisle at a vehicle entrance; stall B2-s1 is on aisles not connected to the street');
+  expect(preliminary).toContain('could not be checked on its own');
+  expect(preliminary).toContain('merged layout validation below is the deciding result');
+  expect(preliminary).not.toContain('was rejected');
   const parking = plainGenerationNote('Parking: 49 stalls on B1, 54 on B2; merged layout validated by gm-geometry/parking-validator 1.0.0 (0 issues).');
   expect(parking).toBe('Parking: 49 spaces in the first basement and 54 in the second; the merged physical layout passed validation with 0 issues.');
   for (const text of [rejected, parking]) {

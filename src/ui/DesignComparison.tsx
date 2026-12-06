@@ -22,6 +22,9 @@ export function plainGenerationNote(note: string): string {
     if (/ramp RP2 refers to unknown level B1/.test(details)) reasons.push('the lower-level ramp is not linked correctly');
     if (/no ramp from the street and no aisle at a vehicle entrance/.test(details)) reasons.push('there is no continuous vehicle path from the street');
     if (/stall [A-Za-z0-9-]+ is on aisles not connected to the street/.test(details)) reasons.push("some spaces don't connect to the street");
+    if (packer[1] === 'B2' && /ramp RP2 refers to unknown level B1/.test(details)) {
+      return 'A preliminary lower-basement parking arrangement with ' + packer[2] + ' spaces could not be checked on its own because it depends on the ramp through the basement above; the merged layout validation below is the deciding result.';
+    }
     const level = packer[1] === 'B1' ? 'A basement' : 'A second-basement';
     const because = reasons.length > 0 ? reasons.join('; ') : 'it failed the physical parking validation';
     return level + ' parking layout with ' + packer[2] + ' spaces was rejected because ' + because + '.';
