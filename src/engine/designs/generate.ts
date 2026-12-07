@@ -13,6 +13,7 @@ import type { DesignInput, InterpretationSelection, RulesFile, SiteInput } from 
 import { differencePieces, fitRect, frameFor, insetUniform, intersection, isInside, netArea, outsetUniform, union, type Ring, type XY } from "../geom";
 import { generatePodiumTower } from "./podium";
 import { countableStalls, retainParkingFailure } from "./parking";
+import { parkingDemand } from "./demand";
 import { diagnosticMassing } from './diagnostic';
 import { MARGIN_LOW_M, allowedAt, assemble, assembleUnparked, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
 
@@ -182,6 +183,69 @@ function* slabPlans(ctx: SiteContext, acc: Access | null, storeys: number): Gene
 export function planB(ctx: SiteContext, acc: Access | null, storeys: number, lv: 1 | 2 = 1): ConceptPlan | null {
   const p = slabPlans(ctx, acc, storeys).next().value;
   return p ? { ...p, basementLevels: lv } : null;
+}
+
+const round3 = (x: number) => Math.round(x * 1000) / 1000;
+const plateArea = (p: DesignInput["plates"][number]) => Math.abs(netArea([p.polygon.outer as Ring]));
+
+function scaledUnits(units: DesignInput["units"], ratio: number): DesignInput["units"] {
+  if (units.count === null) return units;
+  const count = units.count === 0 ? 0 : Math.max(1, Math.floor(units.count * ratio));
+  if (!units.mix) return { ...units, count };
+  const scaled = units.mix.map((m) => ({ area_m2: m.area_m2, exact: m.count * ratio, count: Math.floor(m.count * ratio) }));
+  let remaining = count - scaled.reduce((s, m) => s + m.count, 0);
+  const order = scaled.map((m, i) => [i, m.exact - m.count] as const).sort((a, b) => b[1] - a[1]).map(([i]) => i);
+  for (let k = 0; remaining > 0 && order.length; k = (k + 1) % order.length) {
+    scaled[order[k]!]!.count++;
+    remaining--;
+  }
+  return { ...units, count, mix: scaled.map(({ area_m2, count: n }) => ({ area_m2, count: n })) };
+}
+
+/**
+ * A lower variant of a fitting design, used only when the presets otherwise leave a single
+ * buildable option. The footprint and already validated vehicle/parking layout are unchanged;
+ * removing the highest occupied storey can only relax height, floor-area and parking-demand limits.
+ */
+function lowerStoreyVariant(source: DesignInput): { design: DesignInput; storeys: number } | null {
+  const occupiedLevels = [...new Set(source.plates.filter((p) => p.use !== "roof-structure").map((p) => p.level))].sort((a, b) => a - b);
+  if (occupiedLevels.length < 2) return null;
+  const removeLevel = occupiedLevels[occupiedLevels.length - 1]!;
+  const removed = source.plates.filter((p) => p.use !== "roof-structure" && p.level === removeLevel);
+  if (!removed.length) return null;
+  const originalResidential = source.plates.filter((p) => p.use === "residential").reduce((s, p) => s + plateArea(p), 0);
+  const remainingResidential = source.plates.filter((p) => p.use === "residential" && p.level !== removeLevel).reduce((s, p) => s + plateArea(p), 0);
+  if (!(originalResidential > 0) || !(remainingResidential > 0)) return null;
+  const drop = Math.max(...removed.map((p) => p.floorToFloor_m));
+  if (!(drop > 0)) return null;
+  const design = structuredClone(source);
+  design.plates = design.plates.flatMap((p) => {
+    if (p.use !== "roof-structure" && p.level === removeLevel) return [];
+    if (p.use === "roof-structure") return [{ ...p, level: p.level - 1, bottom: { ...p.bottom, value_m: round3(p.bottom.value_m - drop) } }];
+    return [p];
+  });
+  design.top = { ...design.top, value_m: round3(design.top.value_m - drop) };
+  design.units = scaledUnits(design.units, remainingResidential / originalResidential);
+  return { design, storeys: occupiedLevels.length - 1 };
+}
+
+function variantLabel(source: DesignInput, storeys: number): string {
+  if (source.id === "concept-A") return `A2 · Lower ${storeys}-storey L-shaped block`;
+  if (source.id === "concept-C") return `C2 · Lower ${storeys}-storey podium tower`;
+  if (source.id === "concept-B") return `B2 · Lower ${storeys}-storey linear slab, compact units`;
+  if (source.id === "concept-D") return `D2 · Lower ${storeys}-storey compact low-rise massing`;
+  return `D · Lower ${storeys}-storey variant of the fitting design`;
+}
+
+function variantId(source: DesignInput): string {
+  return source.id.startsWith("concept-") ? `${source.id}2` : `${source.id}-lower`;
+}
+
+function variantForm(source: DesignInput): string {
+  if (source.id === "concept-A") return "L-shaped block";
+  if (source.id === "concept-C") return "podium tower";
+  if (source.id === "concept-D" || source.label.toLowerCase().includes("compact")) return "compact low-rise massing";
+  return "linear slab";
 }
 
 /**
@@ -391,11 +455,38 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
         notes.push('A smaller compact low-rise design is shown as the second option. It is diagnostic rather than proof that a bespoke L-shaped design cannot fit.');
       } else if (!fallbackUsed) {
         notes.push(useLowrise
-          ? 'No smaller compact diagnostic fits inside the conservative envelope either; a second design would need a bespoke layout rather than one of the preset concepts.'
-          : 'The compact diagnostic fallback is reserved for small plots and is not offered on this larger envelope; a second design would need the L-shaped preset or a bespoke layout.');
+          ? 'No smaller compact diagnostic fits inside the conservative envelope either; the L-shaped preset remains unavailable on this plot.'
+          : 'The compact diagnostic fallback is reserved for small plots and is not offered on this larger envelope; the L-shaped preset remains unavailable on this plot.');
       }
     }
     check("A");
+  }
+  const fitting = designs.filter((design) => {
+    if (design.conditions?.some((c) => c.id === 'parking-failed')) return false;
+    const required = parkingDemand(design, rf, selection);
+    if (!design.parking) return required === 0;
+    const stalls = countableStalls(design.parking);
+    return stalls !== null && stalls >= required;
+  });
+  const presetFitting = fitting.filter((design) => ['concept-A', 'concept-B', 'concept-C'].includes(design.id));
+  const variantSource = presetFitting.length === 1
+    ? presetFitting[0]!
+    : presetFitting.length === 0 && fitting.length === 1
+      ? fitting[0]!
+      : null;
+  if (variantSource) {
+    const variant = lowerStoreyVariant(variantSource);
+    if (variant) {
+      variant.design.id = variantId(variantSource);
+      variant.design.label = variantLabel(variantSource, variant.storeys);
+      designs.push(variant.design);
+      const accessText = variantSource.parking
+        ? 'reuses the same validated parking and ramp layout'
+        : 'keeps the same no-parking massing';
+      notes.push(`Second design option: a lower ${variant.storeys}-storey ${variantForm(variantSource)} is shown so two visibly different fitting designs can be compared. It ${accessText} and is checked independently against every rule.`);
+    } else {
+      notes.push('Only one fitting preset could be generated, and it does not leave enough residential storeys for a lower second variant.');
+    }
   }
   if (!designs.length) {
     const gradeArea = Math.max(0, ...layoutCtx.section(0).map((r) => netArea([r])));

@@ -64,16 +64,25 @@ describe('custom plots retain honest parking diagnostics', () => {
     expect(r20?.cases[0]?.limit?.value).toBe(0);
   }, 120000);
 
-  it('explains the large-plot fallback boundary when a shallow plot fits only the slab', () => {
+  it('adds a visibly lower slab variant when a shallow plot fits only the slab', () => {
     const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
     site.plot = { outer: [[0, 0], [100, 0], [100, 32], [0, 32]] };
     site.roads = site.roads.map((r) => ({ ...r, width: { ...r.width, value: 30.5 } }));
     const result = generateConcepts(site, rules, defaultSelection(), 120000);
-    expect(result.designs.some((d) => d.id === 'concept-B' && d.label.includes('Linear slab')), result.notes.join(' | ')).toBe(true);
+    const original = result.designs.find((d) => d.id === 'concept-B' && d.label.includes('Linear slab'));
+    const variant = result.designs.find((d) => d.id === 'concept-B2');
+    expect(original, result.notes.join(' | ')).toBeDefined();
+    expect(variant, result.notes.join(' | ')).toBeDefined();
+    expect(variant!.top.value_m).toBeLessThan(original!.top.value_m);
     expect(result.designs.some((d) => d.id === 'concept-D'), result.notes.join(' | ')).toBe(false);
     expect(result.notes.join(' ')).toMatch(/Either the road frontage does not fit a vehicle entrance and ramp, or the conservative setback envelope/i);
     expect(result.notes.join(' ')).toMatch(/compact diagnostic fallback is reserved for small plots/i);
     expect(result.notes.join(' ')).not.toMatch(/No smaller compact diagnostic fits/i);
+    for (const design of [original!, variant!]) {
+      const evaluated = engine.evaluate(site, design, defaultSelection());
+      if ('errors' in evaluated) throw new Error(JSON.stringify(evaluated.errors));
+      expect(evaluated.results.filter((r) => r.status === 'Fail').map((r) => r.ruleId)).toEqual([]);
+    }
   }, 120000);
 
   it('keeps a passing low-rise ramp at least 6 m from its vehicle entrance after tolerance', () => {
