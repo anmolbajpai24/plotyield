@@ -273,6 +273,14 @@ summary:focus-visible,
   border-radius: 9px;
   background: #e5e9e2;
 }
+/* While drawing, let the temporary guide sit in the results area just below the map.
+   Hide that results copy rather than letting the guide cover it; the layout space stays reserved. */
+.workspace-viewport:has(.gm-map__guide) {
+  overflow: visible;
+}
+.workspace-result:has(.gm-map__guide) .switcher-wrap {
+  visibility: hidden;
+}
 .map-stage,
 .section-stage {
   position: absolute;
@@ -292,6 +300,7 @@ summary:focus-visible,
   top: 12px;
   left: 12px;
   gap: 5px;
+  align-items: center;
 }
 .workspace .gm-map__toolbar button {
   padding: 7px 10px;
@@ -305,6 +314,65 @@ summary:focus-visible,
   color: #fff;
   background: var(--accent);
 }
+.workspace .gm-map__toolbar--drawing button[data-testid^="map-candidate-"]:disabled {
+  color: var(--muted);
+  background: rgba(250, 250, 247, 0.94);
+  border-color: #b9c1ba;
+  border-style: dashed;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.workspace.is-cold .gm-map__toolbar--drawing button[data-testid^="map-candidate-"]:disabled,
+.workspace.is-cold .gm-map__toolbar--drawing button[data-testid^="map-candidate-"]:disabled:hover {
+  color: var(--muted);
+  background: rgba(250, 250, 247, 0.94);
+  border-color: #b9c1ba;
+  border-style: dashed;
+  box-shadow: none;
+  font-weight: 400;
+}
+.workspace .gm-map__guide {
+  top: calc(100% + 8px);
+  left: 0;
+  translate: none;
+  z-index: 6;
+  width: max-content;
+  max-width: min(420px, 100%);
+  font-family: 'Noto Sans Thai', system-ui, sans-serif;
+  color: var(--ink);
+  border-color: #d5dcd3;
+  border-radius: 6px;
+  box-shadow: 0 1px 6px #20392720;
+}
+.workspace .gm-map__guide button {
+  padding: 5px 10px;
+  border-color: #d5dcd3;
+  border-radius: 5px;
+  box-shadow: 0 1px 3px #1b37251a;
+  font-size: 10px;
+  color: var(--ink);
+}
+.workspace .gm-map__guide button:disabled { opacity: 0.45; cursor: default; }
+.workspace .gm-map__guide .gm-map__primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.workspace .gm-map__tip { color: var(--muted); }
+.workspace .gm-map__guide .gm-map__tip button {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.workspace .gm-map__count,
+.workspace .gm-map__keys { color: var(--muted); }
 .workspace .gm-map__status {
   bottom: 64px;
   max-height: min(110px, max(32px, calc(100% - 160px)));
@@ -908,6 +976,24 @@ summary:focus-visible,
   .workspace .gm-map__toolbar button {
     padding: 5px 6px;
     font-size: 9px;
+  }
+  .workspace .gm-map__toolbar--drawing button[data-testid^="map-candidate-"] {
+    max-width: calc(50% - 8px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workspace .gm-map__guide {
+    top: calc(100% + 2px);
+    max-width: calc(100vw - 20px);
+    padding: 7px 9px;
+  }
+  .workspace .gm-map__guide-actions {
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .workspace .gm-map__keys {
+    margin-top: 4px;
   }
   .workspace .gm-map__status {
     max-width: 85%;

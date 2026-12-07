@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
+import { TerraDraw, TerraDrawModeUndoRedo, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { InputProvenance, RoadFrontage, Tolerance } from '../contracts/engine';
 import { fromUtm, type GeomError } from '../engine/geom';
@@ -18,6 +18,7 @@ import { captureCamera, chooseBearing, type CameraSnapshot, type ContextBuilding
 import { checkZoneAtBound } from './zoneBound';
 import { fetchOverlays, STATION_POINT_TOL_M, STATION_SEARCH_M, UNKNOWN_OVERLAYS, type Overlays } from './overlays';
 import { DRAWN_TOLERANCE, drawnProvenance, toPlotUpdate, type LngLatPair } from './plotInput';
+import { CLOSE_MIN_CORNERS, DRAW_TIP_TEXT, drawHint, drawKeys, drawStep, hasSeenDrawTip, markDrawTipSeen, placedCorners } from './drawGuide';
 import './map.css';
 
 export const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -106,6 +107,10 @@ export function MapView({ className }: MapViewProps) {
   /** Drawing tools exist only after the map style loads; until then plot buttons are disabled, never silently ignored. */
   const [toolsReady, setToolsReady] = useState(false);
   const [newer, setNewer] = useState<{ count: number; withHeight: number; maxHeight: number | null } | null>(null);
+  /** Corners placed in the plot being drawn (0 when not drawing). */
+  const [placed, setPlaced] = useState(0);
+  /** The one-time drawing tip, open until the user presses "Got it". */
+  const [tipOpen, setTipOpen] = useState(false);
 
   const selectedCandidateId = useFeasibility((s) => s.selectedCandidateId);
   const site = useFeasibility((s) => s.site);
@@ -377,6 +382,8 @@ export function MapView({ className }: MapViewProps) {
 
       const draw = new TerraDraw({
         adapter: new TerraDrawMapLibreGLAdapter({ map }),
+        // Mode-level history only: lets "Undo last corner" step back while a plot is being drawn.
+        undoRedo: { modeLevel: new TerraDrawModeUndoRedo() },
         modes: [
           new TerraDrawPolygonMode({
             styles: { fillColor: '#2e86de', fillOpacity: 0.25, outlineColor: '#1b4f72', outlineWidth: 2, closingPointColor: '#1b4f72' },
@@ -398,6 +405,7 @@ export function MapView({ className }: MapViewProps) {
       draw.setMode('select');
       drawRef.current = draw;
       setToolsReady(true);
+      map.getCanvas().tabIndex = 0;
       // Only user-initiated moves (they carry the DOM event) cancel the automatic framing.
       map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent && framing.current) framing.current.userMoved = true; });
 
@@ -414,11 +422,14 @@ export function MapView({ className }: MapViewProps) {
           draw.setMode('select');
           draw.selectFeature(id);
           setModeState('edit');
+          setPlaced(0);
         } else {
           syncFromDraw(id);
         }
       });
       draw.on('change', (ids, type) => {
+        // While drawing, keep the corner count for the hint (React skips the render when it is unchanged).
+        if (draw.getMode() === 'polygon') setPlaced(placedCorners(draw.getSnapshot()));
         if (type !== 'update' || draw.getMode() !== 'select') return;
         window.clearTimeout(debounce.current);
         debounce.current = window.setTimeout(() => ids[0] !== undefined && syncFromDraw(ids[0]), 120);
@@ -649,6 +660,9 @@ export function MapView({ className }: MapViewProps) {
   }, [selectedCandidateId, candidates]);
 
   /* ------------------------------------------------------------------ toolbar actions */
+  /* Drawing is a plan-view editing task: capture the exploratory camera, keep the map flat and
+     north-up while corners are placed, then restore the captured view when drawing ends. */
+  const cameraMs = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
   const lockDrawingRotations = (map: MLMap) => {
     if (!drawingInteractions.current) {
       drawingInteractions.current = {
@@ -694,7 +708,7 @@ export function MapView({ className }: MapViewProps) {
     lockDrawingRotations(map);
     drawingPlanReady.current = map.getPitch() === 0 && map.getBearing() === 0;
     if (drawingPlanReady.current) return;
-    map.easeTo({ pitch: 0, bearing: 0, duration: 450 });
+    map.easeTo({ pitch: 0, bearing: 0, duration: cameraMs() });
     map.once('moveend', () => {
       if (!drawingCamera.current) return;
       drawingPlanReady.current = true;
@@ -707,15 +721,19 @@ export function MapView({ className }: MapViewProps) {
     if (!map || !camera) return;
     drawingCamera.current = null;
     drawingPlanReady.current = false;
-    map.easeTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch, bearing: camera.bearing, duration: 450 });
+    map.easeTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch, bearing: camera.bearing, duration: cameraMs() });
     unlockDrawingRotations(map);
   };
+  /** terra-draw finishes a polygon on Enter, read from the map canvas. */
+  const sendDrawEnter = () =>
+    mapRef.current?.getCanvas().dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
   const cancelDraw = () => {
     const draw = drawRef.current;
     if (!draw || draw.getMode() !== 'polygon') return;
     draw.setMode('select');
+    setPlaced(0);
     setModeState('idle');
-    setNotice('Drawing canceled.');
+    setNotice('Drawing cancelled. Your previous plot, if any, is unchanged.');
     restoreDrawingCamera();
   };
   const startDraw = () => {
@@ -725,15 +743,35 @@ export function MapView({ className }: MapViewProps) {
       cancelDraw();
       return;
     }
+    framing.current = null; // a delayed sample-site reframe must not re-pitch the map mid-draw
     flattenForDrawing();
     draw.setMode('polygon');
     setModeState('draw');
-    setNotice('Click to add corners; click the first corner (or double-click) to close the plot. Press Esc or Cancel drawing to cancel.');
+    setPlaced(0);
+    setTipOpen(!hasSeenDrawTip());
+    setNotice(null); // the drawing guide under the toolbar carries the instructions
+  };
+  const closeDraw = () => {
+    // Same path as pressing Enter: terra-draw closes the ring and fires 'finish', handled above.
+    if (placed >= CLOSE_MIN_CORNERS) sendDrawEnter();
+  };
+  const undoCorner = () => {
+    const draw = drawRef.current;
+    if (!draw) return;
+    draw.undo();
+    setPlaced(placedCorners(draw.getSnapshot()));
+    // Keyboard hints belong to the drawing canvas. Without this, Enter after a mouse click on Undo
+    // would activate Undo again instead of closing the ring.
+    mapRef.current?.getCanvas().focus({ preventScroll: true });
+  };
+  const dismissTip = () => {
+    markDrawTipSeen();
+    setTipOpen(false);
   };
   const startEdit = () => {
     const draw = drawRef.current;
     if (!draw) return;
-    restoreDrawingCamera();
+    if (draw.getMode() === 'polygon') cancelDraw(); // an unfinished shape is dropped, not half-saved
     draw.setMode('select');
     const f = draw.getSnapshot()[0];
     if (f) draw.selectFeature(f.id as string);
@@ -742,6 +780,7 @@ export function MapView({ className }: MapViewProps) {
   };
   const clearAll = () => {
     restoreDrawingCamera();
+    setPlaced(0);
     drawRef.current?.clear();
     drawRef.current?.setMode('select');
     zoneAbort.current?.abort();
@@ -762,6 +801,7 @@ export function MapView({ className }: MapViewProps) {
     const map = mapRef.current;
     if (!draw || !map) return;
     restoreDrawingCamera();
+    setPlaced(0);
     draw.clear();
     draw.setMode('select');
     const id = crypto.randomUUID();
@@ -794,17 +834,41 @@ export function MapView({ className }: MapViewProps) {
   return (
     <div className={`gm-map ${className ?? ''}`} data-testid="map-view">
       <div ref={container} className="gm-map__canvas" data-testid="map-canvas" />
-      <div className="gm-map__toolbar" role="toolbar" aria-label="Plot tools">
+      <div className={`gm-map__toolbar${mode === 'draw' ? ' gm-map__toolbar--drawing' : ''}`} role="toolbar" aria-label="Plot tools">
         <button type="button" onClick={startDraw} disabled={!toolsReady} aria-pressed={mode === 'draw'} data-testid="map-draw">{mode === 'draw' ? 'Cancel drawing' : 'Draw plot'}</button>
         <button type="button" onClick={startEdit} disabled={!toolsReady} aria-pressed={mode === 'edit'} data-testid="map-edit">Edit</button>
         <button type="button" onClick={clearAll} data-testid="map-clear">Clear</button>
         <span className="gm-map__sep" />
         {candidates.map((c) => (
-          <button key={c.id} type="button" onClick={() => pickCandidate(c)} disabled={!toolsReady} aria-pressed={selectedCandidateId === c.id} data-testid={`map-candidate-${c.id}`} title={toolsReady ? c.notes.join(' ') : 'Map is still loading'}>
+          <button key={c.id} type="button" onClick={() => pickCandidate(c)} disabled={!toolsReady || mode === 'draw'} aria-pressed={selectedCandidateId === c.id} data-testid={`map-candidate-${c.id}`} title={!toolsReady ? 'Map is still loading' : mode === 'draw' ? 'Finish or cancel the current plot before loading a sample.' : c.notes.join(' ')}>
             {c.label}
           </button>
         ))}
       </div>
+      {mode === 'draw' && (
+        <div className="gm-map__guide" data-testid="draw-guide">
+          {tipOpen && (
+            <div className="gm-map__tip" role="note" data-testid="draw-tip">
+              <span>{DRAW_TIP_TEXT}</span>
+              <button type="button" onClick={dismissTip} data-testid="draw-tip-ok">Got it</button>
+            </div>
+          )}
+          <div className="gm-map__hint" role="status" aria-live="polite" data-testid="draw-hint" data-step={drawStep(placed)}>
+            {drawHint(placed)}
+            <span className="gm-map__count" data-testid="draw-count">
+              {placed === 0 ? '' : ` · ${placed} corner${placed === 1 ? '' : 's'} placed`}
+            </span>
+          </div>
+          <div className="gm-map__guide-actions">
+            {placed >= CLOSE_MIN_CORNERS && (
+              <button type="button" className="gm-map__primary" onClick={closeDraw} data-testid="draw-close">Close plot</button>
+            )}
+            <button type="button" onClick={undoCorner} disabled={placed === 0} data-testid="draw-undo">Undo last corner</button>
+            <button type="button" onClick={cancelDraw} data-testid="draw-cancel">Cancel</button>
+          </div>
+          <div className="gm-map__keys">{drawKeys(placed)}</div>
+        </div>
+      )}
       <div className={`gm-map__status${statusOpen ? '' : ' gm-map__status--collapsed'}`} aria-live="polite" data-testid="map-status">
         <button type="button" className="gm-map__toggle" onClick={() => setStatusOpen((o) => !o)} aria-expanded={statusOpen} data-testid="map-status-toggle">
           {statusOpen ? 'Hide source details' : 'Show source details'}
