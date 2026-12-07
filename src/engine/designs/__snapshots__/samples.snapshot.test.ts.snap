@@ -164,7 +164,7 @@ exports[`passing sample designs stay unchanged > A 1`] = `
         "width_m": 6.2,
       },
     ],
-    "geometry": "1053f790e4ee162c3728a99c3c79517321031a48e2bcb7b277ac3c11edd9acc0",
+    "geometry": "c02cf78877a44ff09d2cd26b46172d266190228ea84d882c7976a227412b4c52",
     "id": "concept-tower",
     "parking": "1559d892da78e22f38b124f443882324681c2fa46bd55ead317be23291915cd2",
     "statuses": [
@@ -305,7 +305,7 @@ exports[`passing sample designs stay unchanged > A 1`] = `
         "width_m": 6.2,
       },
     ],
-    "geometry": "96c75838d242991de87798cf525109b1a47d64f1f8547fd6f1e1afb2ec615bed",
+    "geometry": "70b4148d4df882d695332a5658d28356a527b9dd44e7371fde68732ef3c17d55",
     "id": "concept-B",
     "parking": "cc60ad4a40fd4338ddff1322cfc920b83e9033f895278080bdb6baff62d10724",
     "statuses": [
@@ -450,7 +450,7 @@ exports[`passing sample designs stay unchanged > A 1`] = `
         "width_m": 6.2,
       },
     ],
-    "geometry": "9c6e148a5df681da051c16212a43e459d4cce3465ff62725ba35f1ff7784618c",
+    "geometry": "60ab5f0d1e64f6cad09eb54d9606c472122345b51b8d56e3dac6e33ef498ed1b",
     "id": "concept-A",
     "parking": "5baf39f0a0fd7acbb38ad65f493e9c49ab07d1155556b6183f78bb94b2ab0671",
     "statuses": [
@@ -745,7 +745,7 @@ exports[`passing sample designs stay unchanged > B 1`] = `
         "width_m": 6.2,
       },
     ],
-    "geometry": "220be1914842e030634c43cf8ac6b312d68303f89e9d82470ecc36372f61281e",
+    "geometry": "11070c1876c58babead746d7955d84807809ad041b19576590cc3fc45627187c",
     "id": "concept-B",
     "parking": "5ac5f1e5ba283b549caa8266846a575fca8c6ca6a8220e9011cada7f78d7f72e",
     "statuses": [
@@ -890,7 +890,7 @@ exports[`passing sample designs stay unchanged > B 1`] = `
         "width_m": 6.2,
       },
     ],
-    "geometry": "4bf868ffc51c5b624350cda6b96915083ce4aa1e1e1cc8f4950c68379f721e86",
+    "geometry": "dd12105231c6081f97da77eafbf37f559cfdb95cac8398fac3d6a963d1e53ef9",
     "id": "concept-A",
     "parking": "ca8e7b4ebcffbda6fb0abd044439265c2ab195593180dd90603c13c9217e0a3e",
     "statuses": [
@@ -1044,7 +1044,7 @@ exports[`passing sample designs stay unchanged > C 1`] = `
         "width_m": 6.2,
       },
     ],
-    "geometry": "5e83538cf54d6a517f30dd5e8b3126fd1110bbdc7ef923a8cea487df1180f5f7",
+    "geometry": "7b50967a910586f86044b86396333810ea829badf88ca12e661b6212725d4257",
     "id": "concept-tower",
     "parking": "ce5775446a58d80ec90763b646d9eab657b62e065a6dc0aea6034283f5f77392",
     "statuses": [
@@ -1185,7 +1185,7 @@ exports[`passing sample designs stay unchanged > C 1`] = `
         "width_m": 6.2,
       },
     ],
-    "geometry": "8253448eb4bd9e379ecd6ec0beb13996c5cc203d84cedbec1deb508f6231849d",
+    "geometry": "598acfeddbe92f43c5ae53608685001e39a7226174c04ba26f4aadcc4940ba38",
     "id": "concept-B",
     "parking": "68084c6555df924c6d6514428faa7e4d7095e52687de89903c8efea0aa5b113f",
     "statuses": [
