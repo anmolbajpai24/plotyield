@@ -43,6 +43,31 @@ describe('concept designs', () => {
     expect(s().result.designs[0]!.metrics.find((m) => m.id === 'stalls')!.value).toBe('Unverified: layout not established');
   });
 
+  it('counts a retained parking diagnostic as a visible failure', () => {
+    loadGoldenSite();
+    const invalidParking = {
+      stalls: [], aisles: [], ramps: [], obstacles: [],
+      validation: {
+        validator: 'test', validatorVersion: '0', validatedAt: '2026-12-06T00:00:00.000Z', limitsRef: 'test',
+        checks: { stallsInsideLevels: true, stallsNonOverlapping: true, stallsClearOfColumnsCoresObstacles: true, stallDimensionsOk: true, aisleWidthsOk: true, everyStallReachesAisle: false, circulationConnectedToStreet: false, rampsOk: true, clearHeightOk: true },
+        issues: ['layout has no stalls'],
+      },
+    };
+    const requiringParking: DesignInput = { ...designA, units: { count: 10, minUnitArea_m2: 65, mix: [{ area_m2: 65, count: 10 }] } };
+    const diagnostic: DesignInput = {
+      ...requiringParking,
+      id: 'diagnostic-b',
+      parking: invalidParking,
+      conditions: [{ id: 'parking-failed', text: 'Parking = Fail. No continuous street-to-parking route is provided in this design.', ruleIds: ['R20', 'R21', 'R22'] }],
+    };
+    s().setDesigns([requiringParking, diagnostic]);
+    const normal = s().result.designs.find((d) => d.id === designA.id)!;
+    const failed = s().result.designs.find((d) => d.id === 'diagnostic-b')!;
+    expect(failed.counts.Fail).toBeGreaterThan(normal.counts.Fail);
+    expect(failed.checklist.find((r) => r.ruleId === 'R20')?.status).toBe('Fail');
+    expect(failed.overall).toBe('Fail');
+  });
+
   it('dropping designs returns the checklist to the rule catalogue', () => {
     loadGoldenSite();
     s().setDesigns([designA]);

@@ -21,6 +21,32 @@ const sel = defaultSelection();
 const BIG = 120000; // generous budget: these tests must not depend on machine load
 
 describe("v4 plot bounds on candidates B (±3 m) and C (±5 m)", () => {
+  it('traces setback and road indices when a collinear fifth corner disappears at a bound, without changing the input', () => {
+    const site = { ...rectangleSite, plot: { outer: [[0, 0], [60, 0], [60, 40], [30, 40], [0, 40]] },
+      roads: (rectangleSite as unknown as SiteInput).roads.map((r) => ({ ...r, plotEdgeIndices: [4] })),
+    } as unknown as SiteInput;
+    const original = structuredClone(site);
+    const ctx = siteContext(site, rules, sel);
+    expect(ctx.contracted).toHaveLength(4);
+    expect(ctx.contractedEdge(4)).not.toBeNull();
+    expect(() => ctx.section(12)).not.toThrow();
+    expect(generateConcepts(site, rules, undefined, BIG).notes.join(' ')).not.toMatch(/does not exist on/);
+    expect(site).toEqual(original);
+  });
+  it("uses continuous collinear frontage when survey corners split it into short edges", () => {
+    const base = rectangleSite as unknown as SiteInput;
+    const site = { ...base,
+      plot: { outer: [[0, 0], [4, 0], [8, 0], [60, 0], [60, 40], [0, 40]] },
+      plotTolerance: { kind: 'absolute', value: 0, unit: 'm', basis: 'user-declared' },
+      roads: base.roads.map((r, i) => i === 0 ? { ...r, plotEdgeIndices: [0, 1] } : r),
+    } as unknown as SiteInput;
+    const ctx = siteContext(site, rules, sel);
+    const access = planAccess(ctx);
+    expect(access.frontage[0]).toEqual([0, 0]);
+    expect(access.frontage[1]).toEqual([8, 0]);
+    expect(Math.hypot(access.frontage[1][0] - access.frontage[0][0], access.frontage[1][1] - access.frontage[0][1])).toBeGreaterThanOrEqual(6.2);
+  });
+
   it("tries smaller slabs after a geometrically fitting standard slab fails parking", () => {
     // Synthetic edit of C: the standard 489 m² plate fits, but its one-basement
     // layout has only 16 stalls against 21 required. A smaller physical layout fits.

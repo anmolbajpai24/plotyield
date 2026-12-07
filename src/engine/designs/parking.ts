@@ -1,4 +1,4 @@
-import type { ParkingLayout } from "../../contracts/engine";
+import type { DesignInput, ParkingLayout } from "../../contracts/engine";
 
 /**
  * Number of parking stalls that may be counted as provided.
@@ -24,4 +24,15 @@ export function parkingUnknownReason(layout: ParkingLayout | null): string | nul
   if (failed.length > 0) return `Parking layout validation failed: ${failed.join(", ")}`;
   if (layout.validation.issues.length > 0) return `Parking layout issues: ${layout.validation.issues.join("; ")}`;
   return null;
+}
+
+/** Diagnostic presentation only: never changes a validation record or a rule result. */
+export function retainParkingFailure(design: DesignInput, required: number, detail?: string): DesignInput {
+  const stalls = countableStalls(design.parking);
+  const issues = design.parking?.validation?.issues.slice(0, 3).join('; ');
+  const reason = detail ?? (stalls === null
+    ? `The drawn parking layout has no validated continuous route from the street to every stall${issues ? `: ${issues}` : '.'}`
+    : `The validated layout provides ${stalls} spaces; this design requires ${required}.`);
+  return { ...design, conditions: [...(design.conditions ?? []).filter((c) => c.id !== 'parking-failed'),
+    { id: 'parking-failed', text: `Parking = Fail. ${reason} This is a diagnostic design, not a parking-feasible option.`, ruleIds: ['R20', 'R21', 'R22'] }] };
 }

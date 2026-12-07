@@ -90,7 +90,7 @@ describe("R20 parking quantity", () => {
   it("a layout whose validation failed counts nothing", () => {
     const bad = validated(200);
     bad.validation!.checks.aisleWidthsOk = false;
-    expect(rule(site, { ...mixed, parking: bad }, "R20").status).toBe("Unknown");
+    expect(rule(site, { ...mixed, parking: bad }, "R20").status).toBe("Fail");
   });
 
   it("80 stalls: passes 'units >= 60 m2' (68 by area) but fails 'all units' (112) -> Conditional", () => {

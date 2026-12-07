@@ -777,7 +777,12 @@ const R20: Evaluator = (ctx) => {
   const mix = u.mix;
   const mixTotal = mix?.reduce((s, m) => s + m.count, 0) ?? null;
   if (mix && u.count !== null && mixTotal !== u.count) return { cases: unknownAll(ctx, `Unit mix sums to ${mixTotal} units but units.count is ${u.count}`), missingInputs: [] };
-  const provided = countableStalls(ctx.design.parking);
+  const validatedCount = countableStalls(ctx.design.parking);
+  const invalidLayout = ctx.design.parking?.validation &&
+    (ctx.design.parking.validation.issues.length > 0 || Object.values(ctx.design.parking.validation.checks).some((ok) => ok !== true));
+  // An explicitly invalid physical layout provides no validated stalls. That is a measured
+  // zero for the quantity rule, not merely an unknown layout.
+  const provided = validatedCount ?? (invalidLayout ? 0 : null);
   const missing: string[] = [];
   if (u.count === null && !mix) missing.push("design.units.count");
   if (provided === null) missing.push("design.parking");
@@ -812,7 +817,14 @@ const R20: Evaluator = (ctx) => {
         if (unitReq === null) return { ...base, status: "Unknown", reason: `Required spaces unknown: ${unitWhy}` };
         const req = Math.max(unitReq, areaReq);
         const need = `required ${req} (${unitWhy} → ${unitReq}${areaWhy})`;
-        if (req === 0) return { ...base, status: "Pass", measured: { value: 0, unit: "count" }, limit: { value: 0, unit: "count", comparator: ">=" }, reason: `No parking required: ${need}` };
+        if (req === 0)
+          return {
+            ...base,
+            status: provided !== null && provided > 0 ? "Pass" : "Conditional",
+            measured: { value: provided ?? 0, unit: "count" },
+            limit: { value: 0, unit: "count", comparator: ">=" },
+            reason: provided !== null && provided > 0 ? `No parking required; ${provided} validated stalls provided: ${need}` : `No parking required, none provided: ${need}. The rule does not require spaces here; because no physical car park is provided, this is not a parking-layout pass.`,
+          };
         if (provided === null) return { ...base, status: "Unknown", reason: `${PARKING_UNVERIFIED_LABEL}. ${parkingUnknownReason(ctx.design.parking)}; ${need}` };
         return {
           ...base,

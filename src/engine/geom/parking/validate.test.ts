@@ -127,6 +127,19 @@ describe('parking validator: ramps and basement circulation', () => {
     d.layout.ramps[0]!.polygon.outer = rect(-20, -1, 0, 5).map(d.rot); // meets the aisle (x ≥ 0, y 5–11) only at (0, 5)
     expect(failed(run(d))).toContain('circulationConnectedToStreet');
   });
+  it('validates an actual entrance-to-ramp approach instead of trusting a street label', () => {
+    const d = basement();
+    const entrance = { id: 'road-entrance', centre: d.rot([-30, 8]), width_m: 6 };
+    const route = { rampId: 'r1', entranceId: entrance.id,
+      frontage: [d.rot([-30, -2]), d.rot([-30, 18])] as [Vec2, Vec2],
+      corridor: { outer: rect(-30, 5, -20, 11).map(d.rot) }, plot: { outer: rect(-30, -5, 45, 20).map(d.rot) } };
+    const check = (routes = [route], e = entrance) => validateParkingLayout({ ...d, entrances: [e], streetConnections: routes, limits: LIMITS, validatedAt: '2026-12-06T00:00:00Z' });
+    expect(failed(check())).toEqual([]);
+    expect(failed(check([]))).toContain('circulationConnectedToStreet');
+    expect(failed(check([route], { ...entrance, centre: d.rot([-29, 8]) }))).toContain('circulationConnectedToStreet');
+    expect(failed(check([{ ...route, corridor: { outer: rect(-30, -1, -20, 5).map(d.rot) } }]))).toContain('circulationConnectedToStreet');
+    expect(failed(check([{ ...route, frontage: [d.rot([-30, 7]), d.rot([-30, 9])] }]))).toContain('circulationConnectedToStreet');
+  });
 });
 
 describe('clip.outsetUniform', () => {

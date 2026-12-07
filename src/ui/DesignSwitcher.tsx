@@ -5,6 +5,10 @@ import type { DetailTab } from './WorkspaceDetails';
 export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) => void }) {
   const { result, selectDesign, generation, site } = useFeasibility();
   const completedEmpty = generation.status === 'idle' && generation.runs > 0 && !!site.plot && result.inputErrors.length === 0;
+  const noDiagnostic = generation.notes.find((n) => n.startsWith('No diagnostic design is shown:'));
+  const missingA = !result.designs.some((d) => d.id === 'concept-A')
+    ? generation.notes.find((n) => n.startsWith('Concept A: '))
+    : undefined;
   const emptyTitle =
     generation.status === 'updating'
       ? 'Generating concepts for your plot…'
@@ -56,7 +60,7 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
             <span data-testid="concept-empty-reason">
               {site.plot && generation.status !== 'updating'
                 ? (completedEmpty
-                  ? 'This search is not proof the plot is unbuildable. Smaller footprints or different parking layouts may fit.'
+                  ? noDiagnostic ?? 'This search is not proof the plot is unbuildable. Smaller footprints or different parking layouts may fit.'
                   : result.inputErrors[0] ?? generation.notes[0] ??
                   'Review the current site inputs and generation details.')
                 : 'Concepts will appear here with floor area, storeys and rule status.'}
@@ -67,6 +71,7 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
           </button>
         </div>
       ) : (
+        <>
         <div className="concept-cards">
           {result.designs.map((d) => (
             <button
@@ -90,6 +95,12 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
                   {d.metrics.find((m) => m.id === 'gfa')?.value ?? '—'}{' '}
                   <span>· {d.metrics.find((m) => m.id === 'storeys')?.value ?? '—'} storeys</span>
                 </span>
+                {d.design.conditions?.find((c) => c.id === 'parking-failed') && (
+                  <span className="concept-card__parking" data-testid={`parking-failed-${d.id}`}>
+                    <strong>Parking = Fail</strong>{' '}
+                    {d.design.conditions.find((c) => c.id === 'parking-failed')!.text.replace(/^Parking = Fail\. /, '')}
+                  </span>
+                )}
                 <span className="concept-card__bottom">
                   <StatusBadge status={d.overall} />
                   <span>
@@ -100,6 +111,15 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
             </button>
           ))}
         </div>
+        {missingA && (
+          <p className="switcher-status" data-testid="concept-a-reason">
+            {missingA.replace(/^Concept A: /, '')}{' '}
+            <button className="text-button" onClick={() => openDetail('activity')}>
+              Details →
+            </button>
+          </p>
+        )}
+        </>
       )}
     </section>
   );

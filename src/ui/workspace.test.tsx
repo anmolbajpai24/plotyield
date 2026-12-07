@@ -126,6 +126,17 @@ it('keeps generation warnings visible outside the details drawer', () => {
   expect(screen.getByText(/Search stopped early/)).toBeTruthy();
 });
 
+it('shows why the L-shaped second design is absent beside the remaining cards', () => {
+  act(() => useFeasibility.getState().setGeneration({
+    status: 'idle',
+    runs: 1,
+    notes: ['Concept A: no L-shaped preset fits the conservative setback envelope while keeping its front bar, rear wing and vehicle-access corridor clear of each other.'],
+  }));
+  render(<DesignSwitcher openDetail={() => {}} />);
+  expect(screen.getByTestId('concept-a-reason').textContent).toMatch(/no L-shaped preset fits the conservative setback envelope/);
+  act(() => useFeasibility.getState().setGeneration({ status: 'idle', runs: 0, notes: [] }));
+});
+
 it('shows a completed empty search as an outcome, not a missing plot', () => {
   act(() => {
     const s = useFeasibility.getState();
@@ -139,6 +150,12 @@ it('shows a completed empty search as an outcome, not a missing plot', () => {
   render(<DesignSwitcher openDetail={() => {}} />);
   expect(screen.getByText('No preset design fits these inputs.')).toBeTruthy();
   expect(screen.getByTestId('concept-empty-reason').textContent).toMatch(/not proof.*unbuildable/);
+  act(() => useFeasibility.getState().setGeneration({
+    status: 'idle',
+    runs: 1,
+    notes: ['No diagnostic design is shown: the generator cannot show a preset diagnostic on these inputs.'],
+  }));
+  expect(screen.getByTestId('concept-empty-reason').textContent).toMatch(/cannot show a preset diagnostic/);
   expect(screen.getByRole('button', { name: 'Why no fit?' })).toBeTruthy();
   expect(screen.queryByText(/Start with a sample/)).toBeNull();
 });

@@ -27,6 +27,13 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation): Design
   const gfa = nominal(ev, 'planGFA');
   const plot = nominal(ev, 'plotArea');
   const stalls = countableStalls(design.parking);
+  const requiredValues = ev.results.find((r) => r.ruleId === 'R20')?.cases.map((c) => c.limit?.value).filter((v): v is number => typeof v === 'number') ?? [];
+  const required = requiredValues.length ? Math.max(...requiredValues) : null;
+  const parkingText = required === 0 && !design.parking
+    ? '0 required, none provided'
+    : stalls === null
+      ? required === null ? 'Unverified: layout not established' : `${required} required; layout not established`
+      : `${stalls} fit / ${required ?? '?'} required`;
   // Count distinct levels: a floor split into several plates (e.g. a ground floor cut by the ramp) is one storey.
   const storeys = new Set(design.plates.filter((p) => p.use !== 'roof-structure').map((p) => p.level)).size;
   const basementLevels = new Set(design.basements.map((b) => b.level)).size;
@@ -37,7 +44,7 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation): Design
     { id: 'storeys', label: 'Storeys above ground', value: String(storeys) },
     { id: 'basements', label: 'Basement levels', value: String(basementLevels) },
     { id: 'units', label: 'Units', value: design.units.count === null ? '—' : String(design.units.count) },
-    { id: 'stalls', label: 'Parking stalls in a validated layout', value: stalls === null ? 'Unverified: layout not established' : String(stalls) },
+    { id: 'stalls', label: 'Parking stalls in a validated layout', value: parkingText },
   ];
 }
 
