@@ -412,7 +412,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
     const base = [...ground, acc.corridor, ...(acc.landing ? [acc.landing] : [])];
     const r1 = (x: number) => Math.round(x * 10) / 10;
     for (const ext of [Infinity, 40, 25, 14, 7]) {
-      const key = JSON.stringify([base.map((q) => q.map((p) => [r1(p[0]), r1(p[1])])), ext, ctx.contracted]);
+      const key = JSON.stringify([base.map((q) => q.map((p) => [r1(p[0]), r1(p[1])])), ext, ctx.regime, ctx.contracted]);
       let w = OUTLINE_CACHE.get(key);
       if (w === undefined) {
         // The 8 m design clearance is only meaningful on plots with room to spare. On a
