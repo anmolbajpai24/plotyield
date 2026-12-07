@@ -34,10 +34,14 @@ export function plainGenerationNote(note: string): string {
   let text = note;
   text = text.replace(/Entrance on ([^;]+);/, (_m, id: string) => 'Entrance on ' + plainRoadId(id.trim()) + ';');
   text = text.replace(
-    /Parking: ((?:\d+ stalls on B\d+(?:, | and )?)+); merged layout validated by gm-geometry\/parking-validator [^ ]+ \((\d+) issues\)\./,
-    (_m, counts: string, issues: string) => {
-      const parts = [...counts.matchAll(/(\d+) stalls on B(\d+)/g)].map((x) => `${x[1]} spaces in basement level ${x[2]}`);
-      return `Parking: ${parts.join(', ')}; the merged physical layout passed validation with ${issues} issues.`;
+    /Parking: ([^;]+); merged layout validated by gm-geometry\/parking-validator [^ ]+ \((\d+) issues\)\./,
+    (original, counts: string, issues: string) => {
+      const ordinal = ['first', 'second', 'third', 'fourth', 'fifth'];
+      const parsed = counts.split(/, | and /).map((part) => /^(\d+)(?: stalls)? on B(\d+)$/.exec(part.trim()));
+      if (parsed.some((part) => !part || Number(part[2]) < 1 || Number(part[2]) > 5)) return original;
+      const parts = parsed.map((part, i) => `${part![1]}${i === 0 ? ` spaces in the ${ordinal[Number(part![2]) - 1]} basement` : ` in the ${ordinal[Number(part![2]) - 1]}`}`);
+      const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')}${parts.length > 2 ? ',' : ''} and ${parts.at(-1)}`;
+      return `Parking: ${list}; the merged physical layout passed validation with ${issues} issues.`;
     },
   );
   text = text.replace(
