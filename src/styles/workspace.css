@@ -551,6 +551,16 @@ summary:focus-visible,
   font-size: 8px;
   color: var(--muted);
 }
+.concept-card__limit,
+.concept-card__why {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.concept-card__why { color: inherit; }
 .concept-card__parking {
   display: block;
   margin: 7px 0;

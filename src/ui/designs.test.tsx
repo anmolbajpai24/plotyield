@@ -90,7 +90,7 @@ describe('no designs for a site', () => {
 });
 
 describe('search stopped early', () => {
-  it('says so prominently, on the affected design, and not otherwise', () => {
+  it('never shows time-budget text: the best valid designs found are shown as they are', () => {
     const st = useFeasibility.getState();
     st.resetSite();
     st.setPlot({ plot: site.plot, frame: site.frame, tolerance: site.plotTolerance, provenance: site.plotProvenance });
@@ -101,11 +101,14 @@ describe('search stopped early', () => {
     st.setGeneration({ status: 'idle', stoppedEarly: false, notes: [] });
     const { rerender } = render(<DesignComparison />);
     expect(screen.queryByTestId('generation-stopped-early')).toBeNull();
-    st.setGeneration({ stoppedEarly: true, notes: ['Concept C: search stopped early at the time budget (6000 ms); a longer search might find a larger design.'] });
+    st.setGeneration({ stoppedEarly: true, notes: [
+      'Concept C: search stopped early at the time budget (6000 ms); a longer search might find a larger design.',
+      "Concept A: The second L-shaped design search did not finish within the browser's 6-second design-search budget.",
+    ] });
     rerender(<DesignComparison />);
-    expect(screen.getByTestId('generation-stopped-early').textContent).toMatch(/stopped early/);
-    expect(screen.getByTestId('stopped-early-concept-C')).toBeTruthy();
-    expect(screen.queryByTestId('stopped-early-concept-B')).toBeNull();
+    expect(screen.queryByTestId('generation-stopped-early')).toBeNull();
+    expect(screen.queryByTestId('stopped-early-concept-C')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/stopped early|time budget|design-search budget|did not finish within/i);
     st.setGeneration({ stoppedEarly: false, notes: [] });
   });
 });

@@ -42,14 +42,6 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
           </button>
         </p>
       )}
-      {generation.stoppedEarly && (
-        <p className="switcher-status">
-          Search stopped early; a larger design may fit.{' '}
-          <button className="text-button" onClick={() => openDetail('activity')}>
-            Details →
-          </button>
-        </p>
-      )}
       {result.designs.length === 0 ? (
         <div className="switcher-empty">
           <span className="empty-concept" aria-hidden="true">
@@ -95,6 +87,17 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
                   {d.metrics.find((m) => m.id === 'gfa')?.value ?? '—'}{' '}
                   <span>· {d.metrics.find((m) => m.id === 'storeys')?.value ?? '—'} storeys</span>
                 </span>
+                {d.metrics.find((m) => m.id === 'yieldLimit' && m.value !== '—') && (
+                  <span className="concept-card__limit" data-testid={`yield-limit-${d.id}`}>
+                    {d.metrics.find((m) => m.id === 'yieldLimit')!.value}
+                    {d.metrics.find((m) => m.id === 'roadCap') && <>. {d.metrics.find((m) => m.id === 'roadCap')!.value}</>}
+                  </span>
+                )}
+                {d.metrics.find((m) => m.id === 'whyLower') && (
+                  <span className="concept-card__why" data-testid={`why-lower-${d.id}`}>
+                    Why lower: {d.metrics.find((m) => m.id === 'whyLower')!.value}
+                  </span>
+                )}
                 {d.design.conditions?.find((c) => c.id === 'parking-failed') && (
                   <span className="concept-card__parking" data-testid={`parking-failed-${d.id}`}>
                     <strong>Parking = Fail</strong>{' '}
