@@ -51,4 +51,11 @@ describe('at least two fitting concept designs', () => {
     const result = generateConcepts(site, rules, defaultSelection(), BIG);
     expect(fittingDesigns(site, result.designs).length, result.notes.join(' | ')).toBeGreaterThanOrEqual(2);
   }, 120000);
+
+  it('does not treat a design as fitting when a rule fails', () => {
+    const site = structuredClone(C) as unknown as SiteInput;
+    site.roads = site.roads.map((road) => ({ ...road, plotEdgeIndices: [] }));
+    const result = generateConcepts(site, rules, undefined, BIG);
+    expect(result.designs.some((design) => design.id === 'concept-B2'), result.notes.join(' | ')).toBe(false);
+  }, 120000);
 });

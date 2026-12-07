@@ -10,6 +10,7 @@
  * physically validated parking allow. The search never counts a stall the validator rejected.
  */
 import type { DesignInput, InterpretationSelection, RulesFile, SiteInput } from "../../contracts/engine";
+import { defaultSelection, engine } from "../index";
 import { differencePieces, fitRect, frameFor, insetUniform, intersection, isInside, netArea, outsetUniform, union, type Ring, type XY } from "../geom";
 import { generatePodiumTower } from "./podium";
 import { countableStalls, retainParkingFailure } from "./parking";
@@ -461,12 +462,14 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     }
     check("A");
   }
+  const fittingSelection = selection ?? defaultSelection();
   const fitting = designs.filter((design) => {
     if (design.conditions?.some((c) => c.id === 'parking-failed')) return false;
     const required = parkingDemand(design, rf, selection);
-    if (!design.parking) return required === 0;
     const stalls = countableStalls(design.parking);
-    return stalls !== null && stalls >= required;
+    if (!design.parking ? required !== 0 : stalls === null || stalls < required) return false;
+    const evaluated = engine.evaluate(site, design, fittingSelection);
+    return !('errors' in evaluated) && !evaluated.results.some((r) => r.status === 'Fail');
   });
   const presetFitting = fitting.filter((design) => ['concept-A', 'concept-B', 'concept-C'].includes(design.id));
   const variantSource = presetFitting.length === 1
