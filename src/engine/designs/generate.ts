@@ -348,6 +348,23 @@ export interface Concepts {
   unplaced: string[];
 }
 
+/** The independently computable maximum-yield tower part of a generation run. */
+export function maximumYieldTowerPart(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): Pick<Concepts, 'designs' | 'notes'> {
+  try {
+    const T = generateMaximumYieldTower(site, rf, selection);
+    return T
+      ? { designs: [T.design], notes: [...T.notes] }
+      : { designs: [], notes: ['Maximum-yield tower: no tower with validated basement parking fits the envelope and access geometry.'] };
+  } catch (e) {
+    return { designs: [], notes: [`Maximum-yield tower failed: ${(e as Error).message}`] };
+  }
+}
+
+export interface GenerateConceptsOptions {
+  /** Browser generation runs the tower concurrently in a second worker; tests and shell probes keep the default. */
+  maximumYieldTower?: boolean;
+}
+
 /** Most plot corners design generation accepts (envelope sectioning is quadratic in the corner count). */
 export const MAX_DESIGN_VERTICES = 2500;
 
@@ -359,7 +376,7 @@ export const DEFAULT_BUDGET_MS = 2000;
  * `budget_ms`: searches stop once it is used up and the result says so (`stoppedEarly`); a design
  * found before that is still valid, only a larger one might have been found with more time.
  */
-export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection, budget_ms: number = DEFAULT_BUDGET_MS): Concepts {
+export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection, budget_ms: number = DEFAULT_BUDGET_MS, options: GenerateConceptsOptions = {}): Concepts {
   // A single envelope section on a plot with thousands of corners can take longer than the whole
   // budget and cannot be interrupted, so such plots get no generated designs (stated, never silent).
   if (site.plot.outer.length > MAX_DESIGN_VERTICES)
@@ -404,12 +421,10 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   if (!C && rejectedC[0]) { const b = rejectedC[0]; C = { ...b, design: retainParkingFailure(b.design, b.requiredStrict) }; }
   if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: No podium tower both fits the envelope and has validated parking for the selected readings.");
   check("C");
-  if (budget_ms >= 4000 && performance.now() < total - 1200) {
-    try {
-      const T = generateMaximumYieldTower(site, rf, selection);
-      if (T) { designs.push(T.design); notes.push(...T.notes); }
-      else notes.push('Maximum-yield tower: no tower with validated basement parking fits the envelope and access geometry.');
-    } catch (e) { notes.push(`Maximum-yield tower failed: ${(e as Error).message}`); }
+  if (options.maximumYieldTower !== false && budget_ms >= 4000 && performance.now() < total - 1200) {
+    const tower = maximumYieldTowerPart(site, rf, selection);
+    designs.push(...tower.designs);
+    notes.push(...tower.notes);
     check('T');
   }
   const layoutCtx = lowrise();
