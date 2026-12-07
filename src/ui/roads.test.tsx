@@ -29,8 +29,7 @@ describe('roads editor', () => {
     const source = screen.getByTestId('road-0-source');
     expect(source.textContent).toBe('Road width from BMA GIS road register (right of way 10 m).');
     expect(source.textContent).not.toMatch(/OBJECTID|https?:|src\/map\/frontage\.ts/);
-    expect(source.getAttribute('title')).toMatch(/OBJECTID 9/);
-    expect(source.getAttribute('title')).toMatch(/src\/map\/frontage\.ts/);
+    expect(source.getAttribute('title')).toBeNull();
   });
 
   it('shows the published width range when BMA records disagree', () => {

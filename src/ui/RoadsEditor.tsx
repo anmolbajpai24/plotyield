@@ -47,7 +47,7 @@ function bmaWidthText(road: RoadFrontage): string {
   return `right of way ${width}`;
 }
 
-/** Plain-language source copy for the road card; technical refs stay in evidence details/tooltip. */
+/** Plain-language source copy for the road card; technical refs stay in the evidence details. */
 export function roadSourceLine(road: RoadFrontage): string {
   if (road.width.provenance.source === 'bma-gis') {
     return `Road width from BMA GIS road register (${bmaWidthText(road)}).`;
@@ -120,11 +120,7 @@ function RoadCard({ road, index, edgeCount }: { road: RoadFrontage; index: numbe
           Remove
         </button>
       </div>
-      <p
-        className="road__source"
-        data-testid={tid('source')}
-        title={`Technical source detail — width: ${formatInputSource(road.width.provenance)} · edge: ${formatInputSource(road.edgeProvenance)}`}
-      >
+      <p className="road__source" data-testid={tid('source')}>
         {roadSourceLine(road)}
       </p>
       {warnings.length > 0 && (

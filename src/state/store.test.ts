@@ -47,6 +47,7 @@ describe('live recalculation', () => {
     s().updateRoad('r1', { width: m(16, 0.25) });
     expect(s().result.revision).toBe(before + 1);
     expect(disclosure('road:r1')).toMatchObject({ value: '16.00 m', tolerance: '±0.25 m (user-declared)' });
+    expect(disclosure('road:r1:edges')).toMatchObject({ value: '1', source: 'OpenStreetMap · way/1 · licence: ODbL', tolerance: 'n/a' });
   });
 
   it('recomputes on a datum change', () => {
