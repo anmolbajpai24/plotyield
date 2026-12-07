@@ -552,8 +552,8 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
     validatedAt: stamp };
   merged.validation = validateParkingLayout(parkingValidationInput);
   notes.push(`Parking: ${packs.map((p, i) => `${p.stalls} stalls on B${i + 1}`).join(", ")}; merged layout validated by ${merged.validation.validator} ${merged.validation.validatorVersion} (${merged.validation.issues.length} issues).`);
-  // ---- planting: contracted plot minus fire ring, body and driveway (nothing over a basement)
-  const keepOut = [...ringOut, ...(needsFire ? body : [outline]), acc.driveway];
+  // ---- planting: contracted plot minus fire ring, body, driveway and open-cut ramps (nothing over a basement)
+  const keepOut = [...ringOut, ...(needsFire ? body : [outline]), acc.driveway, ...rampRuns.map((r) => r.ring), ...levelLandings.filter((x): x is Ring => x !== null)];
   // Planted up to the expanded plot bound; every input case clips it to its own plot, so the
   // boundary uncertainty never leaves unplanted ground inside a case.
   const planted = differencePieces([ctx.expanded], keepOut);
