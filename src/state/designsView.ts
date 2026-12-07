@@ -1,6 +1,7 @@
 import type { CaseResult, DesignEvaluation, DesignInput, Measured, SiteInput, Status } from '../contracts/engine';
 import { countableStalls } from '../engine';
 import { aboveGroundResidential } from '../engine/designs/tower';
+import { netArea } from '../engine/geom';
 import { formatNumber } from './format';
 import type { ChecklistRow } from './viewModel';
 
@@ -97,6 +98,22 @@ function roadCap(site: SiteInput | undefined): { low: number | null; high: numbe
   return { low: capAt(Math.max(...roads.map((r) => r.low))), high: capAt(Math.max(...roads.map((r) => r.high))) };
 }
 
+/**
+ * Display only: a design with basement parking, its plan floor area split into homes (above-ground
+ * residential floors), basement parking and the rest (ground-floor lobby, roof structure). The rest is
+ * the plan total minus the first two, so the parts always add up to the total in the Compare table.
+ */
+export function floorSplit(design: DesignInput, planTotal: number): string | null {
+  const parking = design.basements.filter((b) => b.use === 'parking').reduce((a, b) => a + netArea([b.polygon.outer as [number, number][]]), 0);
+  if (parking < 1) return null;
+  const homes = aboveGroundResidential(design);
+  const rest = planTotal - homes - parking;
+  const restUses = new Set(design.plates.filter((p) => p.use !== 'residential').map((p) => p.use));
+  const restLabel = [...restUses].every((u) => u === 'lobby' || u === 'roof-structure') ? 'lobby and roof' : 'other floors';
+  return `${formatNumber(homes, 'm2')} homes + ${formatNumber(parking, 'm2')} basement parking`
+    + (rest >= 1 ? ` + ${formatNumber(rest, 'm2')} ${restLabel}` : '');
+}
+
 export function designMetrics(design: DesignInput, ev: DesignEvaluation, site?: SiteInput): DesignView['metrics'] {
   const gfa = nominal(ev, 'planGFA');
   const plot = nominal(ev, 'plotArea');
@@ -122,12 +139,15 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation, site?: 
   /** Set by the maximum-yield search: the rule (with numbers) that rejected one more storey. */
   const stoppedBy = design.conditions?.find((c) => c.id === 'stopped-by')?.text ?? null;
   const binding = bindingRule(ev);
-  const whyLower = gfa === null || !Number.isFinite(allowance) ? null
+  // A design whose search recorded what stopped it says that instead: two reasons would read as a contradiction.
+  const whyLower = stoppedBy || gfa === null || !Number.isFinite(allowance) ? null
     : gfa >= allowance * 0.98 ? 'It already uses the full floor-area allowance.'
       : binding ? binding.text.charAt(0).toUpperCase() + binding.text.slice(1) + '.'
         : 'No rule is at its limit; this is a smaller design option, not a legal cap.';
+  const split = gfa === null ? null : floorSplit(design, gfa);
   return [
     { id: 'gfa', label: 'Gross floor area (Plan, largest reading)', value: gfa === null ? '—' : formatNumber(gfa, 'm2') },
+    ...(split === null ? [] : [{ id: 'floorSplit', label: 'Floor area by use', value: split }]),
     { id: 'aboveGround', label: 'Above-ground residential floor area', value: formatNumber(aboveGroundResidential(design), 'm2') },
     { id: 'yieldLimit', label: 'Yield limit', value: farAllows === null ? '—' : `FAR allows up to ${formatNumber(farAllows, 'm2')} (FAR ${formatNumber(farLimit!, 'ratio')})` },
     ...(roadCapText === null ? [] : [{ id: 'roadCap', label: 'Road-width limit', value: roadCapText }]),
