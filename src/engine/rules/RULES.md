@@ -47,7 +47,7 @@ A plot boundary is approximate, with a tolerance d. Every rule that reads the pl
 | I-wider-road-relaxation: Do MR55 cl. 45–46 (two unequal roads ≤ 60 m apart, or a corner) let the wider road govern the height plane in Bangkok? | R11, R26 | not-applied / applies | not-applied + applies |
 | I-basement-under-fire-route: May a basement extend under the high-rise fire-access road? | R14, R17, R26 | not-allowed / allowed | not-allowed |
 | I-parking-unit-count: Condominium per-unit parking (bylaw cl. 83(3)/84(3)): which units count? | R20 | units-ge-60 / all-units | units-ge-60 + all-units |
-| I-parking-floor-area: Is parking area itself counted in the floor area for the 1-per-120 m² large-building ratio? | R20 | included / excluded | included + excluded |
+| I-parking-floor-area: Is parking area itself counted in the floor area for the 1-per-120 m² large-building ratio? | R20 | included / excluded | excluded |
 | I-far-bonus: Is any FAR bonus relied on? | R5 | none / claimed | none |
 
 Rules run every default-applicable option; the strictest governs.
@@ -358,7 +358,7 @@ Rules run every default-applicable option; the strictest governs.
 ### R20. Parking quantity
 
 - **Rule** (parking; applies: condo with any unit ≥ 60 m², or large building (R12); building types: condominium): Validated physical stalls ≥ required. Condo with units ≥ 60 m²: 1 per unit (I-parking-unit-count). Large building: the greater of 1 per 120 m² floor area and the per-use sum; fractions round up per use. Never computed from gross parking area.
-- **Interpretation readings run**: 4 per input case (I-parking-unit-count, I-parking-floor-area)
+- **Interpretation readings run**: 2 per input case (I-parking-unit-count, I-parking-floor-area)
 - **Approximate inputs tested at both bounds**: none
 - **Other inputs read**: design.parking, design.units; area measures: bcaFloorArea
 

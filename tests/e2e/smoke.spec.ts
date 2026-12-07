@@ -311,7 +311,9 @@ test('candidate A: concepts C and B are generated with zero Fail', async ({ page
   await expect(page.getByTestId('builder-checking')).toContainText('Architect to confirm');
   await page.getByRole('tab', { name: 'Calculation' }).click();
   await expect(page.getByTestId('generate-notes')).not.toContainText(/\bB1-s\d+\b|\bB2-s\d+\b|\bRP2\b|B1 packer|B2 packer|A-soi53|gm-geometry|\bv4\b/);
-  await expect(page.getByTestId('generate-notes')).toContainText('basement parking layout');
+  // The parking note is in plain language (it used to show only through rejected-attempt notes).
+  await expect(page.getByTestId('generate-notes')).toContainText('spaces in the first basement');
+  await expect(page.getByTestId('generate-notes')).toContainText('merged physical layout passed validation');
   await expect(page.locator('#detail-panel-activity')).toContainText('Rules data version');
   await expect(page.locator('#detail-panel-activity')).not.toContainText(/\bv4\b/);
   await page.getByRole('button', { name: 'Close details' }).click();
@@ -352,7 +354,9 @@ test('candidate A under 4x CPU still yields concept C with 261 validated stalls,
     return { stoppedEarly: st.generation.stoppedEarly, stalls: c?.metrics.find((m) => m.id === 'stalls')?.value ?? null };
   });
   expect(out.stoppedEarly).toBe(false);
-  expect(out.stalls).toBe('261 fit / 259 required');
+  // Parking floors no longer count toward the parking requirement (I-parking-floor-area: excluded), so
+  // concept C needs one space per home: 152.
+  expect(out.stalls).toBe('261 fit / 152 required');
 });
 
 // First run: a cold visitor is told the one thing to do, and can open the plain-language explanation.

@@ -29,7 +29,8 @@ void Promise.all([
   (window as unknown as { __feasibility: typeof useFeasibility }).__feasibility = useFeasibility;
   // Concept designs regenerate in a Web Worker whenever the site changes (not installed in unit tests),
   // and the envelope geometry is computed in a second one.
-  generation.installGeneration(runners.workerRunner());
+  // The maximum-yield search runs in its own worker, so the other designs update without waiting for it.
+  generation.installGeneration(runners.workerRunner(), undefined, runners.workerRunner());
   geometry.installGeometry(runners.geometryWorkerRunner());
   // From here the heavy work (designs, envelope geometry) runs in workers and the store shows pending results.
   useFeasibility.getState().setAsyncEvaluation(true);

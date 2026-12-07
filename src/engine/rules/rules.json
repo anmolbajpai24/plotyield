@@ -637,7 +637,6 @@
         }
       ],
       "defaultApplicable": [
-        "included",
         "excluded"
       ],
       "source": {

@@ -15,6 +15,11 @@ export interface GenerationState {
   stoppedEarly: boolean;
   /** Number of generator results applied so far. */
   runs: number;
+  /**
+   * The maximum-yield option is computed in its own worker after the other designs: 'calculating'
+   * while that search runs (its card says so), 'idle' once it is shown or found not worth showing.
+   */
+  tower?: 'idle' | 'calculating';
 }
 
 export interface PlotUpdate {

@@ -16,6 +16,16 @@ function plainRoadId(id: string): string {
 }
 
 /** Owner-readable version of the generator's diagnostic notes; internal object IDs stay out of the Calculation tab. */
+
+/** Basement level number as a word for notes: 1 -> first. */
+function basementWord(n: string): string {
+  return ['first', 'second', 'third', 'fourth', 'fifth'][Number(n) - 1] ?? `level-${n}`;
+}
+/** Separator for a list of basement counts: "a and b", or "a, b, c". */
+function listJoin(n: number): string {
+  return n === 2 ? ' and ' : ', ';
+}
+
 export function plainGenerationNote(note: string): string {
   const packer = /^(B1|B2) packer: Candidate at [\d.]+° with (\d+) stalls failed validation: (.*)$/.exec(note);
   if (packer) {
@@ -34,8 +44,12 @@ export function plainGenerationNote(note: string): string {
   let text = note;
   text = text.replace(/Entrance on ([^;]+);/, (_m, id: string) => 'Entrance on ' + plainRoadId(id.trim()) + ';');
   text = text.replace(
-    /Parking: (\d+) stalls on B1, (\d+) on B2; merged layout validated by gm-geometry\/parking-validator [^ ]+ \((\d+) issues\)\./,
-    'Parking: $1 spaces in the first basement and $2 in the second; the merged physical layout passed validation with $3 issues.',
+    /Parking: ((?:\d+ (?:stalls )?on B\d(?:, )?)+); merged layout validated by gm-geometry\/parking-validator [^ ]+ \((\d+) issues\)\./,
+    (_m, levels: string, issues: string) => {
+      const counts = [...levels.matchAll(/(\d+) (?:stalls )?on B(\d)/g)].map((m, i) =>
+        i === 0 ? `${m[1]} spaces in the ${basementWord(m[2]!)} basement` : `${m[1]} in the ${basementWord(m[2]!)}`);
+      return `Parking: ${counts.join(listJoin(counts.length))}; the merged physical layout passed validation with ${issues} issues.`;
+    },
   );
   text = text.replace(
     /Below the high-rise \(([^)]+)\) and extra-large \(([^)]+)\) thresholds: no fire road or bays are provided or needed \(R13\/R14\)\./,
@@ -53,7 +67,7 @@ export function plainGenerationNote(note: string): string {
     /^Concept A: no height both fits the envelope and is supported by validated parking\./,
     'Design A: no block height fits the buildable-space limits with a validated parking layout.',
   );
-  text = text.replace(/\bB1\b/g, 'the first basement').replace(/\bB2\b/g, 'the second basement').replace(/\bRP2\b/g, 'the lower-level ramp');
+  text = text.replace(/\bB([1-5])\b/g, (_m, n: string) => `the ${basementWord(n)} basement`).replace(/\bRP\d\b/g, 'the lower-level ramp');
   return text;
 }
 

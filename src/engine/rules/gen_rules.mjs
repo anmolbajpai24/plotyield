@@ -122,7 +122,9 @@ const interpretations = [
   Q("I-parking-floor-area", "Is parking area itself counted in the floor area for the 1-per-120 m² large-building ratio?", ["R20"],
     [{ id: "included", label: "Included", rationale: "cl. 5(62) floor area = all storeys people may occupy; conservative." },
      { id: "excluded", label: "Excluded", rationale: "Common permit practice excludes parking/ramps; text not explicit." }],
-    ["included", "excluded"], bylaw("cl. 5(62), 84(16)")),
+    // User decision (Mon 7 Dec 2026): parking floor area never counts toward the parking requirement,
+    // which otherwise grows with every parking level it adds. "Included" stays selectable as a disclosed choice.
+    ["excluded"], bylaw("cl. 5(62), 84(16)")),
   Q("I-far-bonus", "Is any FAR bonus relied on?", ["R5"],
     [{ id: "none", label: "No bonus", rationale: "cl. 53 bonus applies to public buildings (อาคารสาธารณะ: assembly use, e.g. hotels, malls), which a condominium is not; other bonus clauses not reviewed." },
      { id: "claimed", label: "Bonus claimed with evidence", rationale: "Only with a documented qualifying measure." }],
