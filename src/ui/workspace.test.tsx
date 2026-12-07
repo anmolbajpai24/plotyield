@@ -230,7 +230,9 @@ it('writes calculation diagnostics in plain words without internal object IDs', 
   expect(preliminary).not.toContain('was rejected');
   const parking = plainGenerationNote('Parking: 49 stalls on B1, 54 on B2; merged layout validated by gm-geometry/parking-validator 1.0.0 (0 issues).');
   expect(parking).toBe('Parking: 49 spaces in the first basement and 54 in the second; the merged physical layout passed validation with 0 issues.');
-  for (const text of [rejected, parking]) {
+  const five = plainGenerationNote('Parking: 85 stalls on B1, 0 stalls on B2, 85 stalls on B3, 0 stalls on B4, 90 stalls on B5; merged layout validated by gm-geometry/parking-validator 1.0.0 (0 issues).');
+  expect(five).toBe('Parking: 85 spaces in the first basement, 0 in the second, 85 in the third, 0 in the fourth, 90 in the fifth; the merged physical layout passed validation with 0 issues.');
+  for (const text of [rejected, parking, five]) {
     expect(text).not.toMatch(/\bB1-s\d+\b|\bRP2\b|B1 packer|gm-geometry/);
   }
 });

@@ -502,6 +502,13 @@ summary:focus-visible,
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+/* Four designs (with the maximum-yield option) stay on one row, so the map keeps its height. */
+.concept-cards:has(> :nth-child(4)) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.concept-card--pending { opacity: 0.75; cursor: default; }
 .concept-card {
   padding: 13px 12px;
   display: flex;
@@ -1218,6 +1225,3 @@ summary:focus-visible,
     gap: 2px;
   }
 }
-
-.concept-card--pending { opacity: 0.75; cursor: default; }
-

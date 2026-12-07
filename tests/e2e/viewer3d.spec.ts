@@ -57,7 +57,8 @@ test('3D viewer shows the site, two designs and updates live', async ({ page }) 
   await page.mouse.wheel(0, 450);
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   expect((await stats())!.cameraDistance_m).toBeCloseTo(distance, 2);
-  await expect(page.getByTestId(`v3d-label-${s.shownDesigns[0]}`)).toBeVisible();
+  // The chip clicks above end on a different design than the first one shown: check the one on screen now.
+  await expect(page.getByTestId(`v3d-label-${(await stats())!.shownDesigns[0]}`)).toBeVisible();
 
   await page.getByTestId('v3d-compare').click();
   await expect.poll(async () => (await stats())?.shownDesigns.length).toBe(2);

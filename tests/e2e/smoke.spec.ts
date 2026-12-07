@@ -352,7 +352,9 @@ test('candidate A under 4x CPU still yields concept C with 261 validated stalls,
     return { stoppedEarly: st.generation.stoppedEarly, stalls: c?.metrics.find((m) => m.id === 'stalls')?.value ?? null };
   });
   expect(out.stoppedEarly).toBe(false);
-  expect(out.stalls).toBe('261 fit / 259 required');
+  // Parking floors no longer count toward the parking requirement (I-parking-floor-area: excluded), so
+  // concept C needs one space per home: 152.
+  expect(out.stalls).toBe('261 fit / 152 required');
 });
 
 // First run: a cold visitor is told the one thing to do, and can open the plain-language explanation.
