@@ -137,7 +137,6 @@ export function MapView({ className }: MapViewProps) {
 
   /* ------------------------------------------------------------------ apply a plot */
   const applyRing = (ring: LngLatPair[], provenance: InputProvenance, origin: PlotOrigin, roads: RoadFrontage[] | 'keep-if-same-edges' | 'detect') => {
-    if (lastAppliedRing.current && sameLngLatRing(lastAppliedRing.current, ring)) return;
     const seq = ++applySeq.current;
     const st = useFeasibility.getState();
     const conv = toPlotUpdate(ring, origin.tolerance, provenance);
@@ -236,6 +235,9 @@ export function MapView({ className }: MapViewProps) {
     if (!draw) return;
     const ring = featureRing(draw.getSnapshotFeature(id));
     if (!ring) return;
+    // Selecting a feature can emit an update without moving anything. Only editor-originated
+    // no-ops are skipped here; sample/candidate loads must always reapply over manual coordinates.
+    if (lastAppliedRing.current && sameLngLatRing(lastAppliedRing.current, ring)) return;
     const origin = originRef.current;
     if (origin?.candidate) {
       applyRing(ring, { ...drawnProvenance(`Edited from OSM ${origin.candidate.osm}`), source: 'map-drawn' }, origin, 'keep-if-same-edges');
