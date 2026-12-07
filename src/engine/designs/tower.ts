@@ -128,11 +128,12 @@ function planArea(ev: ReturnType<typeof engine.evaluate>): number {
   return "areas" in ev ? Math.max(0, ...ev.areas.filter((a) => a.id === "planGFA").map((a) => a.value_m2 ?? 0)) : 0;
 }
 
-function evaluatedCandidate(ctx: SiteContext, acc: Access, pieces: Ring[][], storeys: number): Ranked | null {
+function evaluatedCandidate(ctx: SiteContext, acc: Access, pieces: Ring[][], storeys: number): { candidate: Ranked | null; parkingBlocked: boolean } {
   let best: Ranked | null = null;
+  let parkingBlocked = false;
   for (let levels = 1; levels <= 5; levels++) {
     const plan = towerPlan(ctx, acc, pieces, storeys, levels);
-    if (!plan) return null;
+    if (!plan) return { candidate: null, parkingBlocked };
     let built: Built;
     try {
       built = assemble(ctx, acc, plan);
@@ -141,18 +142,17 @@ function evaluatedCandidate(ctx: SiteContext, acc: Access, pieces: Ring[][], sto
     }
     const validStalls = countableStalls(built.design.parking) ?? 0;
     if (validStalls < built.required) {
+      if (levels === 5) parkingBlocked = true;
       continue;
     }
     const ev = engine.evaluate(ctx.site, built.design, ctx.selection ?? defaultSelection());
     if (!("results" in ev) || ev.results.some((r) => r.status === "Fail")) {
       continue;
     }
-    {
-      best = { design: built.design, built, floorArea_m2: planArea(ev), storeys, basementLevels: levels, stoppedBy: null, notes: built.notes };
-    }
+    best = { design: built.design, built, floorArea_m2: planArea(ev), storeys, basementLevels: levels, stoppedBy: null, notes: built.notes };
     break; // minimum basement count that physically fits the demand
   }
-  return best;
+  return { candidate: best, parkingBlocked };
 }
 
 /** Generate the best no-Fail tower for this site, or null when no validated basement tower fits. */
@@ -202,8 +202,11 @@ export function generateMaximumYieldTower(site: SiteInput, rf: RulesFile, select
   for (const accessCase of cases.slice(0, 6)) {
     let local: Ranked | null = null;
     for (let storeys = 2; storeys <= accessCase.pieces.length; storeys++) {
-      const cand = evaluatedCandidate(ctx, accessCase.acc, accessCase.pieces, storeys);
-      if (cand && (!local || cand.floorArea_m2 > local.floorArea_m2)) local = cand;
+      const outcome = evaluatedCandidate(ctx, accessCase.acc, accessCase.pieces, storeys);
+      if (outcome.candidate && (!local || outcome.candidate.floorArea_m2 > local.floorArea_m2)) local = outcome.candidate;
+      // Basement capacity is independent of the above-ground height while demand grows with it:
+      // once five levels cannot park this height, no taller height can be parked either.
+      if (outcome.parkingBlocked) break;
     }
     if (local) {
       best = local;
