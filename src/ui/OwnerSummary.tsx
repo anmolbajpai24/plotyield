@@ -79,8 +79,17 @@ export function OwnerSummary({
         <h3>How much can I build?</h3>
         <dl className="headline-metrics">
           <div>
-            <dt>Plan gross floor area</dt>
-            <dd>{metric('gfa')}</dd>
+            {selected?.metrics.some((m) => m.id === 'floorSplit') ? (
+              <>
+                <dt>Floor area</dt>
+                <dd className="headline-split" data-testid="summary-floor-split">{metric('floorSplit')}</dd>
+              </>
+            ) : (
+              <>
+                <dt>Plan gross floor area</dt>
+                <dd>{metric('gfa')}</dd>
+              </>
+            )}
           </div>
           <div className="metric-pair">
             <div>

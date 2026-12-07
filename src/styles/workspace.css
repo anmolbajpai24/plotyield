@@ -197,6 +197,12 @@ summary:focus-visible,
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
+/* Floor area split by use (designs with basement parking): a sentence, not a single headline number. */
+.headline-metrics dd.headline-split {
+  font-size: 15px;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
 .metric-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1225,3 +1231,4 @@ summary:focus-visible,
     gap: 2px;
   }
 }
+.concept-card__metrics--split { font-size: 11px; line-height: 1.4; }

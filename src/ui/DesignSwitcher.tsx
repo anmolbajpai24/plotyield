@@ -86,8 +86,8 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
                   <strong>{d.label}</strong>
                   <span aria-hidden="true">{d.id === result.selectedDesignId ? '●' : '○'}</span>
                 </span>
-                <span className="concept-card__metrics">
-                  {d.metrics.find((m) => m.id === 'gfa')?.value ?? '—'}{' '}
+                <span className={`concept-card__metrics${d.metrics.some((m) => m.id === 'floorSplit') ? ' concept-card__metrics--split' : ''}`} data-testid={`card-area-${d.id}`}>
+                  {d.metrics.find((m) => m.id === 'floorSplit')?.value ?? d.metrics.find((m) => m.id === 'gfa')?.value ?? '—'}{' '}
                   <span>· {d.metrics.find((m) => m.id === 'storeys')?.value ?? '—'} storeys</span>
                 </span>
                 {d.metrics.find((m) => m.id === 'yieldLimit' && m.value !== '—') && (
@@ -96,7 +96,7 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
                     {d.metrics.find((m) => m.id === 'roadCap') && <>. {d.metrics.find((m) => m.id === 'roadCap')!.value}</>}
                   </span>
                 )}
-                {d.metrics.find((m) => m.id === 'whyLower') && (
+                {d.metrics.find((m) => m.id === 'whyLower') && !d.metrics.find((m) => m.id === 'stoppedBy') && (
                   <span className="concept-card__why" data-testid={`why-lower-${d.id}`}>
                     Why lower: {d.metrics.find((m) => m.id === 'whyLower')!.value}
                   </span>
