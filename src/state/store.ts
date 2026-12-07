@@ -3,7 +3,7 @@ import type { BuildingType, DatumSet, DesignInput, SiteInput, InputProvenance, I
 import { evaluate, type EvaluateOptions } from './engineAdapter';
 import { mergeGeometry } from './envelopeGeometry';
 import type { DesignView } from './designsView';
-import { EMPTY_SITE, RULES_DEFAULT_SELECTION, type SiteDraft, type ZoneEvidence } from './site';
+import { EMPTY_SITE, normalizeBuildingType, RULES_DEFAULT_SELECTION, type SiteDraft, type ZoneEvidence } from './site';
 import type { EvaluationView } from './viewModel';
 import type { EnvelopeLayers } from './envelopeView';
 
@@ -179,7 +179,11 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
     setTrafficFeatures: (trafficFeatures) => patchSite(() => ({ trafficFeatures })),
     setOverlays: (patch) => patchSite((site) => ({ overlays: { ...site.overlays, ...patch } })),
 
-    setBuildingType: (buildingType) => patchSite(() => ({ buildingType })),
+    setBuildingType: (buildingType) => {
+      const normalized = normalizeBuildingType(buildingType);
+      if (get().site.buildingType === normalized) return;
+      patchSite(() => ({ buildingType: normalized }));
+    },
     setSiteGradeAboveMSL: (m) => patchSite((site) => ({ datums: { ...site.datums, siteGradeAboveMSL: m } })),
     setRoadCrownAboveSiteGrade: (roadId, m) =>
       patchSite((site) => ({

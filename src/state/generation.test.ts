@@ -68,7 +68,7 @@ describe('generation controller', () => {
     c.dispose();
   });
 
-  it('reacts to interpretation and building-type changes, and does not re-trigger on its own result', () => {
+  it('reacts to interpretation changes, ignores a disabled building-type no-op, and does not re-trigger on its own result', () => {
     const { runner, runs } = fakeRunner();
     const c = createGenerationController(runner, 400);
     loadSite();
@@ -82,7 +82,7 @@ describe('generation controller', () => {
     expect(runs).toHaveLength(2);
     s().setBuildingType('hotel');
     vi.advanceTimersByTime(400);
-    expect(runs).toHaveLength(3);
+    expect(runs).toHaveLength(2);
     c.dispose();
   });
 

@@ -110,19 +110,19 @@ describe('engine wiring', () => {
 describe('building type', () => {
   beforeEach(() => s().resetSite());
 
-  it('recalculates live and labels rules not encoded for the type, never as Pass', () => {
-    const before = s().result.revision;
-    s().setBuildingType('hotel');
-    expect(s().result.revision).toBe(before + 1);
-    expect(disclosure('buildingType')?.value).toMatch(/^hotel \(partial check/);
-    const rows = s().result.checklist;
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((r) => r.status !== 'Pass')).toBe(true);
-    const unreviewed = rows.filter((r) => r.displayLabel === 'Not evaluated for this type');
-    expect(unreviewed.length).toBeGreaterThan(0);
-    expect(unreviewed.every((r) => r.status === 'Unknown')).toBe(true);
-    s().setBuildingType('condominium');
+  it('resets every non-condominium selection to condominium', () => {
+    for (const type of ['rental-apartment', 'hotel', 'office', 'retail'] as const) {
+      s().setBuildingType(type);
+      expect(s().site.buildingType).toBe('condominium');
+      expect(disclosure('buildingType')?.value).toBe('condominium');
+    }
     expect(s().result.checklist.some((r) => r.displayLabel === 'Not evaluated for this type')).toBe(false);
+  });
+
+  it('resets a non-condominium type already held in state', () => {
+    useFeasibility.setState((state) => ({ site: { ...state.site, buildingType: 'hotel' } }));
+    s().setBuildingType('hotel');
+    expect(s().site.buildingType).toBe('condominium');
   });
 });
 

@@ -62,16 +62,31 @@ test('map mounts in the viewport and exposes its draw controls', async ({ page }
   await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __gmMap?: unknown }).__gmMap))).toBe(true);
 });
 
-test('switching building type recalculates live and flags the partial check', async ({ page }) => {
+test('non-condominium building types are disabled and reset to condominium', async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
   await page.goto('/');
   await openDetails(page, 'Site inputs');
-  const before = Number((await page.getByTestId('revision').innerText()).replace('#', ''));
-  await page.getByTestId('building-type').selectOption('hotel');
-  await expect.poll(async () => Number((await page.getByTestId('revision').innerText()).replace('#', ''))).toBeGreaterThan(before);
-  await expect(page.getByTestId('type-notice')).toBeVisible();
-  await expect(page.locator('.builder-rule .badge--pass')).toHaveCount(0);
-  await page.getByTestId('building-type').selectOption('condominium');
+  const select = page.getByTestId('building-type');
+  await expect(select).toHaveValue('condominium');
+  for (const type of ['rental-apartment', 'hotel', 'office', 'retail']) {
+    const option = select.locator(`option[value="${type}"]`);
+    await expect(option).toBeDisabled();
+    await expect(option).toContainText('Condo only in this version');
+  }
   await expect(page.getByTestId('type-notice')).toHaveCount(0);
+
+  await page.evaluate(() => {
+    type Store = { setState: (fn: (state: { site: { buildingType: string } }) => { site: { buildingType: string } }) => void };
+    (window as unknown as { __feasibility: Store }).__feasibility.setState((state) => ({
+      site: { ...state.site, buildingType: 'hotel' },
+    }));
+  });
+  await expect(select).toHaveValue('condominium');
+  await expect(page.getByTestId('type-notice')).toHaveCount(0);
+  expect(consoleErrors).toEqual([]);
 });
 
 test('rules are grouped by topic with compact citations and deeper legal detail', async ({ page }) => {
