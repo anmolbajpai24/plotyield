@@ -34,16 +34,34 @@ describe('roads editor', () => {
   });
 
   it('shows the published width range when BMA records disagree', () => {
+    const notes = [
+      'BMA records disagree (24–32 m); rules test both ends',
+      'BMA segments 741 (24 m) and 739 (32 m) overlap here; encoded 28 ± 4 m so rules test 24, 28 and 32',
+    ];
+    for (const note of notes) {
+      const road: RoadFrontage = {
+        ...detected,
+        width: {
+          ...detected.width,
+          value: 28,
+          tolerance: { kind: 'absolute', value: 4, unit: 'm', basis: 'source-stated' },
+          provenance: { ...detected.width.provenance, note },
+        },
+      };
+      expect(roadSourceLine(road)).toContain('right of way 24–32 m');
+    }
+  });
+
+  it('shows both published widths when adjacent BMA segments meet', () => {
     const road: RoadFrontage = {
       ...detected,
       width: {
         ...detected.width,
-        value: 28,
-        tolerance: { kind: 'absolute', value: 4, unit: 'm', basis: 'source-stated' },
-        provenance: { ...detected.width.provenance, note: 'BMA records disagree (24–32 m); rules test both ends' },
+        value: 30.5,
+        provenance: { ...detected.width.provenance, note: 'segments 626 (31 m) and 627 (30 m) meet near the site; midpoint 30.5 m, ±1.0 m rule default spans both' },
       },
     };
-    expect(roadSourceLine(road)).toContain('right of way 24–32 m');
+    expect(roadSourceLine(road)).toContain('right of way 30–31 m');
   });
 
   it('records a width override as user-entered, keeping what it replaced', () => {

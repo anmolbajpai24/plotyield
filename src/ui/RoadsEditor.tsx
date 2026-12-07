@@ -33,9 +33,16 @@ const WIDTH_SOURCE_TEXT: Record<InputSource, string> = {
 
 function bmaWidthText(road: RoadFrontage): string {
   if (road.width.value === null) return 'right of way not recorded';
-  const disagreement = /BMA records disagree \((\d+(?:\.\d+)?)–(\d+(?:\.\d+)?) m\)/.exec(road.width.provenance.note ?? '');
-  const width = disagreement
-    ? `${compactMetres(Number(disagreement[1]))}–${compactMetres(Number(disagreement[2]))} m`
+  // Width notes use a few phrasings, but the first clause parenthesises each published width.
+  const firstClause = (road.width.provenance.note ?? '').split(';')[0]!;
+  const widths: number[] = [];
+  for (const match of firstClause.matchAll(/\((\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))? m\)/g)) {
+    widths.push(Number(match[1]));
+    if (match[2]) widths.push(Number(match[2]));
+  }
+  const distinct = [...new Set(widths)];
+  const width = distinct.length > 1
+    ? `${compactMetres(Math.min(...distinct))}–${compactMetres(Math.max(...distinct))} m`
     : `${compactMetres(road.width.value)} m`;
   return `right of way ${width}`;
 }
