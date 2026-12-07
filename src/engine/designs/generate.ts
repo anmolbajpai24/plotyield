@@ -336,7 +336,7 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   const rejectedC: NonNullable<ReturnType<typeof generatePodiumTower>>[] = [];
   try { C = generatePodiumTower(site, rf, ctx, (b) => { if (!rejectedC[0] || b.gfa > rejectedC[0].gfa) rejectedC[0] = b; }); } catch (e) { notes.push(`Concept C failed: ${(e as Error).message}`); }
   if (!C && rejectedC[0]) { const b = rejectedC[0]; C = { ...b, design: retainParkingFailure(b.design, b.requiredStrict) }; }
-  if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: no podium tower both fits the envelope and has validated parking for the selected readings.");
+  if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: No podium tower both fits the envelope and has validated parking for the selected readings.");
   check("C");
   const layoutCtx = lowrise();
   let acc: Access | null = null;
@@ -362,7 +362,7 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
       const rampFree = tallestUnparkedSlab(layoutCtx);
       if (rampFree && (!B || rampFree.built.gfa > B.built.gfa)) B = rampFree;
     }
-    if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
+    if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: No height both fits the envelope and is supported by validated parking.");
     check("B");
     stage(1);
     // B may have exhausted its share; use the reserved final stage for a small
@@ -381,8 +381,8 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     if (A) { designs.push(A.built.design); notes.push(...A.built.notes); }
     else {
       notes.push(layoutCtx.expired()
-        ? `Concept A: the second L-shaped design search did not finish within the browser's ${Math.round(budget_ms / 1000)}-second design-search budget. That is a search time limit, not proof that the plot cannot fit a second design.`
-        : 'Concept A: no L-shaped preset can be shown. Either the road frontage does not fit a vehicle entrance and ramp, or the conservative setback envelope does not leave separate room for the front bar, rear wing and access corridor; this is not proof that a bespoke second design cannot fit.');
+        ? `Concept A: The second L-shaped design search did not finish within the browser's ${Math.round(budget_ms / 1000)}-second design-search budget. That is a search time limit, not proof that the plot cannot fit a second design.`
+        : 'Concept A: No L-shaped preset can be shown. Either the road frontage does not fit a vehicle entrance and ramp, or the conservative setback envelope does not leave separate room for the front bar, rear wing and access corridor; this is not proof that a bespoke second design cannot fit.');
       if (compactFallback && !fallbackUsed) {
         const alternative = structuredClone(compactFallback);
         alternative.id = 'concept-D';
