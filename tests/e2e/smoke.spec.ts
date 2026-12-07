@@ -13,8 +13,8 @@ async function openDetails(page: Page, name: string) {
 test('app opens signed out and shows the shell', async ({ page }) => {
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle('Bangkok Y.10 Condo Feasibility');
-  await expect(page.getByRole('heading', { name: 'Bangkok Y.10 Condo Feasibility' })).toBeVisible();
+  await expect(page).toHaveTitle('PlotYield');
+  await expect(page.getByRole('heading', { name: 'PlotYield', exact: true })).toBeVisible();
   await expect(page.getByTestId('contract-version')).toHaveText(`v${contractVersion}`);
 });
 

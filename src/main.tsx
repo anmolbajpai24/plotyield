@@ -9,7 +9,8 @@ root.render(
   <div className="app">
     <header className="topbar">
       <div>
-        <h1>Bangkok Y.10 Condo Feasibility</h1>
+        <h1>PlotYield</h1>
+        <p className="muted">What can you build on this plot? Bangkok Y.10 zoning, in 3D.</p>
         <p className="muted" data-testid="shell-loading">Loading the rules engine…</p>
       </div>
     </header>
