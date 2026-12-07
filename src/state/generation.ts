@@ -31,6 +31,7 @@ export function createGenerationController(runner: GenerationRunner, debounceMs 
   let timer: ReturnType<typeof setTimeout> | null = null;
   let cancel: (() => void) | null = null;
   let token = 0;
+  let held: GenerationResult | null = null;
 
   const stop = () => {
     if (timer) clearTimeout(timer);
@@ -38,6 +39,27 @@ export function createGenerationController(runner: GenerationRunner, debounceMs 
     cancel?.();
     cancel = null;
     token++;
+  };
+
+  const finish = (r: GenerationResult) => {
+    const s = store.getState();
+    if (!r.ok) {
+      s.setGeneration({ status: 'error', notes: [`The concept generator failed: ${r.message}`] });
+      return;
+    }
+    // The worker evaluates the designs it generated; without it (tests) they are evaluated in place.
+    if (r.views) s.applyGeneratedDesigns(r.designs, r.views, r.viewErrors ?? []);
+    else s.setDesigns(r.designs);
+    s.setGeneration({
+      status: 'idle',
+      stoppedEarly: r.stoppedEarly ?? false,
+      runs: s.generation.runs + 1,
+      notes: [
+        ...r.notes,
+        ...(r.complete ? [] : [`Not placed: ${r.unplaced.join('; ')}. Designs are incomplete.`]),
+        ...(r.designs.length === 0 ? ['No concept design fits this site.'] : []),
+      ],
+    });
   };
 
   const run = () => {
@@ -55,29 +77,20 @@ export function createGenerationController(runner: GenerationRunner, debounceMs 
     cancel = runner.run({ site, selection: st.interpretationSelection }, (r) => {
       if (mine !== token) return;
       cancel = null;
-      const s = store.getState();
-      if (!r.ok) {
-        s.setGeneration({ status: 'error', notes: [`The concept generator failed: ${r.message}`] });
+      // A plot edit first regenerates provisionally from the previous map evidence while BMA layers
+      // are rechecked. If that evidence is still loading, hold the finished result: publishing it as
+      // final would claim freshness before the plot-dependent inputs are known.
+      if (store.getState().plotContextPending) {
+        held = r;
         return;
       }
-      // The worker evaluates the designs it generated; without it (tests) they are evaluated in place.
-      if (r.views) s.applyGeneratedDesigns(r.designs, r.views, r.viewErrors ?? []);
-      else s.setDesigns(r.designs);
-      s.setGeneration({
-        status: 'idle',
-        stoppedEarly: r.stoppedEarly ?? false,
-        runs: s.generation.runs + 1,
-        notes: [
-          ...r.notes,
-          ...(r.complete ? [] : [`Not placed: ${r.unplaced.join('; ')}. Designs are incomplete.`]),
-          ...(r.designs.length === 0 ? ['No concept design fits this site.'] : []),
-        ],
-      });
+      finish(r);
     });
   };
 
   const schedule = () => {
     if (!store.getState().autoGenerate) return;
+    held = null;
     stop();
     const st = store.getState();
     if (st.designs.length > 0 || toSiteInput(st.site)) st.setGeneration({ status: 'updating' });
@@ -85,7 +98,17 @@ export function createGenerationController(runner: GenerationRunner, debounceMs 
   };
 
   const unsubscribe = store.subscribe((s, prev) => {
-    if (s.site !== prev.site || s.interpretationSelection !== prev.interpretationSelection) schedule();
+    if (s.site !== prev.site || s.interpretationSelection !== prev.interpretationSelection) {
+      schedule();
+      return;
+    }
+    // The evidence refresh ended without changing the inputs. A provisional result finished while
+    // it was pending is now known to be for exactly this site and can be published.
+    if (!s.plotContextPending && prev.plotContextPending && held) {
+      const r = held;
+      held = null;
+      finish(r);
+    }
   });
 
   return {

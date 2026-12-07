@@ -69,6 +69,18 @@ const ringCentroid = (g: GeoJSON.Geometry): number[] | null => {
 const featureRing = (f: GeoJSONStoreFeatures | undefined): LngLatPair[] | null =>
   f && f.geometry.type === 'Polygon' ? (f.geometry.coordinates[0] as LngLatPair[]) : null;
 
+const evidenceKey = (value: unknown): string =>
+  JSON.stringify(value, (key, x) => (key === 'capturedAt' ? undefined : x)) ?? 'null';
+const sameEvidence = (a: unknown, b: unknown): boolean => a === b || evidenceKey(a) === evidenceKey(b);
+const openLngLatRing = (ring: LngLatPair[]): LngLatPair[] => {
+  const first = ring[0], last = ring.at(-1);
+  return first && last && ring.length > 1 && first[0] === last[0] && first[1] === last[1] ? ring.slice(0, -1) : ring;
+};
+const sameLngLatRing = (aa: LngLatPair[], bb: LngLatPair[]): boolean => {
+  const a = openLngLatRing(aa), b = openLngLatRing(bb);
+  return a.length === b.length && a.every((p, i) => Math.abs(p[0] - b[i]![0]) < 1e-10 && Math.abs(p[1] - b[i]![1]) < 1e-10);
+};
+
 export interface MapViewProps {
   className?: string;
 }
@@ -80,6 +92,8 @@ export function MapView({ className }: MapViewProps) {
   const originRef = useRef<PlotOrigin | null>(null);
   const zoneAbort = useRef<AbortController | null>(null);
   const debounce = useRef<number | undefined>(undefined);
+  const applySeq = useRef(0);
+  const lastAppliedRing = useRef<LngLatPair[] | null>(null);
 
   const [mode, setModeState] = useState<Mode>('idle');
   const [errors, setErrors] = useState<GeomError[]>([]);
@@ -123,6 +137,8 @@ export function MapView({ className }: MapViewProps) {
 
   /* ------------------------------------------------------------------ apply a plot */
   const applyRing = (ring: LngLatPair[], provenance: InputProvenance, origin: PlotOrigin, roads: RoadFrontage[] | 'keep-if-same-edges' | 'detect') => {
+    if (lastAppliedRing.current && sameLngLatRing(lastAppliedRing.current, ring)) return;
+    const seq = ++applySeq.current;
     const st = useFeasibility.getState();
     const conv = toPlotUpdate(ring, origin.tolerance, provenance);
     zoneAbort.current?.abort();
@@ -135,72 +151,84 @@ export function MapView({ className }: MapViewProps) {
       return;
     }
     setErrors([]);
-    st.setPlot(conv.update);
-    st.setZone(null); // previous zone evidence is stale for the new outline
-    // v2 trafficFeatures, re-expressed in the new plot frame (origin = first vertex).
-    st.setTrafficFeatures(origin.candidate ? trafficToFrame(origin.candidate.traffic, conv.update.frame) : UNKNOWN_TRAFFIC);
-    st.setOverlays(UNKNOWN_OVERLAYS('Checking BMA layers for this outline...')); // never keep the previous plot's overlays
+    const prior = st.site;
     let detect = roads === 'detect';
     if (roads === 'keep-if-same-edges') {
       if (conv.ring.length !== origin.vertexCount) {
         detect = true;
         setNotice('Vertex count changed: curated road evidence no longer matches the edges, so frontage is re-detected from BMA.');
       }
-    } else if (roads !== 'detect') {
-      st.setRoads(roads);
     }
-    if (detect) st.setRoads([]); // stale until detection returns
+    const explicitRoads = Array.isArray(roads) ? roads : null;
+    const provisionalRoads = detect || explicitRoads === null ? prior.roads : explicitRoads;
+    const context = {
+      zone: prior.zone,
+      roads: provisionalRoads,
+      trafficFeatures: origin.candidate ? trafficToFrame(origin.candidate.traffic, conv.update.frame) : UNKNOWN_TRAFFIC,
+      overlays: prior.overlays,
+    };
+    // Publish the plot and the previous context in one input change. Generation may use that as a
+    // provisional input while the BMA evidence is rechecked; generation.ts holds its result until
+    // the refresh below either proves the context unchanged or publishes the changed evidence.
+    st.beginPlotContext(conv.update, context);
     origin.vertexCount = conv.ring.length;
     originRef.current = origin;
+    lastAppliedRing.current = ring.map((p) => [...p] as LngLatPair);
 
     const ctl = new AbortController();
     zoneAbort.current = ctl;
     setZoneState({ status: 'checking' });
-    if (detect) {
-      setFrontage('detecting');
-      fetchRoadsNear(conv.ring, CONTINUITY_SEARCH_M, ctl.signal)
-        .then((roadsNear) => {
-          if (ctl.signal.aborted) return;
-          const found = detectFrontage(conv.ring, roadsNear);
-          useFeasibility.getState().setRoads(found);
-          setFrontage(found.length ? 'ok' : 'none');
-        })
-        .catch((e: unknown) => !ctl.signal.aborted && setFrontage(`Road check failed: ${e instanceof Error ? e.message : String(e)}`));
-    } else {
-      setFrontage('ok');
-    }
     setOverlayState({ status: 'checking' });
-    fetchOverlays(conv.ring, ctl.signal)
-      .then((o) => {
-        if (ctl.signal.aborted) return;
-        setOverlayState({ status: 'done', o });
-        try {
-          useFeasibility.getState().setOverlays(o);
-        } catch (e) {
-          setNotice(`Overlays checked, but recalculation failed: ${e instanceof Error ? e.message : String(e)}`);
-        }
-      })
+    if (detect) setFrontage('detecting');
+    else setFrontage('ok');
+
+    const roadsPromise: Promise<{ roads: RoadFrontage[]; state: 'ok' | 'none' | 'detecting' | 'idle' | string }> = detect
+      ? fetchRoadsNear(conv.ring, CONTINUITY_SEARCH_M, ctl.signal)
+          .then((roadsNear) => {
+            if (ctl.signal.aborted) return { roads: provisionalRoads, state: 'detecting' };
+            const found = detectFrontage(conv.ring, roadsNear);
+            return { roads: found, state: found.length ? 'ok' : 'none' };
+          })
+          .catch((e: unknown) => ({ roads: [] as RoadFrontage[], state: `Road check failed: ${e instanceof Error ? e.message : String(e)}` }))
+      : Promise.resolve({ roads: explicitRoads ?? prior.roads, state: 'ok' });
+
+    const overlaysPromise = fetchOverlays(conv.ring, ctl.signal)
+      .then((o) => ({ overlays: o, state: { status: 'done', o } as const }))
       .catch((e: unknown) => {
-        if (ctl.signal.aborted) return;
         const message = e instanceof Error ? e.message : String(e);
-        setOverlayState({ status: 'error', message });
-        useFeasibility.getState().setOverlays(UNKNOWN_OVERLAYS(`BMA overlay query failed: ${message}`));
+        return { overlays: UNKNOWN_OVERLAYS(`BMA overlay query failed: ${message}`), state: { status: 'error', message } as const };
       });
-    checkZoneAtBound(conv.update.plot.outer, conv.update.frame, origin.tolerance, conv.ring, ctl.signal)
-      .then((check) => {
-        if (ctl.signal.aborted) return;
-        setZoneState({ status: 'done', check });
-        try {
-          useFeasibility.getState().setZone({ code: check.code, subzone: check.subzone, wholePlotInZone: check.wholePlotInZone, provenance: check.provenance });
-        } catch (e) {
-          // The zone check succeeded; the recalculation it triggered failed. Don't blame BMA for it.
-          setNotice(`Zone checked, but recalculation failed: ${e instanceof Error ? e.message : String(e)}`);
-        }
-      })
-      .catch((e: unknown) => {
-        if (ctl.signal.aborted) return;
-        setZoneState({ status: 'error', message: e instanceof Error ? e.message : String(e) });
-      });
+
+    const zonePromise = checkZoneAtBound(conv.update.plot.outer, conv.update.frame, origin.tolerance, conv.ring, ctl.signal)
+      .then((check) => ({
+        evidence: { code: check.code, subzone: check.subzone, wholePlotInZone: check.wholePlotInZone, provenance: check.provenance },
+        state: { status: 'done', check } as const,
+      }))
+      .catch((e: unknown) => ({
+        evidence: null,
+        state: { status: 'error', message: e instanceof Error ? e.message : String(e) } as const,
+      }));
+
+    void Promise.all([roadsPromise, overlaysPromise, zonePromise]).then(([roadResult, overlayResult, zoneResult]) => {
+      if (seq !== applySeq.current) return;
+      const current = useFeasibility.getState().site;
+      const next = {
+        // Refreshed evidence is often byte-identical apart from its capture timestamp. Reuse the
+        // previous object in that case so this completion does not look like a fresh input change.
+        zone: sameEvidence(current.zone, zoneResult.evidence) ? current.zone : zoneResult.evidence,
+        roads: sameEvidence(current.roads, roadResult.roads) ? current.roads : roadResult.roads,
+        trafficFeatures: current.trafficFeatures,
+        overlays: sameEvidence(current.overlays, overlayResult.overlays) ? current.overlays : overlayResult.overlays,
+      };
+      setFrontage(roadResult.state);
+      setOverlayState(overlayResult.state);
+      setZoneState(zoneResult.state);
+      try {
+        useFeasibility.getState().completePlotContext(next);
+      } catch (e) {
+        setNotice(`Map evidence checked, but recalculation failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    });
   };
 
   const syncFromDraw = (id: string | number) => {
@@ -785,6 +813,8 @@ export function MapView({ className }: MapViewProps) {
     drawRef.current?.setMode('select');
     zoneAbort.current?.abort();
     originRef.current = null;
+    lastAppliedRing.current = null;
+    applySeq.current++;
     const st = useFeasibility.getState();
     st.clearPlot();
     st.setRoads([]);

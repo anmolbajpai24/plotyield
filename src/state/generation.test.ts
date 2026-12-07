@@ -124,6 +124,32 @@ describe('generation controller', () => {
     c.dispose();
   });
 
+  it('holds a provisional plot-edit result until unchanged map evidence finishes refreshing', () => {
+    const { runner, runs } = fakeRunner();
+    const c = createGenerationController(runner, 400);
+    loadSite();
+    vi.advanceTimersByTime(400);
+    runs[0]!.finish(ok([design]));
+    expect(s().generation.status).toBe('idle');
+
+    const current = s().site;
+    const context = { zone: current.zone, roads: current.roads, trafficFeatures: current.trafficFeatures, overlays: current.overlays };
+    s().beginPlotContext({ plot: site.plot, frame: site.frame, tolerance: site.plotTolerance, provenance: site.plotProvenance }, context);
+    vi.advanceTimersByTime(400);
+    expect(runs).toHaveLength(2);
+    const updated = { ...design, id: 'provisional' };
+    runs[1]!.finish(ok([updated]));
+    expect(s().plotContextPending).toBe(true);
+    expect(s().generation.status).toBe('updating');
+    expect(s().designs.map((d) => d.id)).toEqual(['golden-lowrise']);
+
+    s().completePlotContext(context);
+    expect(s().generation.status).toBe('idle');
+    expect(s().designs.map((d) => d.id)).toEqual(['provisional']);
+    expect(runs).toHaveLength(2);
+    c.dispose();
+  });
+
   it('records that the search stopped early, and clears it on the next complete run', () => {
     const { runner, runs } = fakeRunner();
     const c = createGenerationController(runner, 400);

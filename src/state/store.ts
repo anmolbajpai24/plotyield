@@ -24,6 +24,9 @@ export interface PlotUpdate {
   provenance: InputProvenance;
 }
 
+/** Plot-dependent map evidence kept coherent with a plot edit. */
+export type PlotContextEvidence = Pick<SiteDraft, 'zone' | 'roads' | 'trafficFeatures' | 'overlays'>;
+
 /**
  * Inputs and the evaluation live in one store. Every action recomputes the
  * evaluation inside the same `set`, so no component can render a result built from
@@ -53,10 +56,16 @@ export interface FeasibilityState {
    * false (unit tests, no workers): everything is computed in place, in the same `set`.
    */
   asyncEvaluation: boolean;
+  /** Map evidence for the newest plot is being refreshed; a generation already running is provisional. */
+  plotContextPending: boolean;
   result: EvaluationView;
 
   // ---- map-facing actions (stable)
   setPlot: (update: PlotUpdate) => void;
+  /** Plot edit plus the prior context used only for a provisional generation while fresh map evidence loads. */
+  beginPlotContext: (update: PlotUpdate, context: PlotContextEvidence) => void;
+  /** Atomically publish refreshed map evidence and end the provisional-generation window. */
+  completePlotContext: (context: PlotContextEvidence) => void;
   clearPlot: () => void;
   setRoads: (roads: RoadFrontage[]) => void;
   updateRoad: (id: string, patch: Partial<Omit<RoadFrontage, 'id'>>) => void;
@@ -94,7 +103,7 @@ export interface FeasibilityState {
 }
 
 export const useFeasibility = create<FeasibilityState>()((set, get) => {
-  type Inputs = Pick<FeasibilityState, 'site' | 'interpretationSelection' | 'selectedCandidateId' | 'envelopeLayers' | 'designs' | 'selectedDesignId'>;
+  type Inputs = Pick<FeasibilityState, 'site' | 'interpretationSelection' | 'selectedCandidateId' | 'envelopeLayers' | 'designs' | 'selectedDesignId' | 'plotContextPending'>;
   let jobCounter = 0;
   let lastApplied = 0;
   const rawUpdate = (patch: (s: Inputs) => Partial<Inputs>, forced?: EvaluateOptions['designs']) =>
@@ -106,6 +115,7 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
         envelopeLayers: s.envelopeLayers,
         designs: s.designs,
         selectedDesignId: s.selectedDesignId,
+        plotContextPending: s.plotContextPending,
         ...patch(s),
       };
       const siteChanged = next.site !== s.site || next.interpretationSelection !== s.interpretationSelection;
@@ -127,11 +137,13 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
 
   // While a vertex is dragged the map sends a plot edit per mouse event. In the browser they are
   // coalesced to one recalculation per animation frame; any other action applies the pending edit first.
-  let pendingPlot: PlotUpdate | null = null;
+  type PlotWrite = { update: PlotUpdate; context?: PlotContextEvidence; contextPending?: boolean };
+  let pendingPlot: PlotWrite | null = null;
   let plotFrame = 0;
   let lastPlotAt = -Infinity;
-  const plotPatch = ({ plot, frame, tolerance, provenance }: PlotUpdate) => (s: Inputs): Partial<Inputs> => ({
-    site: { ...s.site, plot, frame, plotTolerance: tolerance, plotProvenance: provenance },
+  const plotPatch = ({ update: { plot, frame, tolerance, provenance }, context, contextPending }: PlotWrite) => (s: Inputs): Partial<Inputs> => ({
+    site: { ...s.site, plot, frame, plotTolerance: tolerance, plotProvenance: provenance, ...(context ?? {}) },
+    ...(contextPending === undefined ? {} : { plotContextPending: contextPending }),
   });
   const flushPlot = () => {
     if (plotFrame) cancelAnimationFrame(plotFrame);
@@ -159,19 +171,40 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
     generation: { status: 'idle', notes: [], stoppedEarly: false, runs: 0 },
     autoGenerate: true,
     asyncEvaluation: false,
+    plotContextPending: false,
     result: evaluate(EMPTY_SITE, RULES_DEFAULT_SELECTION, 0),
 
     setPlot: (u) => {
-      if (!get().asyncEvaluation) return update(plotPatch(u));
+      const write = { update: u };
+      if (!get().asyncEvaluation) return update(plotPatch(write));
       if (!pendingPlot && performance.now() - lastPlotAt >= 16) {
         lastPlotAt = performance.now();
-        return rawUpdate(plotPatch(u));
+        return rawUpdate(plotPatch(write));
       }
-      pendingPlot = u; // the latest edit wins; applied on the next frame or by the next action
+      pendingPlot = write; // the latest edit wins; applied on the next frame or by the next action
       if (!plotFrame) plotFrame = requestAnimationFrame(() => { plotFrame = 0; flushPlot(); });
     },
+    beginPlotContext: (u, context) => {
+      const write = { update: u, context, contextPending: true };
+      if (!get().asyncEvaluation) return update(plotPatch(write));
+      if (!pendingPlot && performance.now() - lastPlotAt >= 16) {
+        lastPlotAt = performance.now();
+        return rawUpdate(plotPatch(write));
+      }
+      pendingPlot = write;
+      if (!plotFrame) plotFrame = requestAnimationFrame(() => { plotFrame = 0; flushPlot(); });
+    },
+    completePlotContext: (context) =>
+      update((s) => {
+        const changed = s.site.zone !== context.zone || s.site.roads !== context.roads || s.site.trafficFeatures !== context.trafficFeatures || s.site.overlays !== context.overlays;
+        return { ...(changed ? { site: { ...s.site, ...context } } : {}), plotContextPending: false };
+      }),
     // Zone evidence belongs to a specific plot, so clearing the plot clears it too.
-    clearPlot: () => patchSite(() => ({ plot: null, frame: null, plotTolerance: null, plotProvenance: null, zone: null, trafficFeatures: undefined, overlays: {} })),
+    clearPlot: () =>
+      update((s) => ({
+        site: { ...s.site, plot: null, frame: null, plotTolerance: null, plotProvenance: null, zone: null, trafficFeatures: undefined, overlays: {} },
+        plotContextPending: false,
+      })),
     setRoads: (roads) => patchSite(() => ({ roads })),
     updateRoad: (id, patch) => patchSite((site) => ({ roads: site.roads.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
     selectCandidate: (candidateId) => update(() => ({ selectedCandidateId: candidateId })),
@@ -217,6 +250,6 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
       }),
     setDesigns: (designs) => update((s) => ({ designs, selectedDesignId: designs.some((d) => d.id === s.selectedDesignId) ? s.selectedDesignId : null })),
     selectDesign: (id) => update(() => ({ selectedDesignId: id })),
-    resetSite: () => update(() => ({ site: EMPTY_SITE, interpretationSelection: RULES_DEFAULT_SELECTION, selectedCandidateId: null, envelopeLayers: {}, designs: [], selectedDesignId: null })),
+    resetSite: () => update(() => ({ site: EMPTY_SITE, interpretationSelection: RULES_DEFAULT_SELECTION, selectedCandidateId: null, envelopeLayers: {}, designs: [], selectedDesignId: null, plotContextPending: false })),
   };
 });
