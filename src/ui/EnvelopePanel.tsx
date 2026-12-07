@@ -206,7 +206,7 @@ export function EnvelopePanel({ onLocate }: { onLocate?: () => void } = {}) {
             <details className="legend-wrap">
               <summary>Method notes</summary>
               <ul className="env__notes">
-                {envelope.notes.map((n) => (
+                {[...new Set(envelope.notes)].map((n) => (
                   <li key={n}>{n}</li>
                 ))}
               </ul>
