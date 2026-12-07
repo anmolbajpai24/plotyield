@@ -482,11 +482,16 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     if (variant) {
       variant.design.id = variantId(variantSource);
       variant.design.label = variantLabel(variantSource, variant.storeys);
-      designs.push(variant.design);
-      const accessText = variantSource.parking
-        ? 'reuses the same validated parking and ramp layout'
-        : 'keeps the same no-parking massing';
-      notes.push(`Second design option: a lower ${variant.storeys}-storey ${variantForm(variantSource)} is shown so two visibly different fitting designs can be compared. It ${accessText} and is checked independently against every rule.`);
+      const evaluated = engine.evaluate(site, variant.design, fittingSelection);
+      if (!('errors' in evaluated) && !evaluated.results.some((r) => r.status === 'Fail')) {
+        designs.push(variant.design);
+        const accessText = variantSource.parking
+          ? 'reuses the same validated parking and ramp layout'
+          : 'keeps the same no-parking massing';
+        notes.push(`Second design option: a lower ${variant.storeys}-storey ${variantForm(variantSource)} is shown so two visibly different fitting designs can be compared. It ${accessText} and is checked independently against every rule.`);
+      } else {
+        notes.push('Only one fitting preset could be generated, and its lower second variant did not pass the independent rules check.');
+      }
     } else {
       notes.push('Only one fitting preset could be generated, and it does not leave enough residential storeys for a lower second variant.');
     }
