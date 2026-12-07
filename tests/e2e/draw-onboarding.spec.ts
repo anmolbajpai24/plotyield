@@ -115,7 +115,7 @@ test('double-clicking the last corner closes the plot, as the hint says', async 
   expect(errors).toEqual([]);
 });
 
-test('Escape used by the Sources drawer keeps the draft; a second Escape cancels it deliberately', async ({ page }) => {
+test('Escape used by the details drawer keeps the draft; a second Escape cancels it deliberately', async ({ page }) => {
   const errors = watchErrors(page);
   await page.addInitScript((k) => window.localStorage.setItem(k, '1'), TIP_KEY);
   await openAt(page, 0);
@@ -125,7 +125,7 @@ test('Escape used by the Sources drawer keeps the draft; a second Escape cancels
   await page.mouse.click(p[1]!.x, p[1]!.y);
   await expect(page.getByTestId('draw-count')).toHaveText(' · 2 corners placed');
 
-  await page.getByRole('button', { name: 'Sources', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Details', exact: true }).first().click();
   await expect(page.locator('#workspace-details')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#workspace-details')).toBeHidden();
