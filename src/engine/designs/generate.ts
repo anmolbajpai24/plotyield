@@ -350,8 +350,9 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   {
     stage(0.6);
     // Build the small diagnostic before the expensive parking searches. If a slower browser
-    // spends the rest of the budget on Concept A, this still gives a deterministic second massing
-    // whenever the conservative low-rise envelope can hold one.
+    // spends the rest of the budget on Concept A, this still gives a bounded second massing
+    // whenever the conservative low-rise envelope can hold one. It stays scoped to small plots:
+    // adding another massing on the established showcase sites would change their accepted results.
     const compactFallback = useLowrise ? diagnosticMassing(layoutCtx, accessIssue) : null;
     let fallbackUsed = false;
     const maxLowriseStoreys = 7; // 7 × 3 m stays below the 23 m high-rise threshold; 8 would cross it.
@@ -378,7 +379,7 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     else {
       notes.push(layoutCtx.expired()
         ? `Concept A: the second L-shaped design search did not finish within the browser's ${Math.round(budget_ms / 1000)}-second design-search budget. That is a search time limit, not proof that the plot cannot fit a second design.`
-        : 'Concept A: no L-shaped preset fits the conservative setback envelope on this plot. The preset needs separate room for its front bar, rear wing and vehicle-access corridor; this is not proof that a bespoke second design cannot fit.');
+        : 'Concept A: no L-shaped preset can be shown. Either the road frontage does not fit a vehicle entrance and ramp, or the conservative setback envelope does not leave separate room for the front bar, rear wing and access corridor; this is not proof that a bespoke second design cannot fit.');
       if (compactFallback && !fallbackUsed) {
         const alternative = structuredClone(compactFallback);
         alternative.id = 'concept-D';
@@ -386,7 +387,9 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
         designs.push(alternative);
         notes.push('A smaller compact low-rise design is shown as the second option. It is diagnostic rather than proof that a bespoke L-shaped design cannot fit.');
       } else if (!fallbackUsed) {
-        notes.push('No smaller compact diagnostic fits inside the conservative envelope either; a second design would need a bespoke layout rather than one of the preset concepts.');
+        notes.push(useLowrise
+          ? 'No smaller compact diagnostic fits inside the conservative envelope either; a second design would need a bespoke layout rather than one of the preset concepts.'
+          : 'The compact diagnostic fallback is reserved for small plots and is not offered on this larger envelope; a second design would need the L-shaped preset or a bespoke layout.');
       }
     }
     check("A");

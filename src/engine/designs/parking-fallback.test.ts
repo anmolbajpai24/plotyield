@@ -54,7 +54,7 @@ describe('custom plots retain honest parking diagnostics', () => {
     expect(slab!.basements).toEqual([]);
     expect(result.designs.length, result.notes.join(' | ')).toBeGreaterThanOrEqual(2);
     expect(result.designs.some((d) => d.id === 'concept-D')).toBe(true);
-    expect(result.notes.join(' ')).toMatch(/Concept A: no L-shaped preset fits the conservative setback envelope/i);
+    expect(result.notes.join(' ')).toMatch(/Concept A: no L-shaped preset can be shown/i);
     expect(result.notes.join(' ')).toMatch(/smaller compact low-rise design is shown as the second option/i);
     expect(result.notes.join(' ')).toMatch(/no basement car park or vehicle ramp is modelled/i);
     const evaluated = engine.evaluate(site, slab!, defaultSelection());
@@ -62,6 +62,18 @@ describe('custom plots retain honest parking diagnostics', () => {
     const r20 = evaluated.results.find((r) => r.ruleId === 'R20');
     expect(r20?.status).toBe('Conditional');
     expect(r20?.cases[0]?.limit?.value).toBe(0);
+  }, 120000);
+
+  it('explains the large-plot fallback boundary when a shallow plot fits only the slab', () => {
+    const site = structuredClone(parkingSites['Soi 53 pentagon (reconstructed)']) as SiteInput;
+    site.plot = { outer: [[0, 0], [100, 0], [100, 32], [0, 32]] };
+    site.roads = site.roads.map((r) => ({ ...r, width: { ...r.width, value: 30.5 } }));
+    const result = generateConcepts(site, rules, defaultSelection(), 120000);
+    expect(result.designs.some((d) => d.id === 'concept-B' && d.label.includes('Linear slab')), result.notes.join(' | ')).toBe(true);
+    expect(result.designs.some((d) => d.id === 'concept-D'), result.notes.join(' | ')).toBe(false);
+    expect(result.notes.join(' ')).toMatch(/Either the road frontage does not fit a vehicle entrance and ramp, or the conservative setback envelope/i);
+    expect(result.notes.join(' ')).toMatch(/compact diagnostic fallback is reserved for small plots/i);
+    expect(result.notes.join(' ')).not.toMatch(/No smaller compact diagnostic fits/i);
   }, 120000);
 
   it('keeps a passing low-rise ramp at least 6 m from its vehicle entrance after tolerance', () => {
@@ -112,6 +124,7 @@ describe('custom plots retain honest parking diagnostics', () => {
     const result = generateConcepts(site, rules, defaultSelection(), 120000);
     expect(result.designs.length).toBeGreaterThan(0);
     expect(result.designs[0]!.plates.length).toBeGreaterThan(0);
+    expect(result.notes.join(' ')).toMatch(/Either the road frontage does not fit a vehicle entrance and ramp, or the conservative setback envelope/i);
   });
   it('rejects a self-intersection rather than repairing it to produce fallback designs', () => {
     const site = { ...parkingSites.rectangle, plot: { outer: [[0, 0], [40, 50], [40, 0], [0, 50]] } } as SiteInput;
