@@ -1,4 +1,4 @@
-import type { Measured, RoadFrontage } from '../contracts/engine';
+import type { InputSource, Measured, RoadFrontage } from '../contracts/engine';
 import { formatInputSource, formatMeasured } from '../state/format';
 import { useFeasibility } from '../state/store';
 
@@ -17,6 +17,39 @@ export const userMeasured = (value: number | null, tol: number, ref: string): Me
   tolerance: { kind: 'absolute', value: tol, unit: 'm', basis: 'user-declared' },
   provenance: { source: 'user-entered', ref, capturedAt: new Date().toISOString() },
 });
+
+const compactMetres = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+const WIDTH_SOURCE_TEXT: Record<InputSource, string> = {
+  'bma-gis': 'from BMA GIS road register',
+  'user-entered': 'entered by user',
+  osm: 'from OpenStreetMap',
+  'title-deed': 'from the title deed',
+  survey: 'from a professional survey',
+  derived: 'derived from the map inputs',
+  'map-drawn': 'drawn on the map',
+  assumed: 'assumed by default',
+};
+
+function bmaWidthText(road: RoadFrontage): string {
+  if (road.width.value === null) return 'right of way not recorded';
+  const disagreement = /BMA records disagree \((\d+(?:\.\d+)?)–(\d+(?:\.\d+)?) m\)/.exec(road.width.provenance.note ?? '');
+  const width = disagreement
+    ? `${compactMetres(Number(disagreement[1]))}–${compactMetres(Number(disagreement[2]))} m`
+    : `${compactMetres(road.width.value)} m`;
+  return `right of way ${width}`;
+}
+
+/** Plain-language source copy for the road card; technical refs stay in evidence details/tooltip. */
+export function roadSourceLine(road: RoadFrontage): string {
+  if (road.width.provenance.source === 'bma-gis') {
+    return `Road width from BMA GIS road register (${bmaWidthText(road)}).`;
+  }
+  if (road.width.provenance.source === 'user-entered' && road.width.provenance.ref?.startsWith('Overrides ')) {
+    return 'Road width entered by user, overriding the detected value.';
+  }
+  return `Road width ${WIDTH_SOURCE_TEXT[road.width.provenance.source]}.`;
+}
 
 export function newUserRoad(existing: RoadFrontage[]): RoadFrontage {
   let n = 1;
@@ -80,8 +113,12 @@ function RoadCard({ road, index, edgeCount }: { road: RoadFrontage; index: numbe
           Remove
         </button>
       </div>
-      <p className="road__source">
-        Width source: {formatInputSource(road.width.provenance)} · Edge source: {formatInputSource(road.edgeProvenance)}
+      <p
+        className="road__source"
+        data-testid={tid('source')}
+        title={`Technical source detail — width: ${formatInputSource(road.width.provenance)} · edge: ${formatInputSource(road.edgeProvenance)}`}
+      >
+        {roadSourceLine(road)}
       </p>
       {warnings.length > 0 && (
         <ul className="road__warnings" data-testid={tid('warnings')}>

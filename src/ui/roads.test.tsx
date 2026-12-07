@@ -2,15 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { RoadFrontage } from '../contracts/engine';
 import { useFeasibility } from '../state/store';
-import { RoadsEditor, newUserRoad, roadWarnings } from './RoadsEditor';
+import { RoadsEditor, newUserRoad, roadSourceLine, roadWarnings } from './RoadsEditor';
 
 const detected: RoadFrontage = {
   ...newUserRoad([]),
   id: 'bma-1',
   name: 'Soi Detected',
   plotEdgeIndices: [0],
-  width: { value: 10, unit: 'm', tolerance: { kind: 'absolute', value: 1, unit: 'm', basis: 'rule-default' }, provenance: { source: 'bma-gis', ref: 'OBJECTID 9' } },
-  edgeProvenance: { source: 'derived', note: 'edge 0: 9.0 m from centreline — 4.5 m beyond the road reserve: ABUTMENT UNCERTAIN' },
+  width: { value: 10, unit: 'm', tolerance: { kind: 'absolute', value: 1, unit: 'm', basis: 'rule-default' }, provenance: { source: 'bma-gis', ref: 'https://example.test/ROAD_BMA OBJECTID 9 ROAD_WIDTH' } },
+  edgeProvenance: { source: 'derived', ref: 'map frontage detection (src/map/frontage.ts)', note: 'edge 0: 9.0 m from centreline — 4.5 m beyond the road reserve: ABUTMENT UNCERTAIN' },
 };
 
 describe('roads editor', () => {
@@ -26,7 +26,24 @@ describe('roads editor', () => {
     const { container } = render(<RoadsEditor />);
     expect(screen.getByTestId('road-0-warnings').textContent).toMatch(/ABUTMENT UNCERTAIN/);
     expect(container.querySelector('.badge--pass')).toBeNull();
-    expect(container.textContent).toMatch(/Width source: BMA GIS/);
+    const source = screen.getByTestId('road-0-source');
+    expect(source.textContent).toBe('Road width from BMA GIS road register (right of way 10 m).');
+    expect(source.textContent).not.toMatch(/OBJECTID|https?:|src\/map\/frontage\.ts/);
+    expect(source.getAttribute('title')).toMatch(/OBJECTID 9/);
+    expect(source.getAttribute('title')).toMatch(/src\/map\/frontage\.ts/);
+  });
+
+  it('shows the published width range when BMA records disagree', () => {
+    const road: RoadFrontage = {
+      ...detected,
+      width: {
+        ...detected.width,
+        value: 28,
+        tolerance: { kind: 'absolute', value: 4, unit: 'm', basis: 'source-stated' },
+        provenance: { ...detected.width.provenance, note: 'BMA records disagree (24–32 m); rules test both ends' },
+      },
+    };
+    expect(roadSourceLine(road)).toContain('right of way 24–32 m');
   });
 
   it('records a width override as user-entered, keeping what it replaced', () => {
