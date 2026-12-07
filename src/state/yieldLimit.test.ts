@@ -44,4 +44,12 @@ describe('yield limit and why lower', () => {
     expect(designMetrics(design, ev, road(14)).find((x) => x.id === 'roadCap')?.value).toBe('Road width caps it at 30,000.0 m²');
     expect(designMetrics(design, ev, road(30)).find((x) => x.id === 'roadCap')).toBeUndefined();
   });
+
+  it('uses the tower stopping reason instead of the generic why-lower fallback', () => {
+    const ev = evalWith([rule('R4', [caseOf(0.4, 8, '<=', 'ratio')])], 1526.8, 3508.7);
+    const tower = { ...design, conditions: [{ id: 'stopped-by', text: 'parking — one more storey would require 17 spaces, but the validated basement layout fits 5' }] } as unknown as DesignInput;
+    const metrics = designMetrics(tower, ev);
+    expect(metrics.find((x) => x.id === 'stoppedBy')?.value).toMatch(/^parking —/);
+    expect(metrics.find((x) => x.id === 'whyLower')).toBeUndefined();
+  });
 });

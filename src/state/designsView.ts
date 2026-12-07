@@ -130,7 +130,7 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation, site?: 
     { id: 'yieldLimit', label: 'Yield limit', value: farAllows === null ? '—' : `FAR allows up to ${formatNumber(farAllows, 'm2')} using the measured plot area of ${formatNumber(plot!, 'm2')} (FAR ${formatNumber(farLimit!, 'ratio')})` },
     ...(roadCapText === null ? [] : [{ id: 'roadCap', label: 'Road-width limit', value: roadCapText }]),
     ...(stoppedBy ? [{ id: 'stoppedBy', label: 'Stopped by', value: stoppedBy }] : []),
-    ...(whyLower === null ? [] : [{ id: 'whyLower', label: 'Why lower', value: whyLower }]),
+    ...(stoppedBy || whyLower === null ? [] : [{ id: 'whyLower', label: 'Why lower', value: whyLower }]),
     { id: 'far', label: 'Plan floor area ÷ plot area', value: gfa === null || !plot ? '—' : formatNumber(gfa / plot, 'ratio') },
     { id: 'height', label: 'Height to highest point', value: `${formatNumber(design.top.value_m, 'm')} above ${design.top.datum === 'siteGrade' ? 'site grade' : design.top.datum}` },
     { id: 'storeys', label: 'Storeys above ground', value: String(storeys) },
