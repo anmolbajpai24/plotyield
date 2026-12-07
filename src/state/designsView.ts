@@ -100,18 +100,23 @@ function roadCap(site: SiteInput | undefined): { low: number | null; high: numbe
 
 /**
  * Display only: a design with basement parking, its plan floor area split into homes (above-ground
- * residential floors), basement parking and the rest (ground-floor lobby, roof structure). The rest is
- * the plan total minus the first two, so the parts always add up to the total in the Compare table.
+ * residential floors), basement parking and the rest (ground-floor lobby, roof structure), each measured
+ * from the design. Shown only when the three add up to the plan total: a reading that leaves basements
+ * or parking out of the plan total gets no split, so the card never contradicts the Compare table.
  */
 export function floorSplit(design: DesignInput, planTotal: number): string | null {
-  const parking = design.basements.filter((b) => b.use === 'parking').reduce((a, b) => a + netArea([b.polygon.outer as [number, number][]]), 0);
+  const area = (outer: unknown) => netArea([outer as [number, number][]]);
+  const parking = design.basements.filter((b) => b.use === 'parking').reduce((a, b) => a + area(b.polygon.outer), 0);
   if (parking < 1) return null;
   const homes = aboveGroundResidential(design);
-  const rest = planTotal - homes - parking;
-  const restUses = new Set(design.plates.filter((p) => p.use !== 'residential').map((p) => p.use));
-  const restLabel = [...restUses].every((u) => u === 'lobby' || u === 'roof-structure') ? 'lobby and roof' : 'other floors';
+  const restPlates = design.plates.filter((p) => !(p.use === 'residential' && p.level >= 0));
+  const rest = restPlates.reduce((a, p) => a + area(p.polygon.outer), 0);
+  const nonParkingBasements = design.basements.filter((b) => b.use !== 'parking').reduce((a, b) => a + area(b.polygon.outer), 0);
+  if (Math.abs(homes + parking + rest + nonParkingBasements - planTotal) > Math.max(1, planTotal * 0.001)) return null;
+  const restLabel = restPlates.every((p) => p.use === 'lobby' || p.use === 'roof-structure') && nonParkingBasements < 1 ? 'lobby and roof' : 'other floors';
+  const other = rest + nonParkingBasements;
   return `${formatNumber(homes, 'm2')} homes + ${formatNumber(parking, 'm2')} basement parking`
-    + (rest >= 1 ? ` + ${formatNumber(rest, 'm2')} ${restLabel}` : '');
+    + (other >= 1 ? ` + ${formatNumber(other, 'm2')} ${restLabel}` : '');
 }
 
 export function designMetrics(design: DesignInput, ev: DesignEvaluation, site?: SiteInput): DesignView['metrics'] {

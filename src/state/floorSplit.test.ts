@@ -18,6 +18,13 @@ describe('floor area split (display only)', () => {
     // homes 400, parking 2 x 600 = 1200, lobby 100 + roof 8 = 108: plan 1708.
     expect(floorSplit(design([parkingLevel(-1), parkingLevel(-2)]), 1708)).toBe('400.0 m² homes + 1,200.0 m² basement parking + 108.0 m² lobby and roof');
   });
+  it('is absent when the plan reading leaves basements or parking out of the total (it would contradict Compare)', () => {
+    // I-basement-area or I-parking-floor-area "excluded": plan total 508 = homes 400 + lobby and roof 108.
+    expect(floorSplit(design([parkingLevel(-1), parkingLevel(-2)]), 508)).toBeNull();
+    // Small parking area that the remainder could otherwise absorb: still no split.
+    const small = { ...parkingLevel(-1), polygon: sq(5, 10) } as DesignInput['basements'][number];
+    expect(floorSplit(design([small]), 508)).toBeNull();
+  });
   it('is absent without basement parking', () => {
     expect(floorSplit(design([]), 508)).toBeNull();
   });
