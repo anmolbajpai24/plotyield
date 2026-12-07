@@ -245,7 +245,7 @@ function variantId(source: DesignInput): string {
 function variantForm(source: DesignInput): string {
   if (source.id === "concept-A") return "L-shaped block";
   if (source.id === "concept-C") return "podium tower";
-  if (source.id === "concept-D" || source.label.toLowerCase().includes("compact")) return "compact low-rise massing";
+  if (source.id === "concept-D") return "compact low-rise massing";
   return "linear slab";
 }
 
