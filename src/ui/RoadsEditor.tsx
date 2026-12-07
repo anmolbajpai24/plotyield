@@ -1,4 +1,4 @@
-import type { Measured, RoadFrontage } from '../contracts/engine';
+import type { InputSource, Measured, RoadFrontage } from '../contracts/engine';
 import { formatInputSource, formatMeasured } from '../state/format';
 import { useFeasibility } from '../state/store';
 
@@ -17,6 +17,46 @@ export const userMeasured = (value: number | null, tol: number, ref: string): Me
   tolerance: { kind: 'absolute', value: tol, unit: 'm', basis: 'user-declared' },
   provenance: { source: 'user-entered', ref, capturedAt: new Date().toISOString() },
 });
+
+const compactMetres = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+const WIDTH_SOURCE_TEXT: Record<InputSource, string> = {
+  'bma-gis': 'from BMA GIS road register',
+  'user-entered': 'entered by user',
+  osm: 'from OpenStreetMap',
+  'title-deed': 'from the title deed',
+  survey: 'from a professional survey',
+  derived: 'derived from the map inputs',
+  'map-drawn': 'drawn on the map',
+  assumed: 'assumed by default',
+};
+
+function bmaWidthText(road: RoadFrontage): string {
+  if (road.width.value === null) return 'right of way not recorded';
+  // Width notes use a few phrasings, but the first clause parenthesises each published width.
+  const firstClause = (road.width.provenance.note ?? '').split(';')[0]!;
+  const widths: number[] = [];
+  for (const match of firstClause.matchAll(/\((\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))? m\)/g)) {
+    widths.push(Number(match[1]));
+    if (match[2]) widths.push(Number(match[2]));
+  }
+  const distinct = [...new Set(widths)];
+  const width = distinct.length > 1
+    ? `${compactMetres(Math.min(...distinct))}–${compactMetres(Math.max(...distinct))} m`
+    : `${compactMetres(road.width.value)} m`;
+  return `right of way ${width}`;
+}
+
+/** Plain-language source copy for the road card; technical refs stay in the evidence details. */
+export function roadSourceLine(road: RoadFrontage): string {
+  if (road.width.provenance.source === 'bma-gis') {
+    return `Road width from BMA GIS road register (${bmaWidthText(road)}).`;
+  }
+  if (road.width.provenance.source === 'user-entered' && road.width.provenance.ref?.startsWith('Overrides ')) {
+    return 'Road width entered by user, overriding the detected value.';
+  }
+  return `Road width ${WIDTH_SOURCE_TEXT[road.width.provenance.source]}.`;
+}
 
 export function newUserRoad(existing: RoadFrontage[]): RoadFrontage {
   let n = 1;
@@ -80,8 +120,8 @@ function RoadCard({ road, index, edgeCount }: { road: RoadFrontage; index: numbe
           Remove
         </button>
       </div>
-      <p className="road__source">
-        Width source: {formatInputSource(road.width.provenance)} · Edge source: {formatInputSource(road.edgeProvenance)}
+      <p className="road__source" data-testid={tid('source')}>
+        {roadSourceLine(road)}
       </p>
       {warnings.length > 0 && (
         <ul className="road__warnings" data-testid={tid('warnings')}>

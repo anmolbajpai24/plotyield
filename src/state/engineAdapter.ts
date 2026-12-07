@@ -244,6 +244,13 @@ function disclose(site: SiteDraft, selection: InterpretationSelection): InputDis
       tolerance: formatTolerance(r.width.tolerance),
     });
     out.push({
+      id: `road:${r.id}:edges`,
+      label: `Plot edges facing ${name}`,
+      value: r.plotEdgeIndices.length ? r.plotEdgeIndices.map((i) => i + 1).join(', ') : 'none chosen',
+      source: formatInputSource(r.edgeProvenance),
+      tolerance: 'n/a',
+    });
+    out.push({
       id: `road:${r.id}:continuity`,
       label: `Narrowest width to the road network, ${name}`,
       value: r.continuity.value === null ? 'not established' : formatMeasured(r.continuity),
