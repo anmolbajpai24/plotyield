@@ -164,6 +164,147 @@ exports[`passing sample designs stay unchanged > A 1`] = `
         "width_m": 6.2,
       },
     ],
+    "geometry": "1053f790e4ee162c3728a99c3c79517321031a48e2bcb7b277ac3c11edd9acc0",
+    "id": "concept-tower",
+    "parking": "1559d892da78e22f38b124f443882324681c2fa46bd55ead317be23291915cd2",
+    "statuses": [
+      [
+        "R1",
+        "Pass",
+      ],
+      [
+        "R2",
+        "Conditional",
+      ],
+      [
+        "R3",
+        "Pass",
+      ],
+      [
+        "R4",
+        "Pass",
+      ],
+      [
+        "R5",
+        "Pass",
+      ],
+      [
+        "R6",
+        "Pass",
+      ],
+      [
+        "R7",
+        "Pass",
+      ],
+      [
+        "R8",
+        "Pass",
+      ],
+      [
+        "R9",
+        "Pass",
+      ],
+      [
+        "R10",
+        "Pass",
+      ],
+      [
+        "R11",
+        "Conditional",
+      ],
+      [
+        "R12",
+        "Pass",
+      ],
+      [
+        "R13",
+        "Pass",
+      ],
+      [
+        "R14",
+        "Conditional",
+      ],
+      [
+        "R15",
+        "Conditional",
+      ],
+      [
+        "R16",
+        "Pass",
+      ],
+      [
+        "R17",
+        "Unknown",
+      ],
+      [
+        "R18",
+        "Pass",
+      ],
+      [
+        "R19",
+        "Pass",
+      ],
+      [
+        "R20",
+        "Pass",
+      ],
+      [
+        "R21",
+        "Conditional",
+      ],
+      [
+        "R22",
+        "Conditional",
+      ],
+      [
+        "R23",
+        "Pass",
+      ],
+      [
+        "R24",
+        "Conditional",
+      ],
+      [
+        "R25",
+        "Pass",
+      ],
+      [
+        "R26",
+        "Unknown",
+      ],
+    ],
+    "top": {
+      "datum": "siteGrade",
+      "value_m": 15,
+    },
+    "units": {
+      "count": 70,
+      "minUnitArea_m2": 85,
+      "mix": [
+        {
+          "area_m2": 85,
+          "count": 42,
+        },
+        {
+          "area_m2": 120,
+          "count": 28,
+        },
+      ],
+    },
+  },
+  {
+    "entrances": [
+      {
+        "centre": [
+          53.764824964391295,
+          17.78014860576947,
+        ],
+        "id": "E1",
+        "roadId": "A-soi53",
+        "twoWay": true,
+        "width_m": 6.2,
+      },
+    ],
     "geometry": "96c75838d242991de87798cf525109b1a47d64f1f8547fd6f1e1afb2ec615bed",
     "id": "concept-B",
     "parking": "cc60ad4a40fd4338ddff1322cfc920b83e9033f895278080bdb6baff62d10724",
@@ -463,6 +604,147 @@ exports[`passing sample designs stay unchanged > B 1`] = `
         "width_m": 6.2,
       },
     ],
+    "geometry": "cd5fefdeae71fcd193f75cb541a1c11b8d9d0bbd5c0faa73eeca88d57759e565",
+    "id": "concept-tower",
+    "parking": "2cfeecb324bc589b3eb40b9a8ca5b7959d64315e76385e3d8217cab64e4cd7da",
+    "statuses": [
+      [
+        "R1",
+        "Pass",
+      ],
+      [
+        "R2",
+        "Conditional",
+      ],
+      [
+        "R3",
+        "Unknown",
+      ],
+      [
+        "R4",
+        "Pass",
+      ],
+      [
+        "R5",
+        "Pass",
+      ],
+      [
+        "R6",
+        "Pass",
+      ],
+      [
+        "R7",
+        "Pass",
+      ],
+      [
+        "R8",
+        "Pass",
+      ],
+      [
+        "R9",
+        "Unknown",
+      ],
+      [
+        "R10",
+        "Pass",
+      ],
+      [
+        "R11",
+        "Conditional",
+      ],
+      [
+        "R12",
+        "Pass",
+      ],
+      [
+        "R13",
+        "Unknown",
+      ],
+      [
+        "R14",
+        "Conditional",
+      ],
+      [
+        "R15",
+        "Conditional",
+      ],
+      [
+        "R16",
+        "Pass",
+      ],
+      [
+        "R17",
+        "Unknown",
+      ],
+      [
+        "R18",
+        "Conditional",
+      ],
+      [
+        "R19",
+        "Unknown",
+      ],
+      [
+        "R20",
+        "Pass",
+      ],
+      [
+        "R21",
+        "Conditional",
+      ],
+      [
+        "R22",
+        "Conditional",
+      ],
+      [
+        "R23",
+        "Unknown",
+      ],
+      [
+        "R24",
+        "Conditional",
+      ],
+      [
+        "R25",
+        "Pass",
+      ],
+      [
+        "R26",
+        "Unknown",
+      ],
+    ],
+    "top": {
+      "datum": "siteGrade",
+      "value_m": 15,
+    },
+    "units": {
+      "count": 48,
+      "minUnitArea_m2": 85,
+      "mix": [
+        {
+          "area_m2": 85,
+          "count": 28,
+        },
+        {
+          "area_m2": 120,
+          "count": 20,
+        },
+      ],
+    },
+  },
+  {
+    "entrances": [
+      {
+        "centre": [
+          -27.218397308234135,
+          -85.87946971929635,
+        ],
+        "id": "E1",
+        "roadId": "B-phahonyothin",
+        "twoWay": true,
+        "width_m": 6.2,
+      },
+    ],
     "geometry": "220be1914842e030634c43cf8ac6b312d68303f89e9d82470ecc36372f61281e",
     "id": "concept-B",
     "parking": "5ac5f1e5ba283b549caa8266846a575fca8c6ca6a8220e9011cada7f78d7f72e",
@@ -749,6 +1031,147 @@ exports[`passing sample designs stay unchanged > B 1`] = `
 
 exports[`passing sample designs stay unchanged > C 1`] = `
 [
+  {
+    "entrances": [
+      {
+        "centre": [
+          23.965581180667517,
+          -13.452612603281166,
+        ],
+        "id": "E1",
+        "roadId": "C-ratchawithi",
+        "twoWay": true,
+        "width_m": 6.2,
+      },
+    ],
+    "geometry": "5e83538cf54d6a517f30dd5e8b3126fd1110bbdc7ef923a8cea487df1180f5f7",
+    "id": "concept-tower",
+    "parking": "ce5775446a58d80ec90763b646d9eab657b62e065a6dc0aea6034283f5f77392",
+    "statuses": [
+      [
+        "R1",
+        "Pass",
+      ],
+      [
+        "R2",
+        "Conditional",
+      ],
+      [
+        "R3",
+        "Unknown",
+      ],
+      [
+        "R4",
+        "Pass",
+      ],
+      [
+        "R5",
+        "Pass",
+      ],
+      [
+        "R6",
+        "Pass",
+      ],
+      [
+        "R7",
+        "Pass",
+      ],
+      [
+        "R8",
+        "Pass",
+      ],
+      [
+        "R9",
+        "Unknown",
+      ],
+      [
+        "R10",
+        "Pass",
+      ],
+      [
+        "R11",
+        "Conditional",
+      ],
+      [
+        "R12",
+        "Pass",
+      ],
+      [
+        "R13",
+        "Pass",
+      ],
+      [
+        "R14",
+        "Pass",
+      ],
+      [
+        "R15",
+        "Conditional",
+      ],
+      [
+        "R16",
+        "Pass",
+      ],
+      [
+        "R17",
+        "Pass",
+      ],
+      [
+        "R18",
+        "Pass",
+      ],
+      [
+        "R19",
+        "Conditional",
+      ],
+      [
+        "R20",
+        "Pass",
+      ],
+      [
+        "R21",
+        "Conditional",
+      ],
+      [
+        "R22",
+        "Conditional",
+      ],
+      [
+        "R23",
+        "Unknown",
+      ],
+      [
+        "R24",
+        "Conditional",
+      ],
+      [
+        "R25",
+        "Unknown",
+      ],
+      [
+        "R26",
+        "Unknown",
+      ],
+    ],
+    "top": {
+      "datum": "siteGrade",
+      "value_m": 9,
+    },
+    "units": {
+      "count": 3,
+      "minUnitArea_m2": 85,
+      "mix": [
+        {
+          "area_m2": 85,
+          "count": 1,
+        },
+        {
+          "area_m2": 120,
+          "count": 2,
+        },
+      ],
+    },
+  },
   {
     "entrances": [
       {

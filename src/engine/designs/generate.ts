@@ -16,6 +16,7 @@ import { generatePodiumTower } from "./podium";
 import { countableStalls, retainParkingFailure } from "./parking";
 import { parkingDemand } from "./demand";
 import { diagnosticMassing } from './diagnostic';
+import { generateMaximumYieldTower } from './tower';
 import { MARGIN_LOW_M, allowedAt, assemble, assembleUnparked, planAccess, siteContext, type Access, type Built, type ConceptPlan, type SiteContext, type Unit } from "./concepts";
 
 
@@ -403,6 +404,14 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   if (!C && rejectedC[0]) { const b = rejectedC[0]; C = { ...b, design: retainParkingFailure(b.design, b.requiredStrict) }; }
   if (C) { designs.push(C.design); notes.push(...C.notes); } else notes.push("Concept C: No podium tower both fits the envelope and has validated parking for the selected readings.");
   check("C");
+  if (budget_ms >= 4000 && performance.now() < total - 1200) {
+    try {
+      const T = generateMaximumYieldTower(site, rf, selection);
+      if (T) { designs.push(T.design); notes.push(...T.notes); }
+      else notes.push('Maximum-yield tower: no tower with validated basement parking fits the envelope and access geometry.');
+    } catch (e) { notes.push(`Maximum-yield tower failed: ${(e as Error).message}`); }
+    check('T');
+  }
   const layoutCtx = lowrise();
   let acc: Access | null = null;
   let accessIssue = 'No ramp and aisle layout fits the road-facing access and building envelope.';

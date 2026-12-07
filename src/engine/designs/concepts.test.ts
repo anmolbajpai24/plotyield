@@ -20,7 +20,7 @@ const get = (i: number, id: string) => evals[i]!.results.find((r) => r.ruleId ==
 describe("concept generators on site A", () => {
   it("produces two designs from a complete envelope", () => {
     expect(out.complete).toBe(true);
-    expect(out.designs.map((d) => d.id)).toEqual(["concept-C", "concept-B", "concept-A"]);
+    expect(out.designs.map((d) => d.id)).toEqual(["concept-C", "concept-tower", "concept-B", "concept-A"]);
   });
 
   it("the two designs are materially different forms", () => {
@@ -43,14 +43,17 @@ describe("concept generators on site A", () => {
     evals.forEach((ev, i) => {
       expect(ev.results.filter((r) => r.status === "Fail").map((r) => r.ruleId)).toEqual([]);
       // B and A are below the high-rise and extra-large thresholds: no fire road is drawn.
-      if (out.designs[i]!.id !== "concept-C") expect(out.designs[i]!.fireRoute).toEqual([]);
+      if (!["concept-C", "concept-tower"].includes(out.designs[i]!.id)) expect(out.designs[i]!.fireRoute).toEqual([]);
     });
   });
 
-  it("the rules the generators control are Pass in both designs", () => {
-    for (const i of [1, 2])
+  it("the rules the generators control are Pass in the two established low-rise designs", () => {
+    for (const designId of ["concept-B", "concept-A"]) {
+      const i = out.designs.findIndex((d) => d.id === designId);
+      expect(i).toBeGreaterThanOrEqual(0);
       for (const id of ["R4", "R5", "R6", "R7", "R8", "R9", "R10", "R12", "R13", "R14", "R16", "R17", "R20", "R23", "R25"])
-        expect(`${id}:${get(i, id).status}`).toBe(`${id}:Pass`);
+        expect(`${designId} ${id}:${get(i, id).status}`).toBe(`${designId} ${id}:Pass`);
+    }
   });
 
   it("unconfirmed/assumed-input statuses stay Conditional; Gazette-backed site-A overlays Pass", () => {

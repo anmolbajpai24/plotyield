@@ -34,6 +34,8 @@ export interface SceneDesign {
   overall: Status;
   counts: Record<Status, number>;
   plates: ScenePlate[];
+  /** Below-grade basement volumes, drawn transparently so they remain visible through the ground plane. */
+  basements: ScenePlate[];
   topHeight_m: number;
   /** Plan point above which the design's label sits (centre of its highest plate). */
   labelAt: XY;
@@ -159,6 +161,13 @@ function toSceneDesign(src: DesignSource): SceneDesign {
     const base = Math.max(0, p.bottom.value_m);
     plates.push({ id: p.id, level: p.level, use: p.use, outer, holes: [], base, top: base + p.floorToFloor_m });
   }
+  const basements: ScenePlate[] = [];
+  for (const b of d.basements) {
+    if (b.floor.datum !== 'siteGrade') continue;
+    const outer = cleanRing(b.polygon.outer);
+    if (outer.length < 3) continue;
+    basements.push({ id: b.id, level: b.level, use: 'basement', outer, holes: [], base: b.floor.value_m, top: b.floor.value_m + b.clearHeight_m });
+  }
   const highest = plates.reduce<ScenePlate | null>((m, p) => (!m || p.top > m.top ? p : m), null);
   const topHeight_m = d.top.datum === 'siteGrade' ? d.top.value_m : highest?.top ?? 0;
   const drawnFloorArea_m2 = plates.filter((p) => p.use !== 'roof-structure').reduce((s, p) => s + Math.abs(signedArea(p.outer)), 0);
@@ -171,6 +180,7 @@ function toSceneDesign(src: DesignSource): SceneDesign {
     overall: src.overall,
     counts: src.counts,
     plates,
+    basements,
     topHeight_m,
     labelAt: highest ? centroid(highest.outer) : [0, 0],
     facts,

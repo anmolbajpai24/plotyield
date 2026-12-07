@@ -23,7 +23,7 @@ describe('yield limit and why lower', () => {
     const ev = evalWith([rule('R4', [caseOf(2, 8, '<=', 'ratio')]), rule('R11', [caseOf(59.9, 60, '<=')]), rule('R10', [caseOf(9, 6, '>=')])], 20000, 8000);
     expect(bindingRule(ev)?.ruleId).toBe('R11');
     const m = designMetrics(design, ev);
-    expect(m.find((x) => x.id === 'yieldLimit')?.value).toBe('FAR allows up to 64,000.0 m² (FAR 8.00)');
+    expect(m.find((x) => x.id === 'yieldLimit')?.value).toBe('FAR allows up to 64,000.0 m² using the measured plot area of 8,000.0 m² (FAR 8.00)');
     expect(m.find((x) => x.id === 'whyLower')?.value).toMatch(/^Height limit from the nearest road/);
   });
 

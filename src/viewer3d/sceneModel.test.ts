@@ -50,6 +50,8 @@ describe('buildSceneModel', () => {
     for (const [i, d] of m.designs.entries()) {
       const src = concepts.designs[i]!;
       expect(d.plates.length).toBe(src.plates.filter((p) => p.bottom.datum === 'siteGrade').length);
+      expect(d.basements.length).toBe(src.basements.filter((p) => p.floor.datum === 'siteGrade').length);
+      for (const b of d.basements) expect(b.base).toBeLessThan(0);
       expect(d.topHeight_m).toBeCloseTo(src.top.value_m, 6);
       for (const p of d.plates) {
         expect(p.top).toBeGreaterThan(p.base);

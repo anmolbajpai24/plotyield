@@ -360,6 +360,21 @@ export class ViewerEngine {
 
   private buildDesign(d: SceneDesign): DesignNode {
     const group = new THREE.Group();
+    // Basements are below the opaque ground sheet. Draw them as transparent x-ray volumes so
+    // their below-grade extent is visible without pretending that the ground has been cut away.
+    const basementGeoms = d.basements.flatMap((p) => {
+      const g = prismGeometry(p, p.top - p.base);
+      return g ? [g] : [];
+    });
+    const basementGeom = merged(basementGeoms);
+    if (basementGeom) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x315d7a, transparent: true, opacity: 0.28, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(basementGeom, mat);
+      mesh.renderOrder = 4;
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(basementGeom, 20), new THREE.LineBasicMaterial({ color: 0x173d55, transparent: true, opacity: 0.55, depthTest: false }));
+      edges.renderOrder = 5;
+      group.add(mesh, edges);
+    }
     // One material per facade and storey height, so every floor gets exactly one row of windows.
     const byKey = new Map<string, { mat: () => THREE.MeshStandardMaterial; geoms: THREE.BufferGeometry[] }>();
     for (const p of d.plates) {

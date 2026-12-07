@@ -328,8 +328,10 @@ export interface ConceptPlan {
   /** Share of a residential plate that is saleable unit area (cores, corridors, walls excluded). */
   saleableShare: number;
   unitMix: Unit[];
-  /** Basement parking levels wanted (1 or 2); 2 needs the second ramp to fit inside the building body. */
-  basementLevels: 1 | 2;
+  /** Basement parking levels wanted (1 to 5); every lower ramp must fit inside the building body. */
+  basementLevels: number;
+  /** Keep the basement and fire-ring body to the tower footprint; access ramps remain open-cut approaches. */
+  basementUnderFootprint?: boolean;
   notes: string[];
 }
 
@@ -371,7 +373,7 @@ export function allowedAt(ctx: SiteContext, acc: Access | null, z: number, margi
 
 const stamp = "2026-12-06T00:00:00.000Z";
 type Pack = ReturnType<typeof packParking>;
-const PACK_CACHE = new Map<string, { pack1: Pack; pack2: Pack | null }>();
+const PACK_CACHE = new Map<string, Pack[]>();
 const OUTLINE_CACHE = new Map<string, Ring | null>();
 
 export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Built {
@@ -397,7 +399,13 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   // ---- footprint, fire ring, basements
   const f = frameFor(ctx.contracted);
   const ground = union([...plates.filter((p) => p.use !== "roof-structure").map((p) => p.polygon.outer as Ring)], f);
-  const body = connectedBody(ctx, [...ground, acc.corridor, ...(acc.landing ? [acc.landing] : [])]);
+  const basementCount = Math.max(1, Math.min(5, Math.floor(plan.basementLevels)));
+  const rampLength = Math.ceil(BASEMENT_F2F_M / RAMP_SLOPE);
+  let rampRuns = [acc.ramp1, acc.ramp2];
+  for (let i = 3; i <= basementCount; i++) rampRuns.push(placeRamp(ctx.contracted, rampRuns[rampRuns.length - 1]!.foot, acc.rampDir, RAMP_W, rampLength));
+  // Beyond the established two-level concepts, every lower ramp is part of the basement body.
+  const bodyParts = [...ground, acc.corridor, ...(acc.landing ? [acc.landing] : []), ...(basementCount > 2 ? rampRuns.slice(1).map((r) => r.ring) : [])];
+  const body = connectedBody(ctx, plan.basementUnderFootprint ? ground : bodyParts);
   const bodyOuter = outerRings(body);
   if (bodyOuter.length !== 1) throw new Error(`Building and ramp corridor form ${bodyOuter.length} pieces; expected one`);
   const bodyRing = tidy(bodyOuter[0]!);
@@ -407,7 +415,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   const bcaAll = gfa + 0; // basements added below once their outline is known
   // Without a fire road the basement may spread toward the setback line (BASEMENT_EDGE_M short of it).
   let outline = bodyRing;
-  if (top < num(R12, "highRise_m")) {
+  if (!plan.basementUnderFootprint && top < num(R12, "highRise_m")) {
     // Spread the basement toward the setback line, but only as far as extra-large (10,000 m²) allows:
     // try a few extensions round the building and its corridor, widest first.
     const base = [...ground, acc.corridor, ...(acc.landing ? [acc.landing] : [])];
@@ -426,43 +434,111 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
         if (OUTLINE_CACHE.size >= 200) OUTLINE_CACHE.clear();
         OUTLINE_CACHE.set(key, w);
       }
-      if (w && bcaAll + netArea([w]) * plan.basementLevels < num(R12, "extraLarge_m2")) { outline = w; break; }
+      if (w && bcaAll + netArea([w]) * basementCount < num(R12, "extraLarge_m2")) { outline = w; break; }
     }
   }
-  const needsFire = top >= num(R12, "highRise_m") || bcaAll + netArea([outline]) * plan.basementLevels >= num(R12, "extraLarge_m2");
+  const needsFire = top >= num(R12, "highRise_m") || bcaAll + netArea([outline]) * basementCount >= num(R12, "extraLarge_m2");
   const ringOut = needsFire ? outsetUniform(bodyRing, num(rf.rules.find((r) => r.id === "R14"), "roadWidth")) : [];
   const fire = needsFire ? differencePieces(ringOut, body) : { ok: true as const, pieces: [] as Ring[] };
   if (!fire.ok) throw new Error(`Fire road: ${fire.error.message}`);
   const fireRoute = fire.pieces.map(poly);
+  let accessInward = rampRuns.map(() => acc.rampDir);
+  let levelLandings: (Ring | null)[] = rampRuns.map(() => null);
+  if (plan.basementUnderFootprint) {
+    // A compact switchback stack: parallel two-way ramp lanes reverse direction at 6 m landings.
+    // Odd runs share one lane and even runs the other; runs two levels apart may overlap in plan
+    // because they are vertically separated, while each level's landing stays clear of its openings.
+    const u = acc.rampDir, v: XY = [-u[1], u[0]];
+    const top: XY = [acc.ramp1.foot[0] - u[0] * rampLength, acc.ramp1.foot[1] - u[1] * rampLength];
+    const pt = (x: number, y: number): XY => [top[0] + u[0] * x + v[0] * y, top[1] + u[1] * x + v[1] * y];
+    const rect = (x0: number, x1: number, y0: number, y1: number): Ring => {
+      const r: Ring = [pt(x0, y0), pt(x0, y1), pt(x1, y1), pt(x1, y0)];
+      return signed(r) >= 0 ? r : [...r].reverse();
+    };
+    const make = (side: 1 | -1) => {
+      const runs: { ring: Ring; foot: XY; inward: XY; insidePlot: boolean }[] = [];
+      const landings: Ring[] = [];
+      const turn = ctx.limits.landingLength;
+      for (let i = 0; i < basementCount; i++) {
+        const even = i % 2 === 0;
+        const start = even ? 0 : rampLength;
+        const end = even ? rampLength : 0;
+        const lane = even ? 0 : side * RAMP_W;
+        const ring = i === 0 ? acc.ramp1.ring : rect(Math.min(start, end), Math.max(start, end), lane - RAMP_W / 2, lane + RAMP_W / 2);
+        const inward: XY = even ? u : [-u[0], -u[1]];
+        runs.push({ ring, foot: pt(end, lane), inward, insidePlot: isInside([ring], [ctx.contracted]) });
+        const xA = even ? end : -turn, xB = even ? end + turn : 0;
+        const y0 = side === 1 ? -RAMP_W / 2 : -1.5 * RAMP_W, y1 = side === 1 ? 1.5 * RAMP_W : RAMP_W / 2;
+        landings.push(rect(xA, xB, y0, y1));
+      }
+      return { runs, landings };
+    };
+    const plus = make(1), minus = make(-1);
+    const maxX = rampLength + Math.ceil(basementCount / 2) * ctx.limits.landingLength + rampLength;
+    const laneArea = (side: 1 | -1) => {
+      const y0 = side === 1 ? RAMP_W / 2 : -1.5 * RAMP_W, y1 = side === 1 ? 1.5 * RAMP_W : -RAMP_W / 2;
+      return netArea(intersection([rect(0, maxX, y0, y1)], [outline], f));
+    };
+    const chosen = laneArea(1) >= laneArea(-1) ? plus : minus;
+    rampRuns = chosen.runs;
+    accessInward = chosen.runs.map((r) => r.inward);
+    levelLandings = chosen.landings;
+  }
   const mkBasement = (n: number): Basement => ({
     id: `B${n}`, level: -n, polygon: poly(outline), floor: { value_m: -BASEMENT_F2F_M * n, datum: "siteGrade" },
     clearHeight_m: BASEMENT_F2F_M - BASEMENT_STRUCTURE_M, use: "parking",
   });
-  const two = plan.basementLevels === 2;
-  if (two && !isInside([acc.ramp2.ring], [outline])) throw new Error("Second ramp does not fit inside the basement outline");
-  const basements = two ? [mkBasement(1), mkBasement(2)] : [mkBasement(1)];
+  if (!plan.basementUnderFootprint) for (let i = 1; i < basementCount; i++) {
+    if (!isInside([rampRuns[i]!.ring], [outline])) throw new Error(`Ramp ${i + 1} does not fit inside the basement outline`);
+  }
+  const basements = Array.from({ length: basementCount }, (_, i) => mkBasement(i + 1));
   // ---- parking: pack each level, merge, validate once on the merged layout
-  const levels = basements.map((b) => ({ ref: b.id, polygon: b.polygon as { outer: XY[] }, clearHeight_m: b.clearHeight_m, floorZ_m: b.floor.value_m, atGrade: false }));
-  const rampObs = (id: string, ring: Ring): ParkingObstacle => ({ id, levelRef: "", polygon: poly(ring), kind: "other" });
-  const ramp1: ParkingRamp = { id: "RP1", fromLevelRef: "street", toLevelRef: "B1", polygon: poly(acc.ramp1.ring), length_m: len(acc.ramp1.ring), rise_m: BASEMENT_F2F_M, width_m: acc.rampWidth_m };
-  const ramp2: ParkingRamp | null = !two ? null : { id: "RP2", fromLevelRef: "B1", toLevelRef: "B2", polygon: poly(acc.ramp2.ring), length_m: len(acc.ramp2.ring), rise_m: BASEMENT_F2F_M, width_m: acc.rampWidth_m };
-  const packKey = JSON.stringify([two, outline, ramp1, ramp2, acc.landing, limits]);
+  const rampObs = (id: string, ring: Ring, levelRef: string): ParkingObstacle => ({ id, levelRef, polygon: poly(ring), kind: "other" });
+  const ramps: ParkingRamp[] = rampRuns.slice(0, basementCount).map((run, i) => ({
+    id: `RP${i + 1}`, fromLevelRef: i === 0 ? "street" : `B${i}`, toLevelRef: `B${i + 1}`,
+    polygon: poly(run.ring), length_m: len(run.ring), rise_m: BASEMENT_F2F_M, width_m: acc.rampWidth_m,
+  }));
+  const levels = basements.map((b, i) => {
+    let shape = b.polygon.outer as Ring;
+    if (plan.basementUnderFootprint) {
+      // The legal basement wall stays under the tower. The parking floor used for circulation
+      // additionally includes the open-cut ramp/landing trench touching this level, so the
+      // validator sees the real driving surface without counting trenches as basement floor area.
+      const orient = (r: Ring): Ring => signed(r) >= 0 ? r : [...r].reverse();
+      const parts = [shape, rampRuns[i]!.ring, ...(levelLandings[i] ? [levelLandings[i]!] : []), ...(rampRuns[i + 1] ? [rampRuns[i + 1]!.ring] : [])].map(orient);
+      const mergedShape = union(parts, f);
+      const outer = outerRings(mergedShape);
+      if (outer.length === 1) shape = tidy(outer[0]!);
+    }
+    return { ref: b.id, polygon: { outer: shape }, clearHeight_m: b.clearHeight_m, floorZ_m: b.floor.value_m, atGrade: false };
+  });
+  const packKey = JSON.stringify([basementCount, outline, ramps, acc.landing, limits]);
   const cached = PACK_CACHE.get(packKey);
-  const pack1 = cached?.pack1 ?? packParking({ level: levels[0]!, limits, contextLevels: levels,
-    access: { point: acc.ramp1.foot, inward: acc.rampDir, width_m: acc.rampWidth_m },
-    ...(acc.landing
-      ? { ramps: two ? [ramp1, ramp2!] : [ramp1], preAisles: [{ id: 'B1-landing', levelRef: 'B1', polygon: poly(acc.landing), width_m: ctx.limits.drivewayTwoWay, oneWay: false }], obstacles: [] }
-      : { ramp: ramp1, obstacles: two ? [{ ...rampObs("RP2-plan", acc.ramp2.ring), levelRef: "B1" }] : [] }), validatedAt: stamp });
-  const pack2 = !two ? null : (cached?.pack2 ?? packParking({ level: levels[1]!, limits, contextLevels: levels, assumeConnected: [ramp2!.id], access: { point: acc.ramp2.foot, inward: acc.rampDir, width_m: acc.rampWidth_m }, ramp: ramp2!, validatedAt: stamp }));
+  const packs = cached ?? levels.map((level, i) => {
+    const incoming = ramps[i]!;
+    const outgoing = ramps[i + 1];
+    const preAisles = [
+      ...(acc.landing && i === 0 ? [{ id: 'B1-landing', levelRef: 'B1', polygon: poly(acc.landing), width_m: ctx.limits.drivewayTwoWay, oneWay: false }] : []),
+      ...(levelLandings[i] ? [{ id: `${level.ref}-turn`, levelRef: level.ref, polygon: poly(levelLandings[i]!), width_m: ctx.limits.drivewayTwoWay, oneWay: false }] : []),
+    ];
+    return packParking({
+      level, limits, contextLevels: levels,
+      access: { point: rampRuns[i]!.foot, inward: accessInward[i] ?? acc.rampDir, width_m: acc.rampWidth_m },
+      ramp: incoming,
+      ...(i > 0 ? { assumeConnected: [incoming.id] } : {}),
+      ...(outgoing ? { obstacles: [rampObs(`${outgoing.id}-plan`, rampRuns[i + 1]!.ring, level.ref)] } : { obstacles: [] }),
+      ...(preAisles.length ? { preAisles } : {}),
+      validatedAt: stamp,
+    });
+  });
   if (PACK_CACHE.size >= 120) PACK_CACHE.clear(); // bounded: a long-lived worker sees many edits
-  PACK_CACHE.set(packKey, { pack1, pack2 });
-  const pk2 = pack2 ?? { layout: { stalls: [], aisles: [], obstacles: [] }, stalls: 0, notes: [] };
+  if (!cached) PACK_CACHE.set(packKey, packs);
   const keep = (o: ParkingObstacle) => !o.id.startsWith("RP");
   const merged: ParkingLayout = {
-    stalls: [...pack1.layout.stalls, ...pk2.layout.stalls],
-    aisles: [...pack1.layout.aisles, ...pk2.layout.aisles],
-    ramps: ramp2 ? [ramp1, ramp2] : [ramp1],
-    obstacles: [...pack1.layout.obstacles.filter(keep), ...pk2.layout.obstacles.filter(keep)],
+    stalls: packs.flatMap((p) => p.layout.stalls),
+    aisles: packs.flatMap((p) => p.layout.aisles),
+    ramps,
+    obstacles: packs.flatMap((p) => p.layout.obstacles.filter(keep)),
     validation: null,
   };
   const entrance = { id: "E1", roadId: acc.roadId, centre: [acc.entrance[0], acc.entrance[1]] as [number, number], width_m: acc.rampWidth_m, twoWay: true };
@@ -472,11 +548,10 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   const street: Ring = [[acc.entrance[0] - side[0], acc.entrance[1] - side[1]],
     [acc.entrance[0] + side[0], acc.entrance[1] + side[1]], acc.ramp1.ring[1]!, acc.ramp1.ring[0]!];
   const parkingValidationInput = { layout: merged, levels, limits, entrances: [entrance],
-    streetConnections: [{ rampId: ramp1.id, entranceId: entrance.id, frontage: acc.frontage, corridor: poly(street), plot: ctx.site.plot }],
+    streetConnections: [{ rampId: ramps[0]!.id, entranceId: entrance.id, frontage: acc.frontage, corridor: poly(street), plot: ctx.site.plot }],
     validatedAt: stamp };
   merged.validation = validateParkingLayout(parkingValidationInput);
-  notes.push(...pack1.notes.map((n) => `B1 packer: ${n}`), ...pk2.notes.map((n) => `B2 packer: ${n}`));
-  notes.push(`Parking: ${pack1.stalls} stalls on B1, ${pk2.stalls} on B2; merged layout validated by ${merged.validation.validator} ${merged.validation.validatorVersion} (${merged.validation.issues.length} issues).`);
+  notes.push(`Parking: ${packs.map((p, i) => `${p.stalls} stalls on B${i + 1}`).join(", ")}; merged layout validated by ${merged.validation.validator} ${merged.validation.validatorVersion} (${merged.validation.issues.length} issues).`);
   // ---- planting: contracted plot minus fire ring, body and driveway (nothing over a basement)
   const keepOut = [...ringOut, ...(needsFire ? body : [outline]), acc.driveway];
   // Planted up to the expanded plot bound; every input case clips it to its own plot, so the
@@ -521,8 +596,9 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
   };
   const basementArea = basements.reduce((s, b) => s + netArea([b.polygon.outer as Ring]), 0);
   const required = parkingDemand(design, rf, ctx.selection);
+  const packedStalls = packs.reduce((s, p) => s + p.stalls, 0);
   if (required === 0) {
-    if (pack1.stalls + pk2.stalls === 0) {
+    if (packedStalls === 0) {
       // A zero-requirement design must not borrow credibility from a broken or empty car park.
       // Leave the unneeded physical layout out instead of showing a ramp that does not connect.
       design.basements = [];
@@ -538,7 +614,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
     }
   }
   return {
-    design, stalls: pack1.stalls + pk2.stalls, required,
+    design, stalls: packedStalls, required,
     unitsCount: count, gfa, height_m: top, notes, bcaAll_m2: gfa + basementArea, needsFire,
   };
 }

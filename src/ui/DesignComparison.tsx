@@ -34,8 +34,11 @@ export function plainGenerationNote(note: string): string {
   let text = note;
   text = text.replace(/Entrance on ([^;]+);/, (_m, id: string) => 'Entrance on ' + plainRoadId(id.trim()) + ';');
   text = text.replace(
-    /Parking: (\d+) stalls on B1, (\d+) on B2; merged layout validated by gm-geometry\/parking-validator [^ ]+ \((\d+) issues\)\./,
-    'Parking: $1 spaces in the first basement and $2 in the second; the merged physical layout passed validation with $3 issues.',
+    /Parking: ((?:\d+ stalls on B\d+(?:, | and )?)+); merged layout validated by gm-geometry\/parking-validator [^ ]+ \((\d+) issues\)\./,
+    (_m, counts: string, issues: string) => {
+      const parts = [...counts.matchAll(/(\d+) stalls on B(\d+)/g)].map((x) => `${x[1]} spaces in basement level ${x[2]}`);
+      return `Parking: ${parts.join(', ')}; the merged physical layout passed validation with ${issues} issues.`;
+    },
   );
   text = text.replace(
     /Below the high-rise \(([^)]+)\) and extra-large \(([^)]+)\) thresholds: no fire road or bays are provided or needed \(R13\/R14\)\./,

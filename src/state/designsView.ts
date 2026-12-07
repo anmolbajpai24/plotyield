@@ -116,17 +116,20 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation, site?: 
   const cap = roadCap(site);
   const roadCapText = !cap || cap.low === null || farAllows === null || cap.low >= farAllows ? null
     : cap.low === cap.high ? `Road width caps it at ${formatNumber(cap.low, 'm2')}`
-      : `Road width may cap it at ${formatNumber(cap.low, 'm2')} (depends on the road-width tolerance)`;
+      : cap.high === null ? `Road width may cap it at ${formatNumber(cap.low, 'm2')} (depends on the road-width tolerance)`
+        : `Road width may cap it at ${formatNumber(cap.low, 'm2')}; the wider reading caps it at ${formatNumber(cap.high, 'm2')}`;
   const allowance = Math.min(farAllows ?? Infinity, cap?.low ?? Infinity);
   const binding = bindingRule(ev);
   const whyLower = gfa === null || !Number.isFinite(allowance) ? null
     : gfa >= allowance * 0.98 ? 'It already uses the full floor-area allowance.'
       : binding ? binding.text.charAt(0).toUpperCase() + binding.text.slice(1) + '.'
         : 'No rule is at its limit; this is a smaller design option, not a legal cap.';
+  const stoppedBy = design.conditions?.find((c) => c.id === 'stopped-by')?.text ?? null;
   return [
     { id: 'gfa', label: 'Gross floor area (Plan, largest reading)', value: gfa === null ? '—' : formatNumber(gfa, 'm2') },
-    { id: 'yieldLimit', label: 'Yield limit', value: farAllows === null ? '—' : `FAR allows up to ${formatNumber(farAllows, 'm2')} (FAR ${formatNumber(farLimit!, 'ratio')})` },
+    { id: 'yieldLimit', label: 'Yield limit', value: farAllows === null ? '—' : `FAR allows up to ${formatNumber(farAllows, 'm2')} using the measured plot area of ${formatNumber(plot!, 'm2')} (FAR ${formatNumber(farLimit!, 'ratio')})` },
     ...(roadCapText === null ? [] : [{ id: 'roadCap', label: 'Road-width limit', value: roadCapText }]),
+    ...(stoppedBy ? [{ id: 'stoppedBy', label: 'Stopped by', value: stoppedBy }] : []),
     ...(whyLower === null ? [] : [{ id: 'whyLower', label: 'Why lower', value: whyLower }]),
     { id: 'far', label: 'Plan floor area ÷ plot area', value: gfa === null || !plot ? '—' : formatNumber(gfa / plot, 'ratio') },
     { id: 'height', label: 'Height to highest point', value: `${formatNumber(design.top.value_m, 'm')} above ${design.top.datum === 'siteGrade' ? 'site grade' : design.top.datum}` },
