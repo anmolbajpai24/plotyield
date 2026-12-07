@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import './styles/workspace.css';
 import { useFeasibility } from './state/store';
+import { ACTIVE_BUILDING_TYPE } from './state/site';
 import { isTypeEvaluated } from './state/engineAdapter';
 import { buildingTypeLabel } from './ui/BuildingTypeField';
 import { OwnerSummary } from './ui/OwnerSummary';
@@ -14,12 +15,16 @@ const Viewer3D = lazy(() => import('./viewer3d/Viewer3D'));
 export function App() {
   const result = useFeasibility((s) => s.result);
   const buildingType = useFeasibility((s) => s.site.buildingType);
+  const setBuildingType = useFeasibility((s) => s.setBuildingType);
   const stale = useFeasibility((s) => s.generation.status !== 'idle' && s.result.designs.length > 0);
   // Nothing drawn or picked yet: the page asks for exactly one thing.
   const cold = useFeasibility((s) => s.site.plot === null);
   const [detail, setDetail] = useState<DetailTab | null>(null);
   const mode = useWorkspaceMode();
   const [explored, setExplored] = useState(mode === 'explore');
+  useEffect(() => {
+    if (buildingType !== ACTIVE_BUILDING_TYPE) setBuildingType(buildingType);
+  }, [buildingType, setBuildingType]);
   useEffect(() => {
     if (mode === 'explore') { setExplored(true); setDetail(null); }
   }, [mode]);

@@ -1,5 +1,5 @@
 import { BUILDING_TYPES, type BuildingType } from '../contracts/engine';
-import { isTypeEvaluated } from '../state/engineAdapter';
+import { ACTIVE_BUILDING_TYPE } from '../state/site';
 import { useFeasibility } from '../state/store';
 
 const LABEL: Record<BuildingType, string> = {
@@ -18,9 +18,9 @@ export function BuildingTypeField() {
       <span>Building type</span>
       <select data-testid="building-type" value={type} onChange={(e) => setBuildingType(e.target.value as BuildingType)}>
         {BUILDING_TYPES.map((t) => (
-          <option key={t} value={t}>
+          <option key={t} value={t} disabled={t !== ACTIVE_BUILDING_TYPE}>
             {LABEL[t]}
-            {isTypeEvaluated(t) ? '' : ' (partial check)'}
+            {t === ACTIVE_BUILDING_TYPE ? '' : ' — Condo only in this version'}
           </option>
         ))}
       </select>

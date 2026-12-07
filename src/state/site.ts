@@ -40,8 +40,12 @@ export const unknownMeasured = (unit: Measured['unit']): Measured => ({
   provenance: { source: 'assumed' },
 });
 
+export const ACTIVE_BUILDING_TYPE: BuildingType = 'condominium';
+export const normalizeBuildingType = (type: BuildingType): BuildingType =>
+  type === ACTIVE_BUILDING_TYPE ? type : ACTIVE_BUILDING_TYPE;
+
 export const EMPTY_SITE: SiteDraft = {
-  buildingType: 'condominium',
+  buildingType: ACTIVE_BUILDING_TYPE,
   frame: null,
   plot: null,
   plotTolerance: null,
