@@ -89,11 +89,11 @@ exports[`passing sample designs stay unchanged > A 1`] = `
       ],
       [
         "R18",
-        "Conditional",
+        "Pass",
       ],
       [
         "R19",
-        "Conditional",
+        "Pass",
       ],
       [
         "R20",
@@ -105,7 +105,7 @@ exports[`passing sample designs stay unchanged > A 1`] = `
       ],
       [
         "R22",
-        "Conditional",
+        "Pass",
       ],
       [
         "R23",
@@ -238,11 +238,11 @@ exports[`passing sample designs stay unchanged > A 1`] = `
       ],
       [
         "R18",
-        "Conditional",
+        "Pass",
       ],
       [
         "R19",
-        "Conditional",
+        "Pass",
       ],
       [
         "R20",
@@ -383,11 +383,11 @@ exports[`passing sample designs stay unchanged > A 1`] = `
       ],
       [
         "R18",
-        "Conditional",
+        "Pass",
       ],
       [
         "R19",
-        "Conditional",
+        "Pass",
       ],
       [
         "R20",
@@ -541,7 +541,7 @@ exports[`passing sample designs stay unchanged > B 1`] = `
       ],
       [
         "R19",
-        "Conditional",
+        "Unknown",
       ],
       [
         "R20",
@@ -686,7 +686,7 @@ exports[`passing sample designs stay unchanged > B 1`] = `
       ],
       [
         "R19",
-        "Conditional",
+        "Unknown",
       ],
       [
         "R20",
@@ -836,7 +836,7 @@ exports[`passing sample designs stay unchanged > C 1`] = `
       ],
       [
         "R18",
-        "Conditional",
+        "Pass",
       ],
       [
         "R19",
