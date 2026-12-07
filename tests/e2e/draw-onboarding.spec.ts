@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Drawing a plot for the first time: a one-time tip, a hint that follows the corners placed, a
 // "Close plot" button from three corners, Undo and Cancel, Escape, and a flat camera while drawing.
@@ -177,17 +180,46 @@ test('starting a drawing cancels a delayed sample-site reframe', async ({ page }
 test('while drawing the design-results copy is hidden instead of covered by the guide', async ({ page }) => {
   const errors = watchErrors(page);
   await page.addInitScript((k) => window.localStorage.setItem(k, '1'), TIP_KEY);
-  await openAt(page, 0);
-  const heading = page.getByRole('heading', { name: 'Same plot. Different possibilities.' });
-  await expect(heading).toBeVisible();
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/golden/rect-40x50');
+  const site = JSON.parse(readFileSync(path.join(dir, 'site.json'), 'utf8'));
+  const design = JSON.parse(readFileSync(path.join(dir, 'design-lowrise.json'), 'utf8'));
 
-  await page.getByTestId('map-draw').click();
-  await expect(page.getByTestId('draw-guide')).toBeVisible();
-  await expect(heading).toBeHidden();
+  // The user-facing regression was reported at desktop height and remains important on phones:
+  // the temporary guide may replace this section while drawing, but must never cover its text or cards.
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 700 }]) {
+    await page.setViewportSize(viewport);
+    await openAt(page, 0);
+    await page.evaluate(
+      ({ site, design }) => {
+        type Fn = (...a: unknown[]) => void;
+        const st = (window as unknown as { __feasibility: { getState: () => Record<'setBuildingType' | 'setPlot' | 'setZone' | 'setRoads' | 'setDatums' | 'setOverlays' | 'setDesigns' | 'setAutoGenerate', Fn> } }).__feasibility.getState();
+        st.setAutoGenerate(false);
+        st.setBuildingType(site.buildingType);
+        st.setPlot({ plot: site.plot, frame: site.frame, tolerance: site.plotTolerance, provenance: site.plotProvenance });
+        st.setZone({ code: site.zone.code, wholePlotInZone: site.zone.wholePlotInZone, provenance: site.zone.provenance });
+        st.setRoads(site.roads);
+        st.setDatums(site.datums);
+        st.setOverlays(site.overlays);
+        st.setDesigns([design]);
+      },
+      { site, design },
+    );
+    const heading = page.getByRole('heading', { name: 'Same plot. Different possibilities.' });
+    const card = page.locator('[data-testid^="concept-switch-"]').first();
+    await expect(heading).toBeVisible();
+    await expect(card).toBeVisible();
 
-  await page.getByTestId('draw-cancel').click();
-  await expect(page.getByTestId('draw-guide')).toHaveCount(0);
-  await expect(heading).toBeVisible();
+    await page.getByTestId('map-draw').click();
+    await expect(page.getByTestId('draw-guide')).toBeVisible();
+    await expect(heading).toBeHidden();
+    await expect(card).toBeHidden();
+    await expect(page.getByTestId('design-results')).toHaveCSS('visibility', 'hidden');
+
+    await page.getByTestId('draw-cancel').click();
+    await expect(page.getByTestId('draw-guide')).toHaveCount(0);
+    await expect(heading).toBeVisible();
+    await expect(card).toBeVisible();
+  }
   expect(errors).toEqual([]);
 });
 
