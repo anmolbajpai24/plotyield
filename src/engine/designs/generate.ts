@@ -349,7 +349,14 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
   } catch (e) { accessIssue = (e as Error).message; notes.push(`Vehicle access not established: ${accessIssue}`); }
   {
     stage(0.6);
-    let B = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planB(layoutCtx, a, n, lv), 30, 3, (n) => slabPlans(layoutCtx, a, n)));
+    // Build the small diagnostic before the expensive parking searches. If a slower browser
+    // spends the rest of the budget on Concept A, this still gives a deterministic second massing
+    // whenever the conservative low-rise envelope can hold one.
+    const compactFallback = useLowrise ? diagnosticMassing(layoutCtx, accessIssue) : null;
+    let fallbackUsed = false;
+    const maxLowriseStoreys = 7; // 7 × 3 m stays below the 23 m high-rise threshold; 8 would cross it.
+    const heightLimit = layoutCtx.regime === 'lowrise' ? maxLowriseStoreys : 30;
+    let B = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planB(layoutCtx, a, n, lv), heightLimit, 3, (n) => slabPlans(layoutCtx, a, n)));
     if (!B) B = tallestUnparkedSlab(layoutCtx);
     if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
     check("B");
@@ -357,16 +364,31 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     // B may have exhausted its share; use the reserved final stage for a small
     // diagnostic instead of losing every otherwise-fitting design at that boundary.
     if (!B) {
-      const diagnostic = diagnosticMassing(layoutCtx, accessIssue);
+      const diagnostic = compactFallback ? structuredClone(compactFallback) : diagnosticMassing(layoutCtx, accessIssue);
       if (diagnostic) {
+        fallbackUsed = true;
         designs.push(diagnostic);
         const gradeArea = Math.max(0, ...layoutCtx.section(0).map((r) => netArea([r])));
         const envelopeArea = Math.max(0, ...layoutCtx.section(0).flatMap((r) => insetUniform(r, MARGIN_LOW_M)).map((r) => netArea([r])));
         notes.push(`Small buildable envelope: after the plot tolerance, setbacks and height planes, the largest conservative low-rise footprint at grade is about ${Math.round(gradeArea)} m². After the generator's additional ${MARGIN_LOW_M} m design clearance, about ${Math.round(envelopeArea)} m² remains. The compact diagnostic uses the largest simple piece of that envelope; this is not proof that no compliant bespoke design exists.`);
       }
     }
-    const A = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planA(layoutCtx, a, n, lv), 30, 2));
-    if (A) { designs.push(A.built.design); notes.push(...A.built.notes); } else notes.push("Concept A: no height both fits the envelope and is supported by validated parking.");
+    const A = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planA(layoutCtx, a, n, lv), heightLimit, 2));
+    if (A) { designs.push(A.built.design); notes.push(...A.built.notes); }
+    else {
+      notes.push(layoutCtx.expired()
+        ? `Concept A: the second L-shaped design search did not finish within the browser's ${Math.round(budget_ms / 1000)}-second design-search budget. That is a search time limit, not proof that the plot cannot fit a second design.`
+        : 'Concept A: no L-shaped preset fits the conservative setback envelope on this plot. The preset needs separate room for its front bar, rear wing and vehicle-access corridor; this is not proof that a bespoke second design cannot fit.');
+      if (compactFallback && !fallbackUsed) {
+        const alternative = structuredClone(compactFallback);
+        alternative.id = 'concept-D';
+        alternative.label = alternative.label.replace(/^B ·/, 'D ·');
+        designs.push(alternative);
+        notes.push('A smaller compact low-rise design is shown as the second option. It is diagnostic rather than proof that a bespoke L-shaped design cannot fit.');
+      } else if (!fallbackUsed) {
+        notes.push('No smaller compact diagnostic fits inside the conservative envelope either; a second design would need a bespoke layout rather than one of the preset concepts.');
+      }
+    }
     check("A");
   }
   if (!designs.length) {

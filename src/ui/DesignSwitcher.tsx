@@ -6,6 +6,9 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
   const { result, selectDesign, generation, site } = useFeasibility();
   const completedEmpty = generation.status === 'idle' && generation.runs > 0 && !!site.plot && result.inputErrors.length === 0;
   const noDiagnostic = generation.notes.find((n) => n.startsWith('No diagnostic design is shown:'));
+  const missingA = !result.designs.some((d) => d.id === 'concept-A')
+    ? generation.notes.find((n) => n.startsWith('Concept A: '))
+    : undefined;
   const emptyTitle =
     generation.status === 'updating'
       ? 'Generating concepts for your plot…'
@@ -68,6 +71,7 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
           </button>
         </div>
       ) : (
+        <>
         <div className="concept-cards">
           {result.designs.map((d) => (
             <button
@@ -107,6 +111,15 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
             </button>
           ))}
         </div>
+        {missingA && (
+          <p className="switcher-status" data-testid="concept-a-reason">
+            {missingA.replace(/^Concept A: /, '')}{' '}
+            <button className="text-button" onClick={() => openDetail('activity')}>
+              Details →
+            </button>
+          </p>
+        )}
+        </>
       )}
     </section>
   );

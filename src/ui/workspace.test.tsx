@@ -126,6 +126,17 @@ it('keeps generation warnings visible outside the details drawer', () => {
   expect(screen.getByText(/Search stopped early/)).toBeTruthy();
 });
 
+it('shows why the L-shaped second design is absent beside the remaining cards', () => {
+  act(() => useFeasibility.getState().setGeneration({
+    status: 'idle',
+    runs: 1,
+    notes: ['Concept A: no L-shaped preset fits the conservative setback envelope while keeping its front bar, rear wing and vehicle-access corridor clear of each other.'],
+  }));
+  render(<DesignSwitcher openDetail={() => {}} />);
+  expect(screen.getByTestId('concept-a-reason').textContent).toMatch(/no L-shaped preset fits the conservative setback envelope/);
+  act(() => useFeasibility.getState().setGeneration({ status: 'idle', runs: 0, notes: [] }));
+});
+
 it('shows a completed empty search as an outcome, not a missing plot', () => {
   act(() => {
     const s = useFeasibility.getState();

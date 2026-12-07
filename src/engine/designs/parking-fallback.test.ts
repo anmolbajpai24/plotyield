@@ -52,6 +52,10 @@ describe('custom plots retain honest parking diagnostics', () => {
     expect(slab, result.notes.join(' | ')).toBeDefined();
     expect(slab!.parking).toBeNull();
     expect(slab!.basements).toEqual([]);
+    expect(result.designs.length, result.notes.join(' | ')).toBeGreaterThanOrEqual(2);
+    expect(result.designs.some((d) => d.id === 'concept-D')).toBe(true);
+    expect(result.notes.join(' ')).toMatch(/Concept A: no L-shaped preset fits the conservative setback envelope/i);
+    expect(result.notes.join(' ')).toMatch(/smaller compact low-rise design is shown as the second option/i);
     expect(result.notes.join(' ')).toMatch(/no basement car park or vehicle ramp is modelled/i);
     const evaluated = engine.evaluate(site, slab!, defaultSelection());
     if ('errors' in evaluated) throw new Error(JSON.stringify(evaluated.errors));
