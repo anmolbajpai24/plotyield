@@ -1,5 +1,6 @@
 import type { CaseResult, DesignEvaluation, DesignInput, Measured, SiteInput, Status } from '../contracts/engine';
 import { countableStalls } from '../engine';
+import { aboveGroundResidential } from '../engine/designs/tower';
 import { formatNumber } from './format';
 import type { ChecklistRow } from './viewModel';
 
@@ -125,6 +126,7 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation, site?: 
         : 'No rule is at its limit; this is a smaller design option, not a legal cap.';
   return [
     { id: 'gfa', label: 'Gross floor area (Plan, largest reading)', value: gfa === null ? '—' : formatNumber(gfa, 'm2') },
+    { id: 'aboveGround', label: 'Above-ground residential floor area', value: formatNumber(aboveGroundResidential(design), 'm2') },
     { id: 'yieldLimit', label: 'Yield limit', value: farAllows === null ? '—' : `FAR allows up to ${formatNumber(farAllows, 'm2')} (FAR ${formatNumber(farLimit!, 'ratio')})` },
     ...(roadCapText === null ? [] : [{ id: 'roadCap', label: 'Road-width limit', value: roadCapText }]),
     ...(whyLower === null ? [] : [{ id: 'whyLower', label: 'Why lower', value: whyLower }]),
@@ -152,9 +154,14 @@ function planGfaNominal(design: DesignView): number {
   );
 }
 
-/** Confirmed recommendation: among designs with no failed rules, largest floor area; units break ties. */
+/**
+ * Confirmed recommendation: among designs with no failed rules, the largest above-ground residential
+ * floor area (homes), never parking-included floor area; units, then plan floor area, break ties.
+ */
 export function recommendedDesign(designs: DesignView[]): DesignView | null {
   return [...designs.filter((d) => d.counts.Fail === 0)].sort((a, b) => {
+    const homes = aboveGroundResidential(b.design) - aboveGroundResidential(a.design);
+    if (Math.abs(homes) > 1) return homes;
     const area = planGfaNominal(b) - planGfaNominal(a);
     if (area !== 0) return area;
     const units = (b.design.units.count ?? -1) - (a.design.units.count ?? -1);

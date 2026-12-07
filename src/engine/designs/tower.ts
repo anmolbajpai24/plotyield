@@ -1,0 +1,267 @@
+/**
+ * Maximum-yield tower with basement parking. The generator searches the envelope and then
+ * keeps the tallest/largest design whose complete rules-engine evaluation has no Fail.
+ * Parking is counted only through the physical multi-level basement validator.
+ */
+import type { DesignInput, InterpretationSelection, RulesFile, SiteInput } from "../../contracts/engine";
+import { defaultSelection, engine } from "../index";
+import { netArea } from "../geom";
+import { fitRect, placeCore, placeRamp, stackPlates } from "../geom/massing";
+import { inRing, pointSegDist } from "../rules/model";
+import { allowedAt, assemble, planAccess, siteContext, MARGIN_M, type Access, type Built, type ConceptPlan, type SiteContext } from "./concepts";
+import { countableStalls } from "./parking";
+import type { Ring, XY } from "../geom";
+
+const F2F = 3;
+const MAX_STOREYS = 35;
+const MIN_PLATE_M2 = 180;
+
+type Ranked = {
+  design: DesignInput;
+  built: Built;
+  floorArea_m2: number;
+  /** Above-ground residential floor area: the objective (parking never counts). */
+  aboveGround_m2: number;
+  storeys: number;
+  basementLevels: number;
+  stoppedBy: string | null;
+  notes: string[];
+};
+
+const biggest = (rs: readonly Ring[]): Ring | null => rs.length ? rs.reduce((a, b) => (netArea([b]) > netArea([a]) ? b : a)) : null;
+const degNorm = (a: number) => {
+  let x = ((a % 180) + 180) % 180;
+  if (x > 90) x -= 180;
+  return x;
+};
+const degOf = (u: XY) => (Math.atan2(u[1], u[0]) * 180) / Math.PI;
+
+function redirectAccess(ctx: SiteContext, acc: Access, angleDeg: number, offset_m: number): Access | null {
+  const a = (angleDeg * Math.PI) / 180;
+  const u: XY = [Math.cos(a), Math.sin(a)];
+  const v: XY = [-u[1], u[0]];
+  let top: XY = [acc.rampTop[0] + v[0] * offset_m, acc.rampTop[1] + v[1] * offset_m];
+  const width = acc.rampWidth_m;
+  const length = 21;
+  let r1 = placeRamp(ctx.contracted, top, u, width, length);
+  const need = ctx.limits.landingLength; // R22's entrance clearance is the same 6 m dimension in rules.json.
+  for (let k = 0; k < 4; k++) {
+    const nearest = Math.min(...r1.ring.map((p, i) => pointSegDist(acc.entrance, p, r1.ring[(i + 1) % r1.ring.length]!)));
+    if (nearest >= need) break;
+    top = [top[0] + acc.inward[0] * (need - nearest + 0.05), top[1] + acc.inward[1] * (need - nearest + 0.05)];
+    r1 = placeRamp(ctx.contracted, top, u, width, length);
+  }
+  const nearest = Math.min(...r1.ring.map((p, i) => pointSegDist(acc.entrance, p, r1.ring[(i + 1) % r1.ring.length]!)));
+  if (nearest + 1e-6 < need || !r1.insidePlot) return null;
+  const r2 = placeRamp(ctx.contracted, r1.foot, u, width, length);
+  const corridor = placeRamp(ctx.contracted, top, u, width + 1, length);
+  return {
+    ...acc,
+    rampTop: top,
+    rampDir: u,
+    ramp1: { ring: r1.ring, foot: r1.foot },
+    ramp2: { ring: r2.ring, foot: r2.foot },
+    corridor: corridor.ring,
+    landing: undefined,
+  };
+}
+
+function envelopeAngles(region: readonly Ring[]): number[] {
+  const r = biggest(region);
+  if (!r) return [];
+  const edges: { a: number; l: number }[] = [];
+  for (let i = 0; i < r.length; i++) {
+    const p = r[i]!, q = r[(i + 1) % r.length]!;
+    edges.push({ a: degNorm((Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI), l: Math.hypot(q[0] - p[0], q[1] - p[1]) });
+  }
+  edges.sort((a, b) => b.l - a.l);
+  const out: number[] = [];
+  for (const e of edges) {
+    if (!out.some((a) => Math.abs(a - e.a) < 4)) out.push(e.a);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+function towerLevels(ctx: SiteContext, acc: Access): Ring[][] {
+  const grade = allowedAt(ctx, acc, F2F, MARGIN_M);
+  const footprint = biggest(grade);
+  if (!footprint) return [];
+  const sectioner = {
+    complete: ctx.complete,
+    unplaced: ctx.unplaced.map((reason) => ({ key: reason, reason })),
+    capTop_m: null,
+    at: (z: number) => ({ ok: true as const, pieces: allowedAt(ctx, acc, z, MARGIN_M) }),
+  };
+  const stacked = stackPlates(sectioner, {
+    footprint,
+    storeys: Array(MAX_STOREYS).fill(F2F),
+    mode: "clip",
+    minPlateArea_m2: MIN_PLATE_M2,
+    roofExtra_m: 0,
+  });
+  const rings = stacked.levels.map((l) => biggest(l.pieces)).filter((r): r is Ring => r !== null);
+  while (rings.length && !placeCore(rings, 6, 8)) rings.pop();
+  return rings.map((r) => [r]);
+}
+
+function towerPlan(_ctx: SiteContext, _acc: Access, pieces: Ring[][], storeys: number, basementLevels: number): ConceptPlan | null {
+  const rings = pieces.slice(0, storeys).map((p) => p[0]!).filter(Boolean);
+  if (rings.length < 2) return null;
+  const core = placeCore(rings, 6, 8);
+  if (!core) return null;
+  return {
+    id: "concept-tower",
+    label: "Maximum-yield tower with basement parking",
+    levels: rings.map((r, i) => ({ use: i === 0 ? "lobby" : "residential", f2f_m: F2F, pieces: [r] })),
+    roofCore: core.ring as Ring,
+    saleableShare: 0.72,
+    unitMix: [{ area_m2: 85, share: 0.6 }, { area_m2: 120, share: 0.4 }],
+    basementLevels,
+    basementUnderFootprint: true,
+    notes: [
+      `Tower plates step with the height-plane envelope; largest ground plate ${Math.round(netArea([rings[0]!]))} m².`,
+      "Basement parking uses a two-lane switchback ramp with turning landings; the physical layout is validated as one multi-level system.",
+    ],
+  };
+}
+
+/** Above-ground residential floor area of a design (plates in residential use; parking and roof excluded). */
+export function aboveGroundResidential(d: DesignInput): number {
+  return d.plates.filter((p) => p.use === "residential" && p.level >= 0).reduce((s, p) => s + netArea([p.polygon.outer as Ring]), 0);
+}
+
+function planArea(ev: ReturnType<typeof engine.evaluate>): number {
+  return "areas" in ev ? Math.max(0, ...ev.areas.filter((a) => a.id === "planGFA").map((a) => a.value_m2 ?? 0)) : 0;
+}
+
+function evaluatedCandidate(ctx: SiteContext, acc: Access, pieces: Ring[][], storeys: number): { candidate: Ranked | null; parkingBlocked: boolean } {
+  let best: Ranked | null = null;
+  let parkingBlocked = false;
+  for (let levels = 1; levels <= 5; levels++) {
+    const plan = towerPlan(ctx, acc, pieces, storeys, levels);
+    if (!plan) return { candidate: null, parkingBlocked };
+    let built: Built;
+    try {
+      built = assemble(ctx, acc, plan);
+    } catch {
+      continue;
+    }
+    const validStalls = countableStalls(built.design.parking) ?? 0;
+    if (validStalls < built.required) {
+      if (levels === 5) parkingBlocked = true;
+      continue;
+    }
+    const ev = engine.evaluate(ctx.site, built.design, ctx.selection ?? defaultSelection());
+    if (!("results" in ev) || ev.results.some((r) => r.status === "Fail")) {
+      continue;
+    }
+    best = { design: built.design, built, floorArea_m2: planArea(ev), aboveGround_m2: aboveGroundResidential(built.design), storeys, basementLevels: levels, stoppedBy: null, notes: built.notes };
+    break; // minimum basement count that physically fits the demand
+  }
+  return { candidate: best, parkingBlocked };
+}
+
+/** Generate the best no-Fail tower for this site, or null when no validated basement tower fits. */
+export function generateMaximumYieldTower(site: SiteInput, rf: RulesFile, selection?: InterpretationSelection): Ranked | null {
+  const ctx = siteContext(site, rf, selection, "highrise");
+  const baseAccess = planAccess(ctx);
+  const grade = allowedAt(ctx, baseAccess, F2F, MARGIN_M);
+  const angles = envelopeAngles(grade);
+  const fit = fitRect(grade, { depth_m: 12, minLength_m: 24, stepM: 1 });
+  const norm360 = (a: number) => {
+    let x = ((a % 360) + 360) % 360;
+    if (x > 180) x -= 360;
+    return x;
+  };
+  const angleDiff = (a: number, b: number) => Math.abs(norm360(a - b));
+  const heuristic = [degOf(baseAccess.rampDir), degOf(baseAccess.inward), ...(fit ? [fit.angleDeg + 90, fit.angleDeg] : []), ...angles.flatMap((a) => [a, a + 90])];
+  const grid = Array.from({ length: 12 }, (_, i) => -180 + i * 30);
+  const directions: number[] = [];
+  for (const a of [...heuristic, ...grid].map(norm360)) if (!directions.some((d) => angleDiff(d, a) < 4)) directions.push(a);
+
+  type AccessCase = { acc: Access; pieces: Ring[][]; stalls: number; direction: number; offset: number };
+  const cases: AccessCase[] = [];
+  for (const direction of directions) {
+    for (const offset of [-8, 0, 8]) {
+      const acc = redirectAccess(ctx, baseAccess, direction, offset);
+      if (!acc) continue;
+      const pieces = towerLevels(ctx, acc);
+      const ground = pieces[0]?.[0];
+      if (!ground) continue;
+      const rc = acc.ramp1.ring.reduce((s, p) => [s[0] + p[0] / acc.ramp1.ring.length, s[1] + p[1] / acc.ramp1.ring.length] as XY, [0, 0] as XY);
+      if (!inRing(acc.ramp1.foot, ground) && !inRing(rc, ground)) continue;
+      const plan = towerPlan(ctx, acc, pieces, Math.min(4, pieces.length), 5);
+      if (!plan) continue;
+      try {
+        const built = assemble(ctx, acc, plan);
+        const stalls = countableStalls(built.design.parking) ?? 0;
+        if (stalls > 0) cases.push({ acc, pieces, stalls, direction, offset });
+      } catch {
+        // another entrance angle may fit
+      }
+    }
+  }
+  cases.sort((a, b) => b.stalls - a.stalls);
+
+  let best: Ranked | null = null;
+  let chosen: AccessCase | null = null;
+  for (const accessCase of cases.slice(0, 6)) {
+    // Bisection on height: the tallest storey count whose whole design (rules engine, every
+    // rule including FAR, road width, the high-rise and extra-large triggers, and physically
+    // validated basement parking of up to five levels) has no Fail. Taller designs only add
+    // demand and trigger more rules, so validity is treated as monotone in height.
+    let lo = 2, hi = accessCase.pieces.length;
+    let local: Ranked | null = null;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const outcome = evaluatedCandidate(ctx, accessCase.acc, accessCase.pieces, mid);
+      if (outcome.candidate) { local = outcome.candidate; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    // Objective: above-ground residential floor area (homes), never parking-included area.
+    const prev = best as Ranked | null;
+    if (local && (!prev || local.aboveGround_m2 > prev.aboveGround_m2)) {
+      best = local;
+      chosen = accessCase;
+    }
+    if (best) break; // access cases are tried most basement capacity first
+  }
+  if (!best || !chosen) return null;
+  // Under the high-rise height it is not a tower: say what it is.
+  const highRise = rf.rules.find((r) => r.id === "R12")?.params.highRise_m?.value;
+  best.design.label = typeof highRise === "number" && best.built.height_m < highRise
+    ? "Maximum-yield block with basement parking"
+    : "Maximum-yield tower with basement parking";
+  if (best.storeys < chosen.pieces.length) {
+    const nextPlan = towerPlan(ctx, chosen.acc, chosen.pieces, best.storeys + 1, best.basementLevels);
+    if (nextPlan) {
+      try {
+        const nextBuilt = assemble(ctx, chosen.acc, nextPlan);
+        const nextStalls = countableStalls(nextBuilt.design.parking) ?? 0;
+        let text: string | null = null;
+        if (nextStalls < nextBuilt.required) {
+          text = `parking — one more storey would require ${nextBuilt.required} spaces, but the validated basement layout fits ${nextStalls}`;
+        } else {
+          const ev = engine.evaluate(ctx.site, nextBuilt.design, ctx.selection ?? defaultSelection());
+          const fail = "results" in ev ? ev.results.find((r) => r.status === "Fail") : null;
+          if (fail) {
+            const plain = fail.ruleId === "R4" ? "FAR 8" : fail.ruleId === "R11" ? "the height limit from the road" : fail.ruleId === "R13" ? "the 30,000 m² road-width limit" : fail.ruleId === "R14" ? "fire access" : fail.title;
+            text = `${plain} — one more storey fails: ${fail.summary}`;
+          }
+        }
+        if (text) {
+          best.design.conditions = [...(best.design.conditions ?? []), { id: "stopped-by", text }];
+          best.stoppedBy = text;
+        }
+      } catch {
+        // The accepted design itself is already validated; this note is explanatory only.
+      }
+    }
+  }
+  best.notes = [
+    ...best.notes,
+    `Vehicle ramp direction ${Math.round(chosen.direction)}°, offset ${chosen.offset} m from the initial entrance alignment, chosen because it gave the most validated basement stalls (${chosen.stalls} at five levels).`,
+  ];
+  return best;
+}
