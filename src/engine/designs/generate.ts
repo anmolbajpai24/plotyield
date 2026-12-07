@@ -403,6 +403,23 @@ export function maximumYieldTowerPart(site: SiteInput, rf: RulesFile, selection?
   }
 }
 
+/**
+ * Keeps the maximum-yield design only when it has more homes than the best other design (one that
+ * is not a parking failure). Otherwise it is dropped, with a note saying why.
+ */
+export function keepTowerIfMoreHomes(designs: DesignInput[]): { designs: DesignInput[]; note: string | null } {
+  const tower = designs.find((d) => d.id === 'concept-tower');
+  if (!tower) return { designs, note: null };
+  const others = designs.filter((d) => d.id !== 'concept-tower' && !d.conditions?.some((c) => c.id === 'parking-failed'));
+  const best = others.reduce<DesignInput | null>((b, d) => ((d.units.count ?? 0) > (b?.units.count ?? -1) ? d : b), null);
+  const homes = tower.units.count ?? 0;
+  if (!best || homes > (best.units.count ?? 0)) return { designs, note: null };
+  return {
+    designs: designs.filter((d) => d !== tower),
+    note: `Maximum-yield option not shown: it gives ${homes} homes, no more than ${best.label} (${best.units.count ?? 0}).`,
+  };
+}
+
 export interface GenerateConceptsOptions {
   /** Browser generation runs the tower concurrently in a second worker; tests and shell probes keep the default. */
   maximumYieldTower?: boolean;
@@ -530,6 +547,12 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
       }
     }
     check("A");
+  }
+  {
+    // The maximum-yield option is only worth showing when it gives more homes than every other design.
+    const kept = keepTowerIfMoreHomes(designs);
+    designs.splice(0, designs.length, ...kept.designs);
+    if (kept.note) notes.push(kept.note);
   }
   if (options.lowerVariant !== false) {
     const variantPart = lowerVariantPart(site, rf, designs, selection);

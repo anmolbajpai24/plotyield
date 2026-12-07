@@ -36,7 +36,8 @@ describe('at least two fitting concept designs', () => {
     const site = C as unknown as SiteInput;
     const result = generateConcepts(site, rules, undefined, BIG);
     expect(result.notes.join(' ')).toMatch(/No L-shaped preset can be shown/);
-    expect(result.notes.join(' ')).toMatch(/lower 3-storey linear slab/);
+    // The exact height follows the parking reading (parking floor area excluded since #20), so only its form is pinned.
+    expect(result.notes.join(' ')).toMatch(/lower \d+-storey linear slab/);
     const original = result.designs.find((d) => d.id === 'concept-B');
     const variant = result.designs.find((d) => d.id === 'concept-B2');
     expect(original, result.notes.join(' | ')).toBeDefined();
