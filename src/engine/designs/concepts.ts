@@ -310,7 +310,8 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
   if (landing && !landing.insidePlot) throw new Error(`Road ${road.id}: the ramp turning/landing area does not fit inside the contracted plot`);
   const r2 = placeRamp(ctx.contracted, landing?.foot ?? r1.foot, rampDir, RAMP_W, L2);
   const cor = placeRamp(ctx.contracted, rampTop, rampDir, RAMP_W + 1, L1);
-  const dw = placeRamp(ctx.contracted, [onC[0] - inward[0] * 4, onC[1] - inward[1] * 4], inward, RAMP_W + 1, setback + 0.05 + 4);
+  const drivewayLength = (rampTop[0] - onC[0]) * inward[0] + (rampTop[1] - onC[1]) * inward[1] + 4.05;
+  const dw = placeRamp(ctx.contracted, [onC[0] - inward[0] * 4, onC[1] - inward[1] * 4], inward, RAMP_W + 1, drivewayLength);
   return { roadId: road.id, entrance, frontage: [A, B], inward, rampDir, rampTop, ramp1: { ring: r1.ring, foot: r1.foot }, ramp2: { ring: r2.ring, foot: r2.foot }, corridor: cor.ring, driveway: dw.ring, rampWidth_m: RAMP_W, clearance_m: clearance, ...(landing ? { landing: landing.ring } : {}) };
 }
 
