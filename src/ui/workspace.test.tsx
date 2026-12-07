@@ -111,6 +111,19 @@ it('switches the selected design and the owner headline together', () => {
   );
 });
 
+it('shows the maximum-yield tower stopping reason on its concept card', () => {
+  const design = designJson as unknown as DesignInput;
+  act(() => useFeasibility.getState().setDesigns([{
+    ...design,
+    id: 'concept-tower',
+    label: 'Maximum-yield tower with basement parking',
+    conditions: [{ id: 'stopped-by', text: 'parking — one more storey would require 17 spaces, but the validated basement layout fits 5' }],
+  }]));
+  render(<DesignSwitcher openDetail={() => {}} />);
+  expect(screen.getByTestId('stopped-by-concept-tower').textContent).toBe('Stopped by: parking — one more storey would require 17 spaces, but the validated basement layout fits 5');
+  expect(screen.queryByTestId('why-lower-concept-tower')).toBeNull();
+});
+
 it('uses the honest verification verdict for a zero-fail selected design', () => {
   render(<OwnerSummary openDetail={() => {}} stale={false} />);
   expect(screen.getByRole('status').textContent).toMatch(/^No encoded rule fails; \d+ checks still need confirmation$/);

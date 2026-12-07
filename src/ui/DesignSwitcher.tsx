@@ -96,6 +96,11 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
                     {d.metrics.find((m) => m.id === 'roadCap') && <>. {d.metrics.find((m) => m.id === 'roadCap')!.value}</>}
                   </span>
                 )}
+                {d.metrics.find((m) => m.id === 'stoppedBy') && (
+                  <span className="concept-card__why" data-testid={`stopped-by-${d.id}`}>
+                    Stopped by: {d.metrics.find((m) => m.id === 'stoppedBy')!.value}
+                  </span>
+                )}
                 {d.metrics.find((m) => m.id === 'whyLower') && (
                   <span className="concept-card__why" data-testid={`why-lower-${d.id}`}>
                     Why lower: {d.metrics.find((m) => m.id === 'whyLower')!.value}
