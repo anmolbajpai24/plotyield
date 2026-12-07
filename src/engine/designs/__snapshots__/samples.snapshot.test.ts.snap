@@ -894,5 +894,150 @@ exports[`passing sample designs stay unchanged > C 1`] = `
       ],
     },
   },
+  {
+    "entrances": [
+      {
+        "centre": [
+          23.965581180667517,
+          -13.452612603281166,
+        ],
+        "id": "E1",
+        "roadId": "C-ratchawithi",
+        "twoWay": true,
+        "width_m": 6.2,
+      },
+    ],
+    "geometry": "88928470d59f9307bf229ff52fde0e34aa704462011fa95c2ab8824ca779f87d",
+    "id": "concept-B2",
+    "parking": "68084c6555df924c6d6514428faa7e4d7095e52687de89903c8efea0aa5b113f",
+    "statuses": [
+      [
+        "R1",
+        "Pass",
+      ],
+      [
+        "R2",
+        "Conditional",
+      ],
+      [
+        "R3",
+        "Unknown",
+      ],
+      [
+        "R4",
+        "Pass",
+      ],
+      [
+        "R5",
+        "Pass",
+      ],
+      [
+        "R6",
+        "Pass",
+      ],
+      [
+        "R7",
+        "Pass",
+      ],
+      [
+        "R8",
+        "Pass",
+      ],
+      [
+        "R9",
+        "Unknown",
+      ],
+      [
+        "R10",
+        "Pass",
+      ],
+      [
+        "R11",
+        "Conditional",
+      ],
+      [
+        "R12",
+        "Pass",
+      ],
+      [
+        "R13",
+        "Pass",
+      ],
+      [
+        "R14",
+        "Pass",
+      ],
+      [
+        "R15",
+        "Conditional",
+      ],
+      [
+        "R16",
+        "Pass",
+      ],
+      [
+        "R17",
+        "Pass",
+      ],
+      [
+        "R18",
+        "Pass",
+      ],
+      [
+        "R19",
+        "Conditional",
+      ],
+      [
+        "R20",
+        "Pass",
+      ],
+      [
+        "R21",
+        "Conditional",
+      ],
+      [
+        "R22",
+        "Conditional",
+      ],
+      [
+        "R23",
+        "Unknown",
+      ],
+      [
+        "R24",
+        "Conditional",
+      ],
+      [
+        "R25",
+        "Pass",
+      ],
+      [
+        "R26",
+        "Unknown",
+      ],
+    ],
+    "top": {
+      "datum": "siteGrade",
+      "value_m": 12,
+    },
+    "units": {
+      "count": 8,
+      "minUnitArea_m2": 28,
+      "mix": [
+        {
+          "area_m2": 28,
+          "count": 3,
+        },
+        {
+          "area_m2": 36,
+          "count": 3,
+        },
+        {
+          "area_m2": 52,
+          "count": 2,
+        },
+      ],
+    },
+  },
 ]
 `;
