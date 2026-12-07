@@ -311,7 +311,9 @@ test('candidate A: concepts C and B are generated with zero Fail', async ({ page
   await expect(page.getByTestId('builder-checking')).toContainText('Architect to confirm');
   await page.getByRole('tab', { name: 'Calculation' }).click();
   await expect(page.getByTestId('generate-notes')).not.toContainText(/\bB1-s\d+\b|\bB2-s\d+\b|\bRP2\b|B1 packer|B2 packer|A-soi53|gm-geometry|\bv4\b/);
-  await expect(page.getByTestId('generate-notes')).toContainText('basement parking layout');
+  // The parking note is in plain language (it used to show only through rejected-attempt notes).
+  await expect(page.getByTestId('generate-notes')).toContainText('spaces in the first basement');
+  await expect(page.getByTestId('generate-notes')).toContainText('merged physical layout passed validation');
   await expect(page.locator('#detail-panel-activity')).toContainText('Rules data version');
   await expect(page.locator('#detail-panel-activity')).not.toContainText(/\bv4\b/);
   await page.getByRole('button', { name: 'Close details' }).click();
