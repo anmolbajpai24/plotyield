@@ -203,6 +203,10 @@ it('writes calculation diagnostics in plain words without internal object IDs', 
   const rejected = plainGenerationNote('B1 packer: Candidate at 139.74° with 49 stalls failed validation: stall B1-s1 is on aisles not connected to the street');
   expect(rejected).toBe("A basement parking layout with 49 spaces was rejected because some spaces don't connect to the street.");
   expect(plainGenerationNote('Entrance on A-soi53; clearance to the nearest junction/bridge-ramp point 27.4 m beyond the minimum, after tolerance.')).toContain('Entrance on Soi 53');
+  expect(plainGenerationNote('Entrance on B-phahonyothin; clearance to the nearest junction/bridge-ramp point 27.4 m beyond the minimum, after tolerance.')).toContain('Entrance on Phahonyothin');
+  expect(plainGenerationNote('Entrance on C-ratchawithi; clearance to the nearest junction/bridge-ramp point 27.4 m beyond the minimum, after tolerance.')).toContain('Entrance on Ratchawithi');
+  expect(plainGenerationNote('Concept C: no podium tower both fits the envelope and has validated parking for the selected readings.')).toBe('Design C: no tower height fits the buildable-space limits with a validated parking layout.');
+  expect(plainGenerationNote('Concept A: no height both fits the envelope and is supported by validated parking.')).toBe('Design A: no block height fits the buildable-space limits with a validated parking layout.');
   const preliminary = plainGenerationNote('B2 packer: Candidate at 139.74° with 54 stalls failed validation: ramp RP2 refers to unknown level B1; no ramp from the street and no aisle at a vehicle entrance; stall B2-s1 is on aisles not connected to the street');
   expect(preliminary).toContain('could not be checked on its own');
   expect(preliminary).toContain('merged layout validation below is the deciding result');

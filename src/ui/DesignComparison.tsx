@@ -8,9 +8,11 @@ const STATUSES: Status[] = ['Pass', 'Fail', 'Conditional', 'Unknown'];
 
 function plainRoadId(id: string): string {
   if (/^A-soi\d+$/.test(id)) return 'Soi ' + id.slice('A-soi'.length);
-  if (id === 'A-sukhumvit') return 'Sukhumvit Road';
+  if (id.toLowerCase().includes('sukhumvit')) return 'Sukhumvit Road';
+  if (id.toLowerCase().includes('phahonyothin')) return 'Phahonyothin';
+  if (id.toLowerCase().includes('ratchawithi')) return 'Ratchawithi';
   if (/^A-lane-/.test(id)) return 'the unnamed lane';
-  return id.replace(/^[A-Z]-/, '').replaceAll('-', ' ');
+  return id.replace(/^[A-Z]-/, '').replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 /** Owner-readable version of the generator's diagnostic notes; internal object IDs stay out of the Calculation tab. */
@@ -38,6 +40,18 @@ export function plainGenerationNote(note: string): string {
   text = text.replace(
     /Below the high-rise \(([^)]+)\) and extra-large \(([^)]+)\) thresholds: no fire road or bays are provided or needed \(R13\/R14\)\./,
     'Because this design is below the high-rise ($1) and extra-large-building ($2) thresholds, no fire road or bays are provided or needed.',
+  );
+  text = text.replace(
+    /^Concept C: no podium tower both fits the envelope and has validated parking for the selected readings\./,
+    'Design C: no tower height fits the buildable-space limits with a validated parking layout.',
+  );
+  text = text.replace(
+    /^Concept B: no height both fits the envelope and is supported by validated parking\./,
+    'Design B: no slab height fits the buildable-space limits with a validated parking layout.',
+  );
+  text = text.replace(
+    /^Concept A: no height both fits the envelope and is supported by validated parking\./,
+    'Design A: no block height fits the buildable-space limits with a validated parking layout.',
   );
   text = text.replace(/\bB1\b/g, 'the first basement').replace(/\bB2\b/g, 'the second basement').replace(/\bRP2\b/g, 'the lower-level ramp');
   return text;
