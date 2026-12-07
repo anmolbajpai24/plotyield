@@ -1218,3 +1218,6 @@ summary:focus-visible,
     gap: 2px;
   }
 }
+
+.concept-card--pending { opacity: 0.75; cursor: default; }
+

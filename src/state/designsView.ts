@@ -119,6 +119,8 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation, site?: 
     : cap.low === cap.high ? `Road width caps it at ${formatNumber(cap.low, 'm2')}`
       : `Road width may cap it at ${formatNumber(cap.low, 'm2')} (depends on the road-width tolerance)`;
   const allowance = Math.min(farAllows ?? Infinity, cap?.low ?? Infinity);
+  /** Set by the maximum-yield search: the rule (with numbers) that rejected one more storey. */
+  const stoppedBy = design.conditions?.find((c) => c.id === 'stopped-by')?.text ?? null;
   const binding = bindingRule(ev);
   const whyLower = gfa === null || !Number.isFinite(allowance) ? null
     : gfa >= allowance * 0.98 ? 'It already uses the full floor-area allowance.'
@@ -130,6 +132,7 @@ export function designMetrics(design: DesignInput, ev: DesignEvaluation, site?: 
     { id: 'yieldLimit', label: 'Yield limit', value: farAllows === null ? '—' : `FAR allows up to ${formatNumber(farAllows, 'm2')} (FAR ${formatNumber(farLimit!, 'ratio')})` },
     ...(roadCapText === null ? [] : [{ id: 'roadCap', label: 'Road-width limit', value: roadCapText }]),
     ...(whyLower === null ? [] : [{ id: 'whyLower', label: 'Why lower', value: whyLower }]),
+    ...(stoppedBy ? [{ id: 'stoppedBy', label: 'Stopped by', value: stoppedBy }] : []),
     { id: 'far', label: 'Plan floor area ÷ plot area', value: gfa === null || !plot ? '—' : formatNumber(gfa / plot, 'ratio') },
     { id: 'height', label: 'Height to highest point', value: `${formatNumber(design.top.value_m, 'm')} above ${design.top.datum === 'siteGrade' ? 'site grade' : design.top.datum}` },
     { id: 'storeys', label: 'Storeys above ground', value: String(storeys) },

@@ -101,6 +101,11 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
                     Why lower: {d.metrics.find((m) => m.id === 'whyLower')!.value}
                   </span>
                 )}
+                {d.metrics.find((m) => m.id === 'stoppedBy') && (
+                  <span className="concept-card__why" data-testid={`stopped-by-${d.id}`}>
+                    Stopped by: {d.metrics.find((m) => m.id === 'stoppedBy')!.value}
+                  </span>
+                )}
                 {d.design.conditions?.find((c) => c.id === 'parking-failed') && (
                   <span className="concept-card__parking" data-testid={`parking-failed-${d.id}`}>
                     <strong>Parking = Fail</strong>{' '}
@@ -116,6 +121,16 @@ export function DesignSwitcher({ openDetail }: { openDetail: (tab: DetailTab) =>
               </span>
             </button>
           ))}
+          {generation.tower === 'calculating' && !result.designs.some((d) => d.id === 'concept-tower') && (
+            <div className="concept-card concept-card--pending" role="status" data-testid="tower-calculating">
+              <span className="concept-card__body">
+                <span className="concept-card__top">
+                  <strong>Maximum-yield option</strong>
+                </span>
+                <span className="concept-card__metrics">Calculating…</span>
+              </span>
+            </div>
+          )}
         </div>
         {missingA && (
           <p className="switcher-status" data-testid="concept-a-reason">
