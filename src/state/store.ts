@@ -194,11 +194,14 @@ export const useFeasibility = create<FeasibilityState>()((set, get) => {
       pendingPlot = write;
       if (!plotFrame) plotFrame = requestAnimationFrame(() => { plotFrame = 0; flushPlot(); });
     },
-    completePlotContext: (context) =>
-      update((s) => {
-        const changed = s.site.zone !== context.zone || s.site.roads !== context.roads || s.site.trafficFeatures !== context.trafficFeatures || s.site.overlays !== context.overlays;
-        return { ...(changed ? { site: { ...s.site, ...context } } : {}), plotContextPending: false };
-      }),
+    completePlotContext: (context) => {
+      const current = get().site;
+      const changed = current.zone !== context.zone || current.roads !== context.roads || current.trafficFeatures !== context.trafficFeatures || current.overlays !== context.overlays;
+      // No semantic input change: only end the provisional window. Running the evaluator here would
+      // replace the in-flight envelope job id even though its geometry inputs are unchanged.
+      if (!changed) return set({ plotContextPending: false });
+      return update((s) => ({ site: { ...s.site, ...context }, plotContextPending: false }));
+    },
     // Zone evidence belongs to a specific plot, so clearing the plot clears it too.
     clearPlot: () =>
       update((s) => ({

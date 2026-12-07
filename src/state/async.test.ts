@@ -77,6 +77,21 @@ describe('async evaluation (workers installed)', () => {
     expect(s().result.envelope!.pending).toBe(false);
   });
 
+  it('unchanged plot-context evidence ends the provisional window without replacing the envelope job', () => {
+    const current = s().site;
+    const context = { zone: current.zone, roads: current.roads, trafficFeatures: current.trafficFeatures, overlays: current.overlays };
+    s().beginPlotContext(plotUpdate(0.1), context);
+    const pending = s().result.envelope!;
+    expect(pending.pending).toBe(true);
+    expect(pending.job).not.toBeNull();
+    expect(pending.jobId).toBeGreaterThan(0);
+
+    s().completePlotContext(context);
+    expect(s().plotContextPending).toBe(false);
+    expect(s().result.envelope!.jobId).toBe(pending.jobId);
+    expect(s().result.envelope!.job).toBe(pending.job);
+  });
+
   it('applies generated designs from the worker without evaluating them here', () => {
     const views = s().result.designs;
     s().applyGeneratedDesigns([design], views, []);
