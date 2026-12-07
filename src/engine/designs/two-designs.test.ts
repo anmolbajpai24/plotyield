@@ -32,10 +32,18 @@ describe('at least two fitting concept designs', () => {
     }, 120000);
   }
 
-  it('Sample C keeps the L-shaped explanation and adds a visibly lower slab variant', () => {
+  it('Sample C uses the basement-parked tower as its second design without adding a lower fallback', () => {
     const site = C as unknown as SiteInput;
     const result = generateConcepts(site, rules, undefined, BIG);
     expect(result.notes.join(' ')).toMatch(/No L-shaped preset can be shown/);
+    expect(result.designs.some((d) => d.id === 'concept-tower'), result.notes.join(' | ')).toBe(true);
+    expect(result.designs.some((d) => d.id === 'concept-B2'), result.notes.join(' | ')).toBe(false);
+    expect(fittingDesigns(site, result.designs).map((d) => d.id)).toEqual(['concept-tower', 'concept-B']);
+  }, 120000);
+
+  it('adds a visibly lower slab variant when it is needed for a second fitting design', () => {
+    const site = structuredClone(parkingSites.rectangle) as SiteInput;
+    const result = generateConcepts(site, rules, undefined, BIG);
     expect(result.notes.join(' ')).toMatch(/lower 3-storey linear slab/);
     const original = result.designs.find((d) => d.id === 'concept-B');
     const variant = result.designs.find((d) => d.id === 'concept-B2');

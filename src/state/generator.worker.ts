@@ -17,7 +17,7 @@ self.onmessage = (e: MessageEvent<WorkerRequest>) => {
       const ev = evaluateDesigns(e.data.site, c.designs, e.data.selection);
       out = { ok: true, stoppedEarly: false, designs: c.designs, notes: c.notes, complete: true, unplaced: [], views: ev.views, viewErrors: ev.errors };
     } else {
-      const c = generateConcepts(e.data.site, rules, effectiveSelection(e.data.selection), GENERATION_BUDGET_MS, { maximumYieldTower: false });
+      const c = generateConcepts(e.data.site, rules, effectiveSelection(e.data.selection), GENERATION_BUDGET_MS, { maximumYieldTower: false, lowerVariant: false });
       const ev = evaluateDesigns(e.data.site, c.designs, e.data.selection);
       out = { ok: true, stoppedEarly: c.stoppedEarly, designs: c.designs, notes: c.notes, complete: c.complete, unplaced: c.unplaced, views: ev.views, viewErrors: ev.errors };
     }

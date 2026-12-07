@@ -1,3 +1,6 @@
+import { rules } from '../engine';
+import { lowerVariantPart } from '../engine/designs/generate';
+import { evaluateDesigns } from './engineAdapter';
 import type { GenerationRequest, GenerationResult } from './generation';
 import type { GenerationRunner } from './generation';
 import type { GeometryRunner } from './geometry';
@@ -58,15 +61,21 @@ export function workerRunner(): GenerationRunner {
           views = [...base.views];
           views.splice(Math.min(insertAt, views.length), 0, ...towerPart.views);
         }
+        // The lower variant is a fallback across the whole design set, so it cannot be decided in
+        // either independent worker. This final check is only rules evaluation/cloning (no search).
+        const variantPart = lowerVariantPart(req.site, rules, designs, req.selection);
+        const variantViews = variantPart.designs.length ? evaluateDesigns(req.site, variantPart.designs, req.selection) : { views: [], errors: [] };
+        designs.push(...variantPart.designs);
+        if (views) views.push(...variantViews.views);
         done({
           ok: true,
           stoppedEarly: base.stoppedEarly,
           designs,
-          notes: [...base.notes, ...towerPart.notes],
+          notes: [...base.notes, ...towerPart.notes, ...variantPart.notes],
           complete: base.complete,
           unplaced: base.unplaced,
           ...(views ? { views } : {}),
-          viewErrors: [...(base.viewErrors ?? []), ...(towerPart.viewErrors ?? [])],
+          viewErrors: [...(base.viewErrors ?? []), ...(towerPart.viewErrors ?? []), ...variantViews.errors],
         });
       };
 

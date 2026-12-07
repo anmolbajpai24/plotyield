@@ -236,6 +236,7 @@ function variantLabel(source: DesignInput, storeys: number): string {
   if (source.id === "concept-C") return `C2 · Lower ${storeys}-storey podium tower`;
   if (source.id === "concept-B") return `B2 · Lower ${storeys}-storey linear slab, compact units`;
   if (source.id === "concept-D") return `D2 · Lower ${storeys}-storey compact low-rise massing`;
+  if (source.id === "concept-tower") return `T2 · Lower ${storeys}-storey maximum-yield tower`;
   return `D · Lower ${storeys}-storey variant of the fitting design`;
 }
 
@@ -247,7 +248,49 @@ function variantForm(source: DesignInput): string {
   if (source.id === "concept-A") return "L-shaped block";
   if (source.id === "concept-C") return "podium tower";
   if (source.id === "concept-D") return "compact low-rise massing";
+  if (source.id === "concept-tower") return "maximum-yield tower";
   return "linear slab";
+}
+
+/**
+ * Lower-variant fallback, computed only after every real concept (including the independently
+ * generated maximum-yield tower) is known. Diagnostic massing does not satisfy the two-design
+ * product requirement, so it is used as a source only when no real concept fits.
+ */
+export function lowerVariantPart(site: SiteInput, rf: RulesFile, designs: DesignInput[], selection?: InterpretationSelection): Pick<Concepts, 'designs' | 'notes'> {
+  const fittingSelection = selection ?? defaultSelection();
+  const fitting = designs.filter((design) => {
+    if (design.conditions?.some((c) => c.id === 'parking-failed')) return false;
+    const required = parkingDemand(design, rf, selection);
+    const stalls = countableStalls(design.parking);
+    if (!design.parking ? required !== 0 : stalls === null || stalls < required) return false;
+    const evaluated = engine.evaluate(site, design, fittingSelection);
+    return !('errors' in evaluated) && !evaluated.results.some((r) => r.status === 'Fail');
+  });
+  const primaryFitting = fitting.filter((design) => ['concept-A', 'concept-B', 'concept-C', 'concept-tower'].includes(design.id));
+  const variantSource = primaryFitting.length === 1
+    ? primaryFitting[0]!
+    : primaryFitting.length === 0 && fitting.length === 1
+      ? fitting[0]!
+      : null;
+  if (!variantSource) return { designs: [], notes: [] };
+  const variant = lowerStoreyVariant(variantSource);
+  if (!variant) {
+    return { designs: [], notes: ['Only one fitting design could be generated, and it does not leave enough residential storeys for a lower second variant.'] };
+  }
+  variant.design.id = variantId(variantSource);
+  variant.design.label = variantLabel(variantSource, variant.storeys);
+  const evaluated = engine.evaluate(site, variant.design, fittingSelection);
+  if ('errors' in evaluated || evaluated.results.some((r) => r.status === 'Fail')) {
+    return { designs: [], notes: ['Only one fitting design could be generated, and its lower second variant did not pass the independent rules check.'] };
+  }
+  const accessText = variantSource.parking
+    ? 'reuses the same validated parking and ramp layout'
+    : 'keeps the same no-parking massing';
+  return {
+    designs: [variant.design],
+    notes: [`Second design option: a lower ${variant.storeys}-storey ${variantForm(variantSource)} is shown so two visibly different fitting designs can be compared. It ${accessText} and is checked independently against every rule.`],
+  };
 }
 
 /**
@@ -363,6 +406,8 @@ export function maximumYieldTowerPart(site: SiteInput, rf: RulesFile, selection?
 export interface GenerateConceptsOptions {
   /** Browser generation runs the tower concurrently in a second worker; tests and shell probes keep the default. */
   maximumYieldTower?: boolean;
+  /** Browser generation decides the lower variant after the concurrent tower result is known. */
+  lowerVariant?: boolean;
 }
 
 /** Most plot corners design generation accepts (envelope sectioning is quadratic in the corner count). */
@@ -486,39 +531,10 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     }
     check("A");
   }
-  const fittingSelection = selection ?? defaultSelection();
-  const fitting = designs.filter((design) => {
-    if (design.conditions?.some((c) => c.id === 'parking-failed')) return false;
-    const required = parkingDemand(design, rf, selection);
-    const stalls = countableStalls(design.parking);
-    if (!design.parking ? required !== 0 : stalls === null || stalls < required) return false;
-    const evaluated = engine.evaluate(site, design, fittingSelection);
-    return !('errors' in evaluated) && !evaluated.results.some((r) => r.status === 'Fail');
-  });
-  const presetFitting = fitting.filter((design) => ['concept-A', 'concept-B', 'concept-C'].includes(design.id));
-  const variantSource = presetFitting.length === 1
-    ? presetFitting[0]!
-    : presetFitting.length === 0 && fitting.length === 1
-      ? fitting[0]!
-      : null;
-  if (variantSource) {
-    const variant = lowerStoreyVariant(variantSource);
-    if (variant) {
-      variant.design.id = variantId(variantSource);
-      variant.design.label = variantLabel(variantSource, variant.storeys);
-      const evaluated = engine.evaluate(site, variant.design, fittingSelection);
-      if (!('errors' in evaluated) && !evaluated.results.some((r) => r.status === 'Fail')) {
-        designs.push(variant.design);
-        const accessText = variantSource.parking
-          ? 'reuses the same validated parking and ramp layout'
-          : 'keeps the same no-parking massing';
-        notes.push(`Second design option: a lower ${variant.storeys}-storey ${variantForm(variantSource)} is shown so two visibly different fitting designs can be compared. It ${accessText} and is checked independently against every rule.`);
-      } else {
-        notes.push('Only one fitting preset could be generated, and its lower second variant did not pass the independent rules check.');
-      }
-    } else {
-      notes.push('Only one fitting preset could be generated, and it does not leave enough residential storeys for a lower second variant.');
-    }
+  if (options.lowerVariant !== false) {
+    const variantPart = lowerVariantPart(site, rf, designs, selection);
+    designs.push(...variantPart.designs);
+    notes.push(...variantPart.notes);
   }
   if (!designs.length) {
     const gradeArea = Math.max(0, ...layoutCtx.section(0).map((r) => netArea([r])));
