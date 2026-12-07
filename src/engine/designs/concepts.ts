@@ -31,7 +31,7 @@ import type {
 } from "../../contracts/engine";
 import { buildEnvelope, roadSetbackFromRoadLine, type EnvelopeRegime } from "../rules/envelope";
 import { parkingDemand } from "./demand";
-import { crownAt, needsSinglePiece, plotAt, plotErrors, roadSegs, roadWidthAt, type PlotBoundOk } from "../rules/model";
+import { crownAt, needsSinglePiece, plotAt, plotErrors, pointSegDist, roadSegs, roadWidthAt, type PlotBoundOk } from "../rules/model";
 import {
   differencePieces,
   difference,
@@ -217,7 +217,12 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
   // A surveyed plot may carry extra corners along one straight kerb. Entrance placement
   // uses the continuous collinear chain, while the input ring and edge ids stay untouched.
   const chains: number[][] = [];
-  const starts = [...usable].filter((i) => !usable.has((i + nomRing.length - 1) % nomRing.length));
+  const starts = [...usable].filter((i) => {
+    const prev = (i + nomRing.length - 1) % nomRing.length;
+    if (!usable.has(prev)) return true;
+    const u = edgeDir(prev), v = edgeDir(i);
+    return Math.abs(u[0] * v[1] - u[1] * v[0]) > 1e-3 || u[0] * v[0] + u[1] * v[1] < 0;
+  });
   for (const i of starts.length ? starts : [...usable].slice(0, 1)) {
     const chain = [i];
     for (;;) {
@@ -282,7 +287,7 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
   const rampFromEntrance = num(rf.rules.find((r) => r.id === "R22"), "rampFromEntrance");
   const nominalToContracted = Math.hypot(onC[0] - entrance[0], onC[1] - entrance[1]);
   setback = Math.max(setback, rampFromEntrance - nominalToContracted);
-  const rampTop: XY = [onC[0] + inward[0] * (setback + 0.05), onC[1] + inward[1] * (setback + 0.05)];
+  let rampTop: XY = [onC[0] + inward[0] * (setback + 0.05), onC[1] + inward[1] * (setback + 0.05)];
   const L1 = Math.ceil(BASEMENT_F2F_M / RAMP_SLOPE), L2 = L1;
   const buildable = ctx.section(0).flatMap((r) => insetUniform(r, MARGIN_M));
   if (!buildable.length) throw new Error('the tolerance-and-setback buildable envelope is empty');
@@ -291,7 +296,15 @@ export function planAccess(ctx: SiteContext, retry?: { roadId: string; edge: num
   // Blend toward the middle of the site but stay within ~50 degrees of the inward normal.
   const cosA = toMid[0] * inward[0] + toMid[1] * inward[1];
   const rampDir: XY = retry ? inward : cosA >= Math.cos((50 * Math.PI) / 180) ? toMid : norm([inward[0] * 0.64 + toMid[0] * 0.36, inward[1] * 0.64 + toMid[1] * 0.36]);
-  const r1 = placeRamp(ctx.contracted, rampTop, rampDir, RAMP_W, L1);
+  let r1 = placeRamp(ctx.contracted, rampTop, rampDir, RAMP_W, L1);
+  for (let k = 0; k < 3; k++) {
+    const nearest = Math.min(...r1.ring.map((a, i) => pointSegDist(entrance, a, r1.ring[(i + 1) % r1.ring.length]!)));
+    if (nearest >= rampFromEntrance) break;
+    rampTop = [rampTop[0] + inward[0] * (rampFromEntrance - nearest + 0.05), rampTop[1] + inward[1] * (rampFromEntrance - nearest + 0.05)];
+    r1 = placeRamp(ctx.contracted, rampTop, rampDir, RAMP_W, L1);
+  }
+  if (Math.min(...r1.ring.map((a, i) => pointSegDist(entrance, a, r1.ring[(i + 1) % r1.ring.length]!))) < rampFromEntrance)
+    throw new Error(`Road ${road.id}: the ramp cannot keep the required entrance clearance`);
   const landingLength = Math.max(ctx.limits.landingLength, ctx.limits.drivewayTwoWay);
   const landing = retry ? placeRamp(ctx.contracted, r1.foot, rampDir, RAMP_W, landingLength) : null;
   if (landing && !landing.insidePlot) throw new Error(`Road ${road.id}: the ramp turning/landing area does not fit inside the contracted plot`);
@@ -399,7 +412,7 @@ export function assemble(ctx: SiteContext, acc: Access, plan: ConceptPlan): Buil
     const base = [...ground, acc.corridor, ...(acc.landing ? [acc.landing] : [])];
     const r1 = (x: number) => Math.round(x * 10) / 10;
     for (const ext of [Infinity, 40, 25, 14, 7]) {
-      const key = JSON.stringify([base.map((q) => q.map((p) => [r1(p[0]), r1(p[1])])), ext]);
+      const key = JSON.stringify([base.map((q) => q.map((p) => [r1(p[0]), r1(p[1])])), ext, ctx.contracted]);
       let w = OUTLINE_CACHE.get(key);
       if (w === undefined) {
         // The 8 m design clearance is only meaningful on plots with room to spare. On a

@@ -98,6 +98,7 @@ describe('custom plots retain honest parking diagnostics', () => {
     expect(result.designs.length).toBeGreaterThanOrEqual(2);
     expect(passing!.parking).toBeNull();
     expect(passing!.basements).toEqual([]);
+    expect(passing!.units.count).toBe(18);
     const evaluated = engine.evaluate(site, passing!, defaultSelection());
     if ('errors' in evaluated) throw new Error(JSON.stringify(evaluated.errors));
     const r20 = evaluated.results.find((r) => r.ruleId === 'R20');

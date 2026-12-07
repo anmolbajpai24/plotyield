@@ -358,7 +358,10 @@ export function generateConcepts(site: SiteInput, rf: RulesFile, selection?: Int
     const maxLowriseStoreys = 7; // 7 × 3 m stays below the 23 m high-rise threshold; 8 would cross it.
     const heightLimit = layoutCtx.regime === 'lowrise' ? maxLowriseStoreys : 30;
     let B = withAccessRetries(layoutCtx, acc, (a) => tallest(layoutCtx, a, (n, lv) => planB(layoutCtx, a, n, lv), heightLimit, 3, (n) => slabPlans(layoutCtx, a, n)));
-    if (!B) B = tallestUnparkedSlab(layoutCtx);
+    if (!B || (B.built.required === 0 && B.built.design.parking === null)) {
+      const rampFree = tallestUnparkedSlab(layoutCtx);
+      if (rampFree && (!B || rampFree.built.gfa > B.built.gfa)) B = rampFree;
+    }
     if (B) { designs.push(B.built.design); notes.push(...B.built.notes); } else notes.push("Concept B: no height both fits the envelope and is supported by validated parking.");
     check("B");
     stage(1);
