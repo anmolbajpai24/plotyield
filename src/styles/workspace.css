@@ -30,19 +30,26 @@ summary:focus-visible,
   display: none !important;
 }
 .workspace .topbar {
-  flex: 0 0 76px;
+  flex: 0 0 auto;
+  min-height: 76px;
   padding: 12px 24px;
   align-items: center;
+  gap: 20px;
   background: #fafbf7;
 }
 .brand {
   display: flex;
   gap: 13px;
   align-items: center;
+  min-width: 0;
+}
+.brand__copy {
+  min-width: 0;
 }
 .brand__mark {
   display: grid;
   place-items: center;
+  flex: 0 0 auto;
   width: 44px;
   height: 44px;
   background: #284f4a;
@@ -52,15 +59,24 @@ summary:focus-visible,
   border-radius: 12px 3px 12px 3px;
 }
 .brand h1 {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 650;
-  letter-spacing: -0.35px;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
 }
-.brand p {
-  font-size: 11px;
+.brand .tagline {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.brand .tagline__place {
+  white-space: nowrap;
 }
 .workspace-nav {
   display: flex;
+  flex: 0 0 auto;
   gap: 4px;
 }
 .nav-button {
@@ -690,7 +706,10 @@ summary:focus-visible,
     width: calc(100% - 290px);
   }
   .brand h1 {
-    font-size: 14px;
+    font-size: 17px;
+  }
+  .brand .tagline {
+    font-size: 12px;
   }
   .workspace .topbar {
     padding: 12px 18px;
@@ -715,10 +734,11 @@ summary:focus-visible,
     font-size: 16px;
   }
   .brand h1 {
-    font-size: 13px;
+    font-size: 17px;
   }
-  .brand p {
-    font-size: 10px;
+  .brand .tagline {
+    font-size: 12px;
+    line-height: 1.35;
   }
   .workspace-nav {
     width: 100%;

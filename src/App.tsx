@@ -30,9 +30,11 @@ export function App() {
           <span className="brand__mark" aria-hidden="true">
             Y.10
           </span>
-          <div>
-            <h1>Bangkok Y.10 Condo Feasibility</h1>
-            <p className="muted">A clearer view of your plot’s potential.</p>
+          <div className="brand__copy">
+            <h1>PlotYield</h1>
+            <p className="tagline">
+              What can you build on this plot? <span className="tagline__place">Bangkok Y.10 zoning, in 3D.</span>
+            </p>
           </div>
         </div>
         <nav className="workspace-nav" aria-label="Workspace details">
