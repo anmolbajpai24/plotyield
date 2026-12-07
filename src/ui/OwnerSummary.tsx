@@ -2,6 +2,7 @@ import { useFeasibility } from '../state/store';
 import { formatNumber } from '../state/format';
 import { StatusBadge } from './StatusBadge';
 import type { DetailTab } from './WorkspaceDetails';
+import { designShortName, recommendedDesign } from '../state/designsView';
 
 export function OwnerSummary({
   openDetail,
@@ -24,21 +25,26 @@ export function OwnerSummary({
           : generation.status === 'updating'
             ? 'Generating concepts…'
             : 'No evaluated concept yet'
-        : status === 'Fail'
+        : selected.counts.Fail > 0
           ? 'Selected design has failed checks'
-          : status === 'Pass'
-            ? 'Selected design passes encoded checks'
-            : 'Potential, subject to verification';
-  const highestArea = [...result.designs.filter((d) => d.counts.Fail === 0)].sort((a, b) => {
-    const area = (d: typeof a) =>
-      Math.max(
-        0,
-        ...d.evaluation.areas
-          .filter((v) => v.id === 'planGFA' && v.inputCase === 'nominal')
-          .map((v) => v.value_m2 ?? 0),
-      );
-    return area(b) - area(a);
-  })[0];
+          : selected.counts.Conditional + selected.counts.Unknown > 0
+            ? 'No encoded rule fails; ' + String(selected.counts.Conditional + selected.counts.Unknown) + ' checks still need confirmation'
+            : 'No encoded rule fails; all encoded checks pass';
+  const recommended = recommendedDesign(result.designs);
+  const recommendedGfa = recommended?.metrics.find((m) => m.id === 'gfa')?.value ?? null;
+  const recommendedUnits = recommended?.metrics.find((m) => m.id === 'units')?.value ?? null;
+  const recommendationDetail = recommendedGfa && recommendedUnits ? ' (' + recommendedGfa + ', ' + recommendedUnits + ' units)' : '';
+  const recommendationReason = recommended ? 'Most floor area with no failed rules' + recommendationDetail + '.' : '';
+  const viewingOther = selected && recommended && selected.id !== recommended.id;
+  const recommendationVerdict = stale
+    ? 'Comparing updated designs…'
+    : recommended
+      ? viewingOther && selected
+        ? 'You’re viewing ' + designShortName(selected) + '. Recommended: ' + designShortName(recommended)
+        : 'Recommended: ' + designShortName(recommended)
+      : result.designs.length > 0
+        ? 'No concept without failed checks'
+        : 'Compare the possibilities';
   return (
     <aside className="owner-summary" aria-label="Owner summary">
       <div className="summary-intro">
@@ -100,15 +106,11 @@ export function OwnerSummary({
         <span className="step-number">03</span>
         <h3>Which design is best?</h3>
         <p className="summary-verdict">
-          {stale
-            ? 'Comparing updated designs…'
-            : highestArea
-              ? highestArea.label
-              : 'Compare the possibilities'}
+          {recommendationVerdict}
         </p>
         <p className="summary-note">
-          {!stale && highestArea
-            ? 'Highest Plan GFA among concepts with no failed checks. Unresolved checks still apply.'
+          {!stale && recommended
+            ? recommendationReason + ' Unresolved checks still apply.'
             : 'Switch concepts below the map. Full metrics are one click away.'}
         </p>
         <button className="text-button" onClick={() => openDetail('compare')}>
@@ -123,7 +125,7 @@ export function OwnerSummary({
             ? `${selected.checklist.filter((r) => r.status !== 'Pass').length} checks need attention. Inspect their limits, evidence and interpretations.`
             : 'Setbacks, height, fire access and parking shape the result.'}
         </p>
-        <button className="text-button" onClick={() => openDetail('rules')}>
+        <button className="text-button" onClick={() => openDetail('summary')}>
           Inspect rules & envelope →
         </button>
       </section>
@@ -139,8 +141,8 @@ export function OwnerSummary({
               {r.width.provenance.source}
             </span>
           ))}
-          <button className="text-button" onClick={() => openDetail('sources')}>
-            Evidence & sources →
+          <button className="text-button" onClick={() => openDetail('site')}>
+            Input evidence →
           </button>
         </div>
       )}

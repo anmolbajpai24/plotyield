@@ -9,6 +9,7 @@ import { DesignSwitcher } from './DesignSwitcher';
 import { WorkspaceDetails, type DetailTab } from './WorkspaceDetails';
 import { useState } from 'react';
 import { EnvelopePanel } from './EnvelopePanel';
+import { plainGenerationNote } from './DesignComparison';
 
 beforeEach(() => {
   const site = siteJson as unknown as SiteInput;
@@ -110,6 +111,11 @@ it('switches the selected design and the owner headline together', () => {
   );
 });
 
+it('uses the honest verification verdict for a zero-fail selected design', () => {
+  render(<OwnerSummary openDetail={() => {}} stale={false} />);
+  expect(screen.getByRole('status').textContent).toMatch(/^No encoded rule fails; \d+ checks still need confirmation$/);
+});
+
 it('never calls a stale design buildable and withdraws its recommendation', () => {
   render(<OwnerSummary openDetail={() => {}} stale />);
   expect(screen.getByRole('status').textContent).toBe('Updating the designs…');
@@ -174,7 +180,7 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   const trigger = screen.getByText('Open detail');
   trigger.focus();
   fireEvent.click(trigger);
-  expect(screen.getAllByRole('tab')).toHaveLength(8);
+  expect(screen.getAllByRole('tab')).toHaveLength(7);
   const close = screen.getByRole('button', { name: 'Close details' });
   fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
   expect(document.activeElement).not.toBe(trigger);
@@ -184,11 +190,21 @@ it('offers every detail section, arrow-key tabs, Escape and return focus', () =>
   scroll.scrollTop = 400;
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Site inputs' }), { key: 'ArrowRight' });
   expect(scroll.scrollTop).toBe(0);
-  expect(screen.getByRole('tab', { name: 'Rules & limits' }).getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('tab', { name: 'Calculation' }).getAttribute('aria-selected')).toBe('true');
+  fireEvent.click(screen.getByRole('tab', { name: 'Summary' }));
+  expect(screen.getByTestId('rules-detail')).toBeTruthy();
   expect(screen.getByTestId('envelope-panel')).toBeTruthy();
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Rules & limits' }), { key: 'Escape' });
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Summary' }), { key: 'Escape' });
   expect(screen.queryByRole('tab')).toBeNull();
   expect(document.activeElement).toBe(trigger);
+});
+
+it('wraps keyboard focus to visible controls rather than closed rule detail', () => {
+  render(<WorkspaceDetails tab="summary" onTab={() => {}} onClose={() => {}} />);
+  const close = screen.getByRole('button', { name: 'Close details' });
+  close.focus();
+  fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+  expect(document.activeElement?.textContent).toBe('Rules, sources and buildable-space detail');
 });
 
 it('explains the four statuses and the tolerance rule in the How this works tab', () => {
@@ -198,4 +214,23 @@ it('explains the four statuses and the tolerance rule in the How this works tab'
   expect(how.textContent).toMatch(/Conditional and Unknown are never shown as a pass/);
   expect(how.textContent).toMatch(/both ends of every\s+approximate input/);
   expect(how.textContent).toMatch(/never surveyed/);
+});
+
+it('writes calculation diagnostics in plain words without internal object IDs', () => {
+  const rejected = plainGenerationNote('B1 packer: Candidate at 139.74° with 49 stalls failed validation: stall B1-s1 is on aisles not connected to the street');
+  expect(rejected).toBe("A basement parking layout with 49 spaces was rejected because some spaces don't connect to the street.");
+  expect(plainGenerationNote('Entrance on A-soi53; clearance to the nearest junction/bridge-ramp point 27.4 m beyond the minimum, after tolerance.')).toContain('Entrance on Soi 53');
+  expect(plainGenerationNote('Entrance on B-phahonyothin; clearance to the nearest junction/bridge-ramp point 27.4 m beyond the minimum, after tolerance.')).toContain('Entrance on Phahonyothin');
+  expect(plainGenerationNote('Entrance on C-ratchawithi; clearance to the nearest junction/bridge-ramp point 27.4 m beyond the minimum, after tolerance.')).toContain('Entrance on Ratchawithi');
+  expect(plainGenerationNote('Concept C: no podium tower both fits the envelope and has validated parking for the selected readings.')).toBe('Design C: no tower height fits the buildable-space limits with a validated parking layout.');
+  expect(plainGenerationNote('Concept A: no height both fits the envelope and is supported by validated parking.')).toBe('Design A: no block height fits the buildable-space limits with a validated parking layout.');
+  const preliminary = plainGenerationNote('B2 packer: Candidate at 139.74° with 54 stalls failed validation: ramp RP2 refers to unknown level B1; no ramp from the street and no aisle at a vehicle entrance; stall B2-s1 is on aisles not connected to the street');
+  expect(preliminary).toContain('could not be checked on its own');
+  expect(preliminary).toContain('merged layout validation below is the deciding result');
+  expect(preliminary).not.toContain('was rejected');
+  const parking = plainGenerationNote('Parking: 49 stalls on B1, 54 on B2; merged layout validated by gm-geometry/parking-validator 1.0.0 (0 issues).');
+  expect(parking).toBe('Parking: 49 spaces in the first basement and 54 in the second; the merged physical layout passed validation with 0 issues.');
+  for (const text of [rejected, parking]) {
+    expect(text).not.toMatch(/\bB1-s\d+\b|\bRP2\b|B1 packer|gm-geometry/);
+  }
 });

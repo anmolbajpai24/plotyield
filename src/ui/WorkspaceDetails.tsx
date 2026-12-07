@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFeasibility } from '../state/store';
 import { InputsPanel } from './InputsPanel';
-import { Checklist } from './Checklist';
+import { BuilderRuleGroups, BuilderSummaryPanel } from './BuilderSummary';
 import { Disclosures } from './Disclosures';
 import { EnvelopePanel } from './EnvelopePanel';
 import { AreasPanel } from './AreasPanel';
@@ -11,13 +11,12 @@ import { SectionView } from './SectionView';
 import { HowItWorks } from './HowItWorks';
 
 const TABS = {
-  site: 'Site inputs',
-  rules: 'Rules & limits',
-  compare: 'Compare',
-  areas: 'Legal areas',
-  sources: 'Sources',
+  summary: 'Summary',
+  compare: 'Compare designs',
+  areas: 'Areas',
   section: 'Section',
-  activity: 'Activity',
+  site: 'Site inputs',
+  activity: 'Calculation',
   how: 'How this works',
 };
 export type DetailTab = keyof typeof TABS;
@@ -62,7 +61,16 @@ export function WorkspaceDetails({
             drawer.current?.querySelectorAll<HTMLElement>(
               'button, input, select, textarea, a[href], summary, [tabindex]',
             ) ?? [],
-          ).filter((el) => el.tabIndex >= 0 && !el.closest('[hidden]') && !el.matches(':disabled'));
+          ).filter((el) => {
+            if (el.tabIndex < 0 || el.closest('[hidden]') || el.matches(':disabled')) return false;
+            for (let node = el.parentElement; node; node = node.parentElement) {
+              if (node instanceof HTMLDetailsElement && !node.open) {
+                const summary = Array.from(node.children).find((child) => child instanceof HTMLElement && child.tagName === 'SUMMARY');
+                if (el !== summary) return false;
+              }
+            }
+            return true;
+          });
           const first = controls[0];
           const last = controls[controls.length - 1];
           if (e.shiftKey && document.activeElement === first) {
@@ -81,7 +89,7 @@ export function WorkspaceDetails({
     >
       <header className="drawer-header">
         <div>
-          <span className="eyebrow">THE DETAIL BEHIND THE RESULT</span>
+          <span className="eyebrow">PLAIN-LANGUAGE DETAIL BEHIND THE RESULT</span>
           <h2>{tab ? TABS[tab] : 'Workspace details'}</h2>
         </div>
         <button className="drawer-close" aria-label="Close details" onClick={onClose}>
@@ -143,23 +151,30 @@ export function WorkspaceDetails({
                   </section>
                 )}
                 <InputsPanel />
+                <details className="input-evidence" data-testid="input-evidence">
+                  <summary>Input evidence and tolerances</summary>
+                  <Disclosures items={result.disclosures} />
+                </details>
               </>
             )}
-            {id === 'rules' && (
-              <>
-                <EnvelopePanel onLocate={onLocate} />
-                <div className={stale ? 'is-stale' : undefined}>
-                  <Checklist
-                    rows={result.checklist}
-                    emptyMessage={
-                      result.engine === 'pending'
-                        ? `No rule results yet: the rules engine is not connected (contract ${result.contractVersion}).`
-                        : 'No rules apply to the current inputs.'
-                    }
-                    title={selected ? `Rule checklist: ${selected.label}` : 'Rule checklist'}
-                  />
-                </div>
-              </>
+            {id === 'summary' && (
+              <div className={stale ? 'is-stale' : undefined}>
+                <BuilderSummaryPanel selected={selected ?? null} designs={result.designs} />
+                <details className="input-evidence rules-detail" data-testid="rules-detail">
+                  <summary>Rules, sources and buildable-space detail</summary>
+                  {result.engine === 'pending' ? (
+                    <p className="empty">No rule results yet: the rules engine is not connected.</p>
+                  ) : result.checklist.length === 0 ? (
+                    <p className="empty">No rules apply to the current inputs.</p>
+                  ) : (
+                    <BuilderRuleGroups rows={result.checklist} />
+                  )}
+                  <details className="input-evidence spatial-detail" data-testid="spatial-detail">
+                    <summary>How these rules shape the buildable space</summary>
+                    <EnvelopePanel onLocate={onLocate} />
+                  </details>
+                </details>
+              </div>
             )}
             {id === 'compare' && (
               <div className={stale ? 'is-stale' : undefined}>
@@ -172,7 +187,6 @@ export function WorkspaceDetails({
                 <AreasPanel values={selected?.evaluation.areas ?? []} designLabel={selected?.label ?? null} />
               </div>
             )}
-            {id === 'sources' && <Disclosures items={result.disclosures} />}
             {id === 'section' && (
               <div className={stale ? 'is-stale' : undefined}>
                 {selected ? (
@@ -195,8 +209,8 @@ export function WorkspaceDetails({
                 <dl className="activity-meta">
                   <dt>Engine</dt>
                   <dd>{result.engine}</dd>
-                  <dt>Rules contract</dt>
-                  <dd>{result.contractVersion}</dd>
+                  <dt>Rules data version</dt>
+                  <dd>{result.contractVersion.replace(/^v/, '')}</dd>
                   <dt>Calculation revision</dt>
                   <dd>#{result.revision}</dd>
                 </dl>

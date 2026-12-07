@@ -69,21 +69,25 @@ test('switching building type recalculates live and flags the partial check', as
   await page.getByTestId('building-type').selectOption('hotel');
   await expect.poll(async () => Number((await page.getByTestId('revision').innerText()).replace('#', ''))).toBeGreaterThan(before);
   await expect(page.getByTestId('type-notice')).toBeVisible();
-  await expect(page.locator('.row .badge--pass')).toHaveCount(0);
+  await expect(page.locator('.builder-rule .badge--pass')).toHaveCount(0);
   await page.getByTestId('building-type').selectOption('condominium');
   await expect(page.getByTestId('type-notice')).toHaveCount(0);
 });
 
-test('checklist groups rules by category and filters by status', async ({ page }) => {
+test('rules are grouped by topic with compact citations and deeper legal detail', async ({ page }) => {
   await page.goto('/');
-  await openDetails(page, 'Rules & limits');
-  await expect(page.getByTestId('group-zoning')).toBeVisible();
-  const unknownCount = await page.locator('.checklist .row--unknown').count();
-  expect(unknownCount).toBeGreaterThan(0);
-  await page.getByTestId('filter-Pass').click();
-  await expect(page.locator('.checklist .row')).toHaveCount(0);
-  await page.getByTestId('filter-Unknown').click();
-  await expect(page.locator('.checklist .row')).toHaveCount(unknownCount);
+  await openDetails(page, 'Summary');
+  await page.getByTestId('rules-detail').locator('summary').first().click();
+  await expect(page.getByTestId('builder-rule-groups')).toBeVisible();
+  await page.getByTestId('builder-group-zoning').locator('summary').first().click();
+  await expect(page.locator('.builder-rule').first()).toBeVisible();
+  expect(await page.locator('.builder-rule--unknown').count()).toBeGreaterThan(0);
+  expect(await page.locator('.builder-rule__source > summary').count()).toBeGreaterThan(0);
+  await expect(page.locator('.builder-rule__detail').first()).toBeHidden();
+  await page.locator('.builder-rule__source > summary').first().click();
+  await expect(page.locator('.builder-rule__detail').first()).toBeVisible();
+  await expect(page.locator('.builder-rule__detail').first()).toContainText('Legal wording');
+  await expect(page.locator('.builder-rule__source > summary').first()).toContainText('Source and legal detail');
 });
 
 test('roads can be added, edited and removed, recalculating live', async ({ page }) => {
@@ -107,23 +111,24 @@ test('roads can be added, edited and removed, recalculating live', async ({ page
 
 test('envelope panel waits for a complete site', async ({ page }) => {
   await page.goto('/');
-  await openDetails(page, 'Rules & limits');
+  await openDetails(page, 'Summary');
+  await page.getByTestId('rules-detail').locator('summary').first().click();
+  await page.getByTestId('spatial-detail').locator('summary').click();
   await expect(page.getByTestId('envelope-panel')).toBeVisible();
   await expect(page.getByTestId('envelope-empty')).toBeVisible();
 });
 
 test('legal area measures are listed separately with definitions', async ({ page }) => {
   await page.goto('/');
-  await openDetails(page, 'Legal areas');
+  await openDetails(page, 'Areas');
   await expect(page.getByTestId('areas-panel')).toBeVisible();
   await expect(page.locator('[data-testid^="area-"]:not([data-testid="areas-panel"]):not([data-testid="areas-empty"])')).toHaveCount(8);
 });
 
 test('concept design comparison shows its placeholder before designs exist', async ({ page }) => {
   await page.goto('/');
-  await openDetails(page, 'Compare');
+  await openDetails(page, 'Compare designs');
   await expect(page.getByTestId('designs-empty')).toBeVisible();
-  await expect(page.getByTestId('checklist-title')).toHaveText('Rule checklist');
 });
 
 // public/data must ship: a bare "data" line in .vercelignore once dropped it, and the SPA rewrite
@@ -202,7 +207,7 @@ test('golden rectangle matches expected statuses in the checklist and the design
     { site, design },
   );
 
-  await openDetails(page, 'Compare');
+  await openDetails(page, 'Compare designs');
   await expect(page.getByTestId('designs-panel')).toBeVisible();
   const ids = Object.keys(expected.rules);
   expect(ids.length).toBe(26);
@@ -232,7 +237,8 @@ test('candidate A generates designs automatically, and a plot edit regenerates t
   await expect(page.locator('[data-testid^="concept-switch-"]').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Section', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Details', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Section', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Summary', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Section', exact: true }).click();
   await expect(page.getByTestId('section-view')).toBeVisible();
   const first = await runs();
 
@@ -276,6 +282,32 @@ test('candidate A: concepts C and B are generated with zero Fail', async ({ page
     expect(d!.rules).toBe(26);
     expect(d!.fail, `${id} has no Fail`).toBe(0);
   }
+  const summary = page.getByRole('complementary', { name: 'Owner summary' });
+  await expect(summary).toContainText('Most floor area with no failed rules');
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByTestId('builder-recommendation')).toContainText('Recommended:');
+  await expect(page.getByTestId('builder-recommendation')).toContainText('Most floor area with no failed rules');
+  await expect(page.getByTestId('builder-built')).toContainText(/FAR \d+\.\d+ of max 8/);
+  await expect(page.getByTestId('builder-limits')).toContainText('Road setback');
+  await expect(page.getByTestId('builder-limits')).toContainText('Height plane');
+  await expect(page.getByTestId('builder-limits')).toContainText('Max floor area / FAR');
+  await expect(page.getByTestId('builder-checking')).toContainText('Surveyor to confirm');
+  await expect(page.getByTestId('builder-checking')).toContainText('Authority to confirm');
+  await expect(page.getByTestId('builder-checking')).toContainText('Architect to confirm');
+  await page.getByRole('tab', { name: 'Calculation' }).click();
+  await expect(page.getByTestId('generate-notes')).not.toContainText(/\bB1-s\d+\b|\bB2-s\d+\b|\bRP2\b|B1 packer|B2 packer|A-soi53|gm-geometry|\bv4\b/);
+  await expect(page.getByTestId('generate-notes')).toContainText('basement parking layout');
+  await expect(page.locator('#detail-panel-activity')).toContainText('Rules data version');
+  await expect(page.locator('#detail-panel-activity')).not.toContainText(/\bv4\b/);
+  await page.getByRole('button', { name: 'Close details' }).click();
+  const selectedId = await page.evaluate(() =>
+    (window as unknown as { __feasibility: { getState: () => { result: { selectedDesignId: string | null } } } }).__feasibility.getState().result.selectedDesignId,
+  );
+  const other = designs.find((d) => d.id !== selectedId);
+  expect(other).toBeDefined();
+  await page.getByTestId(`concept-switch-${other!.id}`).click();
+  await expect(summary).toContainText('You’re viewing');
+  await expect(summary).toContainText('Recommended:');
 });
 
 // The showcase must not depend on how fast the machine is: under a 4x CPU slowdown, candidate A still gets

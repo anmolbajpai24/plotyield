@@ -29,7 +29,7 @@ test('phone workspace keeps status controls and tables usable without page overf
   await page.getByTestId('map-status-toggle').click();
   await expect(page.getByTestId('map-status-toggle')).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Details', exact: true }).click();
-  for (const tab of ['Site inputs', 'Rules & limits', 'Compare', 'Legal areas', 'Sources', 'Section', 'Activity']) {
+  for (const tab of ['Summary', 'Compare designs', 'Areas', 'Section', 'Site inputs', 'Calculation', 'How this works']) {
     await page.getByRole('tab', { name: tab, exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
