@@ -61,6 +61,14 @@ export function plainGenerationNote(note: string): string {
  * Concept designs side by side: headline figures, status counts and every rule's status per
  * design. Choosing a design fills the checklist and the area panel with its results.
  */
+/**
+ * Generator notes shown to the user. Time-budget notes are internal: when a search runs out of
+ * time the best valid designs found are shown as they are, without a timing message.
+ */
+export function visibleNotes(notes: string[]): string[] {
+  return notes.filter((n) => !/stopped early|time budget|design-search budget|did not finish within/i.test(n));
+}
+
 /** Why the designs on screen may not match the site, or what the generator reported. */
 export function GenerationStatus() {
   const g = useFeasibility((st) => st.generation);
@@ -76,12 +84,7 @@ export function GenerationStatus() {
       <p className="hint" data-testid="generation-readings-note">
         Designs are sized for the readings selected under Interpretations, and regenerate when you change them.
       </p>
-      {g.stoppedEarly && (
-        <p className="stale-banner stale-banner--warn" role="status" data-testid="generation-stopped-early">
-          The design search stopped early at its time budget, so a larger design may fit. This result depends on the speed of this machine.
-        </p>
-      )}
-      {g.notes.length > 0 && <ul className="env__notes" data-testid="generate-notes">{[...new Set(g.notes.map(plainGenerationNote))].map((m) => <li key={m}>{m}</li>)}</ul>}
+      {visibleNotes(g.notes).length > 0 && <ul className="env__notes" data-testid="generate-notes">{[...new Set(visibleNotes(g.notes).map(plainGenerationNote))].map((m) => <li key={m}>{m}</li>)}</ul>}
     </div>
   );
 }
@@ -90,10 +93,6 @@ export function DesignComparison({ showGeneration = true }: { showGeneration?: b
   const designs = useFeasibility((s) => s.result.designs);
   const selectedId = useFeasibility((s) => s.result.selectedDesignId);
   const selectDesign = useFeasibility((s) => s.selectDesign);
-  const notes = useFeasibility((s) => s.generation.notes);
-  const stoppedEarly = useFeasibility((s) => s.generation.stoppedEarly);
-  // The generator names the concept in its note ("Concept C: search stopped early...").
-  const stoppedFor = new Set(stoppedEarly ? notes.flatMap((n) => { const m = /^Concept ([A-Z]): search stopped early/.exec(n); return m ? [`concept-${m[1]}`] : []; }) : []);
 
   if (designs.length === 0) {
     return (
@@ -108,7 +107,8 @@ export function DesignComparison({ showGeneration = true }: { showGeneration?: b
   }
 
   const ruleIds = designs[0]!.checklist.map((r) => r.ruleId);
-  const metricIds = designs[0]!.metrics.map((m) => m.id);
+  // Union across designs: a row such as the road-width limit may apply to only some of them.
+  const metricIds = [...new Set(designs.flatMap((d) => d.metrics.map((m) => m.id)))];
 
   return (
     <section className="panel designs" aria-label="Concept designs" data-testid="designs-panel">
@@ -122,7 +122,6 @@ export function DesignComparison({ showGeneration = true }: { showGeneration?: b
               {designs.map((d) => (
                 <th key={d.id} scope="col" className={d.id === selectedId ? 'designs__col--selected' : ''}>
                   <div className="designs__name">{d.label}</div>
-                  {stoppedFor.has(d.id) && <div className="stale-banner stale-banner--warn" data-testid={`stopped-early-${d.id}`}>Search stopped early at the time budget; a larger design may fit.</div>}
                   <StatusBadge status={d.overall} />
                   <div>
                     <button
@@ -142,7 +141,7 @@ export function DesignComparison({ showGeneration = true }: { showGeneration?: b
           <tbody>
             {metricIds.map((mid) => (
               <tr key={mid}>
-                <th scope="row">{designs[0]!.metrics.find((m) => m.id === mid)!.label}</th>
+                <th scope="row">{designs.flatMap((d) => d.metrics).find((m) => m.id === mid)!.label}</th>
                 {designs.map((d) => (
                   <td key={d.id} className="num" data-testid={`design-${d.id}-${mid}`}>{d.metrics.find((m) => m.id === mid)?.value ?? '—'}</td>
                 ))}

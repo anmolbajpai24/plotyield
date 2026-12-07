@@ -129,7 +129,7 @@ it('keeps generation warnings visible outside the details drawer', () => {
   act(() => useFeasibility.getState().setGeneration({ status: 'error', stoppedEarly: true }));
   render(<DesignSwitcher openDetail={() => {}} />);
   expect(screen.getByRole('status').textContent).toContain('previous site');
-  expect(screen.getByText(/Search stopped early/)).toBeTruthy();
+  expect(screen.queryByText(/Search stopped early/)).toBeNull();
 });
 
 it('shows why the L-shaped second design is absent beside the remaining cards', () => {

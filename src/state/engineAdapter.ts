@@ -349,7 +349,7 @@ export function evaluateDesigns(
     const e = ev as DesignEvaluation;
     const rows = toRows(e.results);
     const counts = countStatuses(rows);
-    views.push({ id: d.id, label: d.label, overall: e.overall, counts, metrics: designMetrics(d, e), checklist: rows, evaluation: e, design: d });
+    views.push({ id: d.id, label: d.label, overall: e.overall, counts, metrics: designMetrics(d, e, siteInput), checklist: rows, evaluation: e, design: d });
   }
   return { views, errors };
 }
